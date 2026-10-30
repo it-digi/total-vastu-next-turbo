@@ -1,0 +1,290 @@
+"use client"
+
+import { useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { UIButton } from "@repo/ui/ui-button"
+import { useOrder, type CompassSlot, type UploadedFile } from "./order-context"
+import { isImage, toUploadedFile } from "./upload-utils"
+
+const ACCEPT = "application/pdf,image/jpeg,image/png"
+
+const COMPASS_SLOTS: { slot: CompassSlot; label: string }[] = [
+  { slot: "entrance", label: "Entrance" },
+  { slot: "center", label: "Center" },
+  { slot: "lastWall", label: "Last Wall" },
+]
+
+function Thumb({ file, className }: { file: UploadedFile; className: string }) {
+  return isImage(file.name) ? (
+    <img alt="" src={file.url} className={`${className} object-cover`} />
+  ) : (
+    <span className={`${className} flex items-center justify-center bg-orange-100`}>
+      <img alt="" src="/order/doc.svg" className="size-5" />
+    </span>
+  )
+}
+
+function useFilePicker(onFile: (file: UploadedFile) => void, onError: (msg: string | null) => void) {
+  const ref = useRef<HTMLInputElement>(null)
+  const input = (
+    <input
+      ref={ref}
+      type="file"
+      accept={ACCEPT}
+      className="sr-only"
+      tabIndex={-1}
+      onChange={(e) => {
+        const picked = e.target.files?.[0]
+        e.target.value = ""
+        if (!picked) return
+        const { file, error } = toUploadedFile(picked)
+        onError(error ?? null)
+        if (file) onFile(file)
+      }}
+    />
+  )
+  return { input, open: () => ref.current?.click() }
+}
+
+function FloorPlanUpload() {
+  const { floorPlans, update } = useOrder()
+  const [error, setError] = useState<string | null>(null)
+  const picker = useFilePicker((file) => update({ floorPlans: [...floorPlans, file] }), setError)
+
+  return (
+    <div className="flex flex-col gap-3">
+      {floorPlans.length === 0 ? (
+        <button
+          type="button"
+          onClick={picker.open}
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] p-[38px] text-center"
+        >
+          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-orange-100">
+            <img alt="" src="/order/doc.svg" className="size-7" />
+          </span>
+          <span className="pb-1 text-lg font-semibold leading-7 text-stone-900">Upload Floor Plan</span>
+          <span className="text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
+            PDF, JPG or PNG (Max 10 MB)
+          </span>
+        </button>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {floorPlans.map((plan, i) => (
+            <li
+              key={plan.url}
+              className="relative flex items-center gap-3 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] p-4"
+            >
+              <Thumb file={plan} className="size-9 shrink-0 rounded-lg" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-5 text-[#116400]">Upload Successful!</p>
+                <p className="truncate text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
+                  {plan.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={`Remove ${plan.name}`}
+                onClick={() => update({ floorPlans: floorPlans.filter((_, j) => j !== i) })}
+                className="ml-auto p-1"
+              >
+                <img alt="" src="/order/cross.svg" className="size-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-red-600">
+          {error}
+        </p>
+      )}
+      {floorPlans.length > 0 && (
+        <div className="flex">
+          <UIButton
+            type="button"
+            variant="outline"
+            onClick={picker.open}
+            className="h-auto rounded-xl border-[#2b2b2b] bg-transparent px-[17px] py-[11px] text-base font-semibold text-[#2b2b2b] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-stone-100"
+          >
+            Upload Another Plan
+          </UIButton>
+        </div>
+      )}
+      {picker.input}
+    </div>
+  )
+}
+
+function MiniStep({
+  state,
+  index,
+  label,
+}: {
+  state: "done" | "active" | "pending"
+  index: number
+  label: string
+}) {
+  return (
+    <div className="flex w-[57px] shrink-0 flex-col items-center gap-1">
+      <div className="relative size-8">
+        {state === "done" ? (
+          <>
+            <img alt="" src="/order/step-done.svg" className="absolute left-0 top-0 size-8" />
+            <span className="absolute left-0 top-0 flex size-8 items-center justify-center pl-px">
+              <img alt="" src="/order/step-check.svg" className="size-6" />
+            </span>
+          </>
+        ) : (
+          <>
+            <img
+              alt=""
+              src={state === "active" ? "/order/step-circle-active.svg" : "/order/step-circle.svg"}
+              className="absolute left-0 top-0 size-8"
+            />
+            <span
+              className={`absolute inset-x-0 top-[7.5px] text-center font-inter text-[13px] font-medium ${
+                state === "active" ? "text-orange-600" : "text-[#242e39]"
+              }`}
+            >
+              {String(index).padStart(2, "0")}
+            </span>
+          </>
+        )}
+      </div>
+      <span
+        className={`whitespace-nowrap text-center font-inter text-xs ${
+          state === "pending" ? "font-medium text-[#465668]" : "font-bold text-orange-600"
+        }`}
+      >
+        {label}
+      </span>
+    </div>
+  )
+}
+
+function MiniConnector({ done }: { done: boolean }) {
+  return done ? (
+    <span className="mt-[15px] h-0.5 flex-1 bg-orange-600" aria-hidden />
+  ) : (
+    <span className="mt-[15.5px] flex h-[3px] flex-1 gap-[3px] overflow-hidden" aria-hidden>
+      {Array.from({ length: 30 }, (_, i) => (
+        <img key={i} alt="" src="/order/dot.svg" className="size-[3px] shrink-0" />
+      ))}
+    </span>
+  )
+}
+
+function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) {
+  const { compass, update } = useOrder()
+  const [error, setError] = useState<string | null>(null)
+  const picker = useFilePicker((file) => update({ compass: { ...compass, [slot]: file } }), setError)
+  const file = compass[slot]
+
+  return (
+    <div className="flex">
+      {file ? (
+        <div className="relative flex w-full flex-col items-center gap-2 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] px-px py-[25px]">
+          <Thumb file={file} className="size-9 rounded-lg" />
+          <div className="flex w-full flex-col items-center px-3">
+            <p className="text-xs font-semibold leading-7 text-[#116400]">Upload Successful!</p>
+            <p className="w-full truncate text-center text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
+              {file.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label={`Remove ${label} photo`}
+            onClick={() => update({ compass: { ...compass, [slot]: null } })}
+            className="absolute right-2 top-2 p-0.5"
+          >
+            <img alt="" src="/order/cross.svg" className="size-3" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={picker.open}
+          aria-label={`Upload ${label} compass direction`}
+          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-[38px] py-[26px]"
+        >
+          <span className="flex size-9 items-center justify-center rounded-lg bg-orange-100 text-[32px] font-medium leading-none text-[#e05915]">
+            +
+          </span>
+          <span className="flex flex-col items-center text-xs">
+            <span className="whitespace-nowrap font-semibold leading-7 text-stone-900">
+              Upload Compass Direction
+            </span>
+            <span className="w-[125px] text-center font-medium leading-4 tracking-[0.3px] text-stone-400">
+              PDF, JPG or PNG (Max 10 MB)
+            </span>
+          </span>
+          {error && (
+            <span role="alert" className="text-xs text-red-600">
+              {error}
+            </span>
+          )}
+        </button>
+      )}
+      {picker.input}
+    </div>
+  )
+}
+
+export function FloorPlanStep() {
+  const router = useRouter()
+  const { floorPlans, compass } = useOrder()
+  const doneCount = COMPASS_SLOTS.filter(({ slot }) => compass[slot]).length
+  const complete = floorPlans.length > 0 && doneCount === COMPASS_SLOTS.length
+  const nextSlot = COMPASS_SLOTS.find(({ slot }) => !compass[slot])
+
+  return (
+    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-7 lg:pt-1">
+      <div className="flex flex-col gap-2 pt-1">
+        <h1 className="text-2xl font-semibold leading-9 tracking-[-0.75px] text-stone-900">
+          Upload floor plan
+        </h1>
+        <p className="text-base leading-6 text-stone-500">Upload a clear floor plan of your property.</p>
+      </div>
+
+      <FloorPlanUpload />
+
+      <div className="flex flex-col gap-2">
+        <h2 className="text-2xl font-semibold leading-8 tracking-[-0.6px] text-slate-900">Compass details</h2>
+        <p className="text-sm leading-5 text-slate-500">
+          Capture and Upload locations and Compass Screens of your Property
+        </p>
+      </div>
+
+      <div className="flex flex-col items-center gap-2">
+        <div className="flex w-full max-w-[440px] items-start justify-between">
+          {COMPASS_SLOTS.map(({ slot, label }, i) => {
+            const state = compass[slot] ? "done" : nextSlot?.slot === slot ? "active" : "pending"
+            return (
+              <div key={slot} className="contents">
+                {i > 0 && <MiniConnector done={Boolean(compass[COMPASS_SLOTS[i - 1]!.slot])} />}
+                <MiniStep state={state} index={i + 1} label={label} />
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="grid w-full gap-2 sm:grid-cols-3">
+          {COMPASS_SLOTS.map(({ slot, label }) => (
+            <CompassSlotCard key={slot} slot={slot} label={label} />
+          ))}
+        </div>
+
+        <UIButton
+          type="button"
+          disabled={!complete}
+          onClick={() => router.push("/order/review")}
+          className="h-12 w-full rounded-xl bg-orange-600 text-base font-bold text-white hover:bg-orange-600/90 disabled:bg-[#828189] disabled:opacity-100"
+        >
+          {complete || !nextSlot
+            ? "Continue to Review & Payment"
+            : `Proceed to ${nextSlot.label} Location & Compass`}
+        </UIButton>
+      </div>
+    </div>
+  )
+}
