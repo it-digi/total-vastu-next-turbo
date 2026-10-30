@@ -62,7 +62,7 @@ export function ReportsList() {
               key={r.id}
               className="flex flex-col gap-4 rounded-2xl border border-[#ebe5df] bg-white p-6 sm:flex-row sm:items-center"
             >
-              <img alt="" src={r.image} className="size-[94px] shrink-0 rounded-xl object-cover" />
+              <img alt="" src={r.listImage} className="size-[94px] shrink-0 rounded-xl object-cover" />
               <div className="flex-1">
                 <h2 className="text-xl font-semibold text-slate-900">{r.title}</h2>
                 <p className="mt-1 text-sm text-slate-600">{r.location}</p>

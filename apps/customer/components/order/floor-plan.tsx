@@ -68,16 +68,16 @@ function FloorPlanUpload() {
           </span>
         </button>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {floorPlans.map((plan, i) => (
             <li
               key={plan.url}
-              className="relative flex items-center gap-3 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] p-4"
+              className="relative flex flex-col items-center gap-2 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] px-4 py-8"
             >
-              <Thumb file={plan} className="size-9 shrink-0 rounded-lg" />
-              <div className="min-w-0">
-                <p className="text-xs font-semibold leading-5 text-[#116400]">Upload Successful!</p>
-                <p className="truncate text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
+              <Thumb file={plan} className="size-10 shrink-0 rounded-lg" />
+              <div className="flex w-full min-w-0 flex-col items-center">
+                <p className="text-base font-semibold leading-7 text-[#116400]">Upload Successful</p>
+                <p className="w-full truncate text-center text-xs font-medium leading-4 tracking-[0.3px] text-stone-400 underline">
                   {plan.name}
                 </p>
               </div>
@@ -85,7 +85,7 @@ function FloorPlanUpload() {
                 type="button"
                 aria-label={`Remove ${plan.name}`}
                 onClick={() => update({ floorPlans: floorPlans.filter((_, j) => j !== i) })}
-                className="ml-auto p-1"
+                className="absolute right-3 top-3 p-1"
               >
                 <img alt="" src="/order/cross.svg" className="size-3" />
               </button>

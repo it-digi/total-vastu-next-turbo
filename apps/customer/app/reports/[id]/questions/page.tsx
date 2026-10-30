@@ -47,7 +47,7 @@ export default async function QuestionDetailsPage({
             {q?.slice(0, 500) || DEFAULT_QUESTION}
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-            Just now <Check className="size-3.5 text-sky-500" aria-hidden />
+            12 Jan 2025, 11:20 AM <Check className="size-3.5 text-sky-500" aria-hidden />
           </p>
         </div>
 
@@ -70,8 +70,19 @@ export default async function QuestionDetailsPage({
                 install a copper swastika above the burner and use warm light shades to stabilize the hearth
                 vibrations.
               </p>
+              <figure className="mt-4 overflow-hidden rounded-xl border border-orange-100 bg-white">
+                <img
+                  alt="South-East Agni placement layout"
+                  src="/photos/kitchen-reference.png"
+                  className="h-auto w-full object-cover"
+                />
+                <figcaption className="flex items-center justify-between px-3 py-2.5 text-xs text-slate-600">
+                  Reference: South-East Agni placement layout
+                  <span className="font-medium text-orange-700">Expand view</span>
+                </figcaption>
+              </figure>
             </div>
-            <p className="mt-2 text-xs text-slate-400">Reply from our team</p>
+            <p className="mt-2 text-xs text-slate-400">12 Jan 2025, 4:30 PM</p>
           </div>
         </div>
 

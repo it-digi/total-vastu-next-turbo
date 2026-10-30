@@ -58,7 +58,7 @@ export function PhoneSignIn() {
             />
           </div>
           <div className="flex flex-col gap-0.5 text-xs leading-4 text-[#717889]">
-            <p>Format: (000) 000-0000</p>
+            <p>Format: 00000-00000</p>
             <p>We&apos;ll send you a verification code to confirm your number</p>
           </div>
         </div>

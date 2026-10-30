@@ -57,7 +57,7 @@ export function AskQuestion({ report }: { report: Report }) {
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900">Vastu Consultant</p>
-            <p className="mt-1 text-lg leading-7 text-slate-700">
+            <p className="mt-1 max-w-[480px] text-base leading-6 text-slate-700">
               Namaste! I&apos;m your Vastu Consultant. How can I assist you with your {report.title} report today?
             </p>
           </div>

@@ -5,6 +5,7 @@ export type Report = {
   status: "completed" | "in-progress"
   note: string
   image: string
+  listImage: string
 }
 
 export const REPORTS: Report[] = [
@@ -15,6 +16,7 @@ export const REPORTS: Report[] = [
     status: "completed",
     note: "Delivered 12 Jan 2025",
     image: "/photos/apartment.jpg",
+    listImage: "/photos/report-apartment.png",
   },
   {
     id: "office-space",
@@ -23,6 +25,7 @@ export const REPORTS: Report[] = [
     status: "in-progress",
     note: "Expected by 15 Jan 2025",
     image: "/photos/office.png",
+    listImage: "/photos/report-office.png",
   },
   {
     id: "villa",
@@ -31,6 +34,7 @@ export const REPORTS: Report[] = [
     status: "completed",
     note: "Delivered on 30 Dec 2024",
     image: "/photos/villa.jpg",
+    listImage: "/photos/report-villa.png",
   },
 ]
 
@@ -53,6 +57,7 @@ export type Consultant = {
   fee: number
   durationMins: number
   photo?: string
+  listPhoto?: string
 }
 
 export const CONSULTANTS: Consultant[] = [
@@ -72,6 +77,7 @@ export const CONSULTANTS: Consultant[] = [
     fee: 1500,
     durationMins: 60,
     photo: "/photos/consultant-meera.jpg",
+    listPhoto: "/photos/consultant-meera-list.png",
   },
   {
     id: "rohit-verma",
@@ -87,6 +93,8 @@ export const CONSULTANTS: Consultant[] = [
     consultations: "1.5K+",
     fee: 1500,
     durationMins: 60,
+    photo: "/photos/consultant-rohit.png",
+    listPhoto: "/photos/consultant-rohit.png",
   },
   {
     id: "sk-iyer",
@@ -102,6 +110,8 @@ export const CONSULTANTS: Consultant[] = [
     consultations: "3K+",
     fee: 1500,
     durationMins: 60,
+    photo: "/photos/consultant-iyer.png",
+    listPhoto: "/photos/consultant-iyer.png",
   },
 ]
 

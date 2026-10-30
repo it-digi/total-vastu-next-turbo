@@ -51,7 +51,7 @@ export function ConsultantList() {
             className="flex flex-col gap-5 rounded-2xl border border-[#ebe5df] bg-white p-6 sm:flex-row sm:items-center"
           >
             <ConsultantAvatar
-              consultant={c}
+              consultant={{ ...c, photo: c.listPhoto ?? c.photo }}
               className="size-[110px] shrink-0 rounded-2xl border-2 border-amber-200"
             />
             <div className="min-w-0 flex-1">

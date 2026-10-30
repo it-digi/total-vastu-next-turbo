@@ -41,7 +41,7 @@ export function PaymentPanel({
           type="button"
           className="flex w-fit items-center gap-2 rounded-lg border border-dashed border-orange-600 px-4 py-2 text-sm font-medium text-orange-600"
         >
-          <img alt="" src="/icons/coupon.svg" className="size-4" />
+          <img alt="" src="/icons/coupon.png" className="h-[11px] w-3.5" />
           Apply Coupon
         </button>
       </div>
