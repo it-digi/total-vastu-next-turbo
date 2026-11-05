@@ -1,10 +1,29 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
+  "globalDependencies": [
+    ".env",
+    ".env.local",
+    ".env.development",
+    ".env.development.local",
+    ".env.production",
+    ".env.production.local"
+  ],
+  "globalEnv": [
+    "APP_ENV",
+    "NODE_ENV",
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "PAYMENTS_PROVIDER",
+    "SMS_PROVIDER"
+  ],
+  "globalPassThroughEnv": ["SUPABASE_SECRET_KEY", "DEV_OTP"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["NEXT_PUBLIC_*"],
+      "passThroughEnv": ["CRON_SECRET", "SELLER_NAME", "SELLER_GSTIN", "SELLER_ADDRESS"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
@@ -13,9 +32,16 @@
     "check-types": {
       "dependsOn": ["^check-types"]
     },
+    "start": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["CRON_SECRET", "SELLER_NAME", "SELLER_GSTIN", "SELLER_ADDRESS"]
+    },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["CRON_SECRET", "SELLER_NAME", "SELLER_GSTIN", "SELLER_ADDRESS"]
     }
   }
 }

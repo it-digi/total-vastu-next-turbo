@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
-import { REPORT_PRICE } from "../../lib/data"
 import { PaymentPanel } from "../payments/payment-panel"
 import { useOrder } from "./order-context"
 
@@ -11,7 +10,8 @@ export function ReviewStep() {
   const router = useRouter()
   const order = useOrder()
   const compassCount = Object.values(order.compass).filter(Boolean).length
-  const title = order.propertyName || "3 BHK Apartment"
+  const complete = order.floorPlans.length > 0 && compassCount === 3
+  const title = order.propertyName || "Your property"
   const type = order.propertyType === "industrial" ? "Industrial" : "Residential"
   const image = order.propertyType === "industrial" ? "/photos/office.png" : "/photos/apartment.jpg"
 
@@ -58,7 +58,25 @@ export function ReviewStep() {
       </ul>
 
       <div className="mt-5">
-        <PaymentPanel price={REPORT_PRICE} emphasis onPay={() => router.push("/order/submitted")} />
+        <PaymentPanel
+          purpose="report_order"
+          refId={order.orderId}
+          emphasis
+          disabled={!order.ready || !complete}
+          onPaid={() => {
+            const id = order.orderId
+            order.reset()
+            router.push(`/order/submitted?order=${id}`)
+          }}
+        />
+        {!complete && order.ready && (
+          <p role="alert" className="mt-3 text-center text-sm text-amber-700">
+            Please upload your floor plan and all three compass photos to continue.{" "}
+            <Link href="/order/floor-plan" className="font-medium underline">
+              Go back
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   )

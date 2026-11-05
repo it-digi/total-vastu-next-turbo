@@ -4,14 +4,14 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Star } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
-import { CONSULTANTS, inr } from "../../lib/data"
+import { inr, type Consultant } from "../../lib/data"
 import { ConsultantAvatar } from "./avatar"
 
 const FILTERS = ["All", "Residential", "Industrial", "Commercial"] as const
 
-export function ConsultantList() {
+export function ConsultantList({ consultants }: { consultants: Consultant[] }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All")
-  const items = CONSULTANTS.filter((c) => filter === "All" || (c.categories as string[]).includes(filter))
+  const items = consultants.filter((c) => filter === "All" || (c.categories as string[]).includes(filter))
 
   return (
     <div className="mx-auto w-full max-w-[848px]">

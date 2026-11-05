@@ -1,18 +1,35 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
-import { Star } from "lucide-react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Clock, Star } from "lucide-react"
 import { PaymentPanel } from "../payments/payment-panel"
-import { useOrderOptional } from "../order/order-context"
 import type { Consultant } from "../../lib/data"
+import { fmtDate, fmtTime } from "../../lib/booking"
+import type { BookingView } from "../../lib/queries/bookings"
 import { ConsultantAvatar } from "./avatar"
 
-export function AppointmentReview({ consultant }: { consultant: Consultant }) {
+function useCountdown(until: string | null) {
+  const [left, setLeft] = useState<number | null>(null)
+  useEffect(() => {
+    if (!until) return
+    const tick = () => setLeft(Math.max(0, Math.floor((new Date(until).getTime() - Date.now()) / 1000)))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [until])
+  return left
+}
+
+export function AppointmentReview({ consultant, booking }: { consultant: Consultant; booking: BookingView }) {
   const router = useRouter()
-  const params = useSearchParams()
-  const order = useOrderOptional()
-  const title = order?.propertyName || "3 BHK Apartment"
-  const type = order?.propertyType === "industrial" ? "Industrial" : "Residential"
+  const left = useCountdown(booking.hold_expires_at)
+  const expired = left === 0
+  const start = new Date(booking.starts_at)
+  const end = new Date(booking.ends_at)
+  const mm = left === null ? "--" : String(Math.floor(left / 60)).padStart(2, "0")
+  const ss = left === null ? "--" : String(left % 60).padStart(2, "0")
 
   return (
     <div className="mx-auto w-full max-w-[640px] rounded-3xl border border-[#ebe5df] bg-white p-5 sm:p-8">
@@ -43,31 +60,65 @@ export function AppointmentReview({ consultant }: { consultant: Consultant }) {
             </div>
           </div>
         </div>
-        <span className="hidden w-px bg-orange-200/70 sm:block" aria-hidden />
-        <div className="flex flex-1 items-center gap-3">
-          <img alt="" src="/photos/apartment.jpg" className="size-[92px] shrink-0 rounded-lg object-cover" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-900">{title}</p>
-            <p className="mt-1 text-xs text-slate-600">{order?.city ?? "Mohali"}</p>
-            <span className="mt-2 inline-block rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700">
-              {type}
-            </span>
-          </div>
-        </div>
+        {booking.property && (
+          <>
+            <span className="hidden w-px bg-orange-200/70 sm:block" aria-hidden />
+            <div className="flex flex-1 items-center gap-3">
+              <img alt="" src={booking.property.image} className="size-[92px] shrink-0 rounded-lg object-cover" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-slate-900">{booking.property.title}</p>
+                <p className="mt-1 text-xs text-slate-600">{booking.property.location}</p>
+                <span className="mt-2 inline-block rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700">
+                  {booking.property.type === "industrial" ? "Industrial" : "Residential"}
+                </span>
+              </div>
+            </div>
+          </>
+        )}
       </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-4 rounded-xl border border-orange-100 bg-[#fffaf3] p-4 text-sm">
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Date</dt>
+          <dd className="mt-1 font-medium text-slate-900">{fmtDate(start)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Time (IST)</dt>
+          <dd className="mt-1 font-medium text-slate-900">
+            {fmtTime(start)} – {fmtTime(end)}
+          </dd>
+        </div>
+      </dl>
+
+      <p
+        className={`mt-3 flex items-center gap-2 text-xs ${expired ? "text-red-600" : "text-slate-500"}`}
+        role={expired ? "alert" : undefined}
+      >
+        <Clock className="size-3.5" aria-hidden />
+        {expired ? (
+          <>
+            Your slot hold expired.{" "}
+            <Link href={`/consultants/${consultant.id}/schedule`} className="font-medium underline">
+              Choose a time again
+            </Link>
+          </>
+        ) : (
+          <>
+            Slot held for you for {mm}:{ss}.{" "}
+            <Link href={`/consultants/${consultant.id}/schedule`} className="font-medium text-orange-600">
+              Change time
+            </Link>
+          </>
+        )}
+      </p>
 
       <div className="mt-5">
         <PaymentPanel
-          price={consultant.fee}
+          purpose="consultation"
+          refId={booking.id}
           priceLabel="Session Fee"
-          onPay={() =>
-            router.push(
-              `/consultants/${consultant.id}/confirmed?${new URLSearchParams({
-                date: params.get("date") ?? "",
-                slot: params.get("slot") ?? "",
-              }).toString()}`,
-            )
-          }
+          disabled={expired}
+          onPaid={() => router.push(`/consultants/${consultant.id}/confirmed?booking=${booking.id}`)}
         />
       </div>
     </div>

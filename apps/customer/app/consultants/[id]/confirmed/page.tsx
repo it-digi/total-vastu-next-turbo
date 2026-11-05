@@ -1,31 +1,39 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { Calendar, CalendarCheck, Check, ChevronRight, Clock, Info, Video } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
 import { LegalFooter, PageShell } from "../../../../components/page-shell"
 import { ConsultantAvatar } from "../../../../components/consultants/avatar"
-import { buildIcs, fmtDate, fmtTime, parseSlot } from "../../../../lib/booking"
-import { getConsultant } from "../../../../lib/data"
+import { RealtimeRefresh } from "../../../../components/realtime-refresh"
+import { buildIcs, fmtDate, fmtTime } from "../../../../lib/booking"
+import { getBooking } from "../../../../lib/queries/bookings"
+import { getConsultant } from "../../../../lib/queries/consultants"
+import { isUuid } from "../../../../lib/uuid"
 
 export default async function BookingConfirmedPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ date?: string; slot?: string }>
+  searchParams: Promise<{ booking?: string }>
 }) {
-  const [{ id }, { date = "", slot = "" }] = await Promise.all([params, searchParams])
-  const consultant = getConsultant(id)
-  const start = parseSlot(date, slot)
-  if (!consultant || !start) notFound()
+  const [{ id }, { booking: bookingId = "" }] = await Promise.all([params, searchParams])
+  const consultant = await getConsultant(id)
+  if (!consultant || !isUuid(bookingId)) notFound()
 
-  const end = new Date(start.getTime() + consultant.durationMins * 60_000)
+  const booking = await getBooking(bookingId)
+  if (!booking || booking.consultant_id !== consultant.uuid) notFound()
+  if (booking.status === "pending_payment") redirect(`/consultants/${id}/review?booking=${bookingId}`)
+  if (booking.status !== "confirmed" && booking.status !== "completed") redirect(`/consultants/${id}/schedule`)
+
+  const start = new Date(booking.starts_at)
+  const end = new Date(booking.ends_at)
   const rows = [
     { icon: <Calendar className="size-4 text-orange-600" aria-hidden />, label: "Date", value: fmtDate(start) },
     {
       icon: <Clock className="size-4 text-orange-600" aria-hidden />,
       label: "Time",
-      value: `${fmtTime(start)} - ${fmtTime(end)} (${consultant.durationMins} mins)`,
+      value: `${fmtTime(start)} - ${fmtTime(end)} IST (${consultant.durationMins} mins)`,
     },
   ]
 
@@ -34,6 +42,7 @@ export default async function BookingConfirmedPage({
       active="Consultations"
       footer={<LegalFooter left="© 2025 Total Vastu. All rights reserved." />}
     >
+      <RealtimeRefresh channel={`booking:${bookingId}`} watch={[{ table: "bookings", filter: `id=eq.${bookingId}` }]} />
       <section className="mx-auto w-full max-w-[736px] rounded-3xl border border-[#ebe5df] bg-white p-5 sm:p-10">
         <div className="flex flex-col items-center text-center">
           <span className="flex size-20 items-center justify-center rounded-full bg-emerald-500 shadow-[0_8px_20px_rgba(16,185,129,0.25)]">
@@ -71,10 +80,19 @@ export default async function BookingConfirmedPage({
               <span className="size-1.5 rounded-full bg-emerald-500" /> Online (Video Call)
             </span>
           </div>
-          <p className="flex items-center gap-2 pt-4 text-xs text-slate-600">
-            <Info className="size-3.5 text-orange-600" aria-hidden />
-            Google Meet link sent to your registered email &amp; WhatsApp.
-          </p>
+          {booking.meet_url ? (
+            <p className="flex items-center gap-2 pt-4 text-xs text-slate-600">
+              <Info className="size-3.5 text-orange-600" aria-hidden />
+              <a href={booking.meet_url} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 underline">
+                Join video call
+              </a>
+            </p>
+          ) : (
+            <p className="flex items-center gap-2 pt-4 text-xs text-slate-600">
+              <Info className="size-3.5 text-orange-600" aria-hidden />
+              Your video call link will appear here and be sent to your registered number before the session.
+            </p>
+          )}
         </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -84,7 +102,7 @@ export default async function BookingConfirmedPage({
             className="h-[46px] flex-1 rounded-xl border-[#ebe5df] bg-white text-sm font-semibold text-slate-900"
           >
             <a
-              href={buildIcs(`Vastu consultation with ${consultant.name}`, start, consultant.durationMins)}
+              href={buildIcs(booking.id, `Vastu consultation with ${consultant.name}`, start, consultant.durationMins)}
               download="vastu-consultation.ics"
             >
               <CalendarCheck className="!size-4 text-orange-600" aria-hidden /> Add to Calendar

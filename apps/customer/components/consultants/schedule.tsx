@@ -1,15 +1,19 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
-import { SLOTS, toIso } from "../../lib/booking"
+import { holdSlot } from "../../app/consultants/actions"
+import { toIso } from "../../lib/booking"
+import type { Consultant } from "../../lib/data"
+import { fmtTime } from "../../lib/format"
+import { createClient } from "../../lib/supabase/client"
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-export function Schedule({ consultantId }: { consultantId: string }) {
+export function Schedule({ consultant }: { consultant: Consultant }) {
   const router = useRouter()
   const today = useMemo(() => {
     const t = new Date()
@@ -17,7 +21,52 @@ export function Schedule({ consultantId }: { consultantId: string }) {
   }, [])
   const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() })
   const [date, setDate] = useState<string | null>(null)
+  // Slots fetched for one day; `refresh` re-runs the fetch (after a hold attempt or a realtime change).
+  const [fetched, setFetched] = useState<{ day: string; slots: string[] } | null>(null)
+  const [refresh, setRefresh] = useState(0)
   const [slot, setSlot] = useState<string | null>(null)
+  const [booking, setBooking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const slots = fetched && fetched.day === date ? fetched.slots : []
+  const loadingSlots = date !== null && fetched?.day !== date
+
+  useEffect(() => {
+    if (!date) return
+    let cancelled = false
+    void (async () => {
+      const { data, error } = await createClient().rpc("available_slots", { p_consultant: consultant.uuid, p_date: date })
+      if (cancelled) return
+      if (error) {
+        setError("Couldn't load available times. Please try again.")
+        setFetched({ day: date, slots: [] })
+        return
+      }
+      const next = (data ?? []).map((r) => r.slot_start)
+      setFetched({ day: date, slots: next })
+      setSlot((current) => (current && next.some((s) => new Date(s).getTime() === new Date(current).getTime()) ? current : null))
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [consultant.uuid, date, refresh])
+
+  // Someone else books or releases a slot -> refresh availability live.
+  useEffect(() => {
+    if (!date) return
+    const supabase = createClient()
+    const channel = supabase
+      .channel(`busy:${consultant.uuid}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "busy_slots", filter: `consultant_id=eq.${consultant.uuid}` },
+        () => setRefresh((n) => n + 1),
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [consultant.uuid, date])
 
   const firstWeekday = new Date(cursor.y, cursor.m, 1).getDay()
   const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate()
@@ -36,10 +85,24 @@ export function Schedule({ consultantId }: { consultantId: string }) {
     setCursor({ y: d.getFullYear(), m: d.getMonth() })
   }
 
+  async function onContinue() {
+    if (!slot || booking) return
+    setBooking(true)
+    setError(null)
+    const res = await holdSlot({ consultantId: consultant.uuid, startsAt: new Date(slot).toISOString() })
+    if (res.bookingId) {
+      router.push(`/consultants/${consultant.id}/review?booking=${res.bookingId}`)
+      return
+    }
+    setError(res.error ?? "Couldn't hold that slot.")
+    setBooking(false)
+    setRefresh((n) => n + 1)
+  }
+
   return (
     <div className="mx-auto w-full max-w-[736px]">
       <Link
-        href={`/consultants/${consultantId}`}
+        href={`/consultants/${consultant.id}`}
         className="inline-flex items-center gap-2 text-sm text-slate-600"
       >
         <ArrowLeft className="size-4" aria-hidden /> Back
@@ -47,7 +110,7 @@ export function Schedule({ consultantId }: { consultantId: string }) {
 
       <section className="mt-4 rounded-3xl border border-[#ebe5df] bg-white p-5 sm:p-8">
         <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.6px] text-slate-900">Select Date &amp; Time</h1>
-        <p className="mt-1 text-sm text-slate-500">Choose a convenient slot for your consultation.</p>
+        <p className="mt-1 text-sm text-slate-500">Choose a convenient slot for your consultation (IST).</p>
 
         <div className="mt-8 flex items-center justify-between">
           <p className="flex items-center gap-1.5 text-base font-semibold text-slate-900">
@@ -86,7 +149,11 @@ export function Schedule({ consultantId }: { consultantId: string }) {
                 type="button"
                 disabled={past}
                 aria-pressed={selected}
-                onClick={() => setDate(iso)}
+                onClick={() => {
+                  setDate(iso)
+                  setSlot(null)
+                  setError(null)
+                }}
                 className={`mx-auto h-9 w-[96px] max-w-full rounded-lg text-sm ${
                   selected ? "bg-orange-600 font-semibold text-white" : "text-slate-700"
                 } ${past ? "opacity-30" : selected ? "" : "hover:bg-orange-50"}`}
@@ -97,35 +164,51 @@ export function Schedule({ consultantId }: { consultantId: string }) {
           })}
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#f1ece6] pt-6 sm:grid-cols-3">
-          {SLOTS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={slot === s}
-              onClick={() => setSlot(s)}
-              className={`h-[42px] rounded-lg border text-sm ${
-                slot === s
-                  ? "border-orange-600 bg-orange-600 font-semibold text-white shadow-md"
-                  : "border-[#e7e5e4] bg-white text-slate-700 hover:border-orange-300"
-              }`}
-            >
-              {s}
-            </button>
-          ))}
+        <div className="mt-6 border-t border-[#f1ece6] pt-6">
+          {!date ? (
+            <p className="text-center text-sm text-slate-500">Select a date to see available times.</p>
+          ) : loadingSlots && slots.length === 0 ? (
+            <p className="text-center text-sm text-slate-500">Loading available times…</p>
+          ) : slots.length === 0 ? (
+            <p className="text-center text-sm text-slate-500">No slots available on this day. Try another date.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {slots.map((s) => {
+                const label = fmtTime(s)
+                const picked = slot === s
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={picked}
+                    onClick={() => setSlot(s)}
+                    className={`h-[42px] rounded-lg border text-sm ${
+                      picked
+                        ? "border-orange-600 bg-orange-600 font-semibold text-white shadow-md"
+                        : "border-[#e7e5e4] bg-white text-slate-700 hover:border-orange-300"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
+
+        {error && (
+          <p role="alert" className="mt-4 text-center text-sm text-red-600">
+            {error}
+          </p>
+        )}
 
         <UIButton
           type="button"
-          disabled={!date || !slot}
-          onClick={() =>
-            router.push(
-              `/consultants/${consultantId}/review?date=${date}&slot=${encodeURIComponent(slot ?? "")}`,
-            )
-          }
+          disabled={!slot || booking}
+          onClick={onContinue}
           className="mt-6 h-[52px] w-full rounded-xl bg-orange-600 text-base font-semibold text-white hover:bg-orange-600/90 disabled:bg-[#828189] disabled:opacity-100"
         >
-          Continue
+          {booking ? "Holding your slot…" : "Continue"}
         </UIButton>
       </section>
     </div>

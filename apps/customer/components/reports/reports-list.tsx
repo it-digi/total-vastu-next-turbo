@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Plus } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
-import { REPORTS } from "../../lib/data"
+import type { Report } from "../../lib/data"
 
 const FILTERS = [
   { id: "all", label: "All Reports" },
@@ -12,9 +12,9 @@ const FILTERS = [
   { id: "completed", label: "Completed" },
 ] as const
 
-export function ReportsList() {
+export function ReportsList({ reports }: { reports: Report[] }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all")
-  const items = REPORTS.filter((r) => filter === "all" || r.status === filter)
+  const items = reports.filter((r) => filter === "all" || r.status === filter)
 
   return (
     <div className="mx-auto w-full max-w-[1136px]">
@@ -81,6 +81,15 @@ export function ReportsList() {
                   {r.note}
                 </div>
               </div>
+              {!done && (
+                <UIButton
+                  asChild
+                  variant="outline"
+                  className="h-[42px] rounded-xl border-[#2b2b2b] bg-white px-6 font-semibold text-slate-900"
+                >
+                  <Link href={`/order/submitted?order=${r.id}`}>Track Status</Link>
+                </UIButton>
+              )}
               {done && (
                 <div className="flex gap-2">
                   <UIButton

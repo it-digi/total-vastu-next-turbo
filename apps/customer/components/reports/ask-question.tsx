@@ -5,7 +5,10 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, ChevronRight, Clock, Paperclip, Settings, Zap } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
+import { askQuestion } from "../../app/reports/actions"
 import type { Report } from "../../lib/data"
+import { createClient } from "../../lib/supabase/client"
+import { EXTENSION } from "../order/upload-utils"
 
 const SUGGESTIONS = [
   "Is my kitchen placement in Agni corner auspicious?",
@@ -15,14 +18,44 @@ const SUGGESTIONS = [
 ]
 const MAX = 500
 
-export function AskQuestion({ report }: { report: Report }) {
+export function AskQuestion({ report, freeLeft }: { report: Report; freeLeft: number }) {
   const router = useRouter()
   const [text, setText] = useState("")
-  const [file, setFile] = useState<string | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function send() {
-    if (!text.trim()) return
-    router.push(`/reports/${report.id}/questions?q=${encodeURIComponent(text.trim())}`)
+  async function send() {
+    if (!text.trim() || sending) return
+    setSending(true)
+    setError(null)
+
+    let attachmentPath: string | undefined
+    if (file) {
+      if (!EXTENSION[file.type] || file.size > 5 * 1024 * 1024) {
+        setError("Attach a PDF, JPG or PNG up to 5 MB.")
+        setSending(false)
+        return
+      }
+      const supabase = createClient()
+      const { data: userData } = await supabase.auth.getUser()
+      const path = `${userData.user?.id}/${crypto.randomUUID()}.${EXTENSION[file.type]}`
+      const up = await supabase.storage.from("question-attachments").upload(path, file, { contentType: file.type })
+      if (up.error) {
+        setError("Couldn't upload the attachment. Please try again.")
+        setSending(false)
+        return
+      }
+      attachmentPath = path
+    }
+
+    const res = await askQuestion({ orderId: report.id, body: text, attachmentPath })
+    if (res.questionId || res.limitReached) {
+      router.push(`/reports/${report.id}/questions${res.questionId ? `?question=${res.questionId}` : ""}`)
+      return
+    }
+    setError(res.error ?? "Couldn't send your question.")
+    setSending(false)
   }
 
   return (
@@ -36,9 +69,9 @@ export function AskQuestion({ report }: { report: Report }) {
           <img alt="" src={report.image} className="size-20 shrink-0 rounded-lg object-cover" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold text-slate-900">{report.title}</p>
-            <p className="mt-1 text-sm text-slate-600">Sector 71, {report.location}</p>
+            <p className="mt-1 text-sm text-slate-600">{report.location}</p>
             <span className="mt-2 inline-block rounded-full border border-orange-200 bg-orange-50 px-3 py-0.5 text-xs font-medium text-orange-700">
-              Residential
+              {report.propertyType === "industrial" ? "Industrial" : "Residential"}
             </span>
           </div>
           <div className="flex flex-col items-end gap-2">
@@ -46,7 +79,7 @@ export function AskQuestion({ report }: { report: Report }) {
               Change
             </Link>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              <span className="size-1.5 rounded-full bg-emerald-500" /> 1 free question available
+              <span className="size-1.5 rounded-full bg-emerald-500" /> {freeLeft} free question{freeLeft === 1 ? "" : "s"} available
             </span>
           </div>
         </div>
@@ -96,12 +129,12 @@ export function AskQuestion({ report }: { report: Report }) {
           <div className="mx-3 flex items-center gap-4 border-t border-[#ebe5df] py-3 text-xs text-slate-500">
             <label className="flex cursor-pointer items-center gap-2">
               <Paperclip className="size-4" aria-hidden />
-              <span className="max-w-[140px] truncate">{file ?? "Attach photo / plan"}</span>
+              <span className="max-w-[140px] truncate">{file?.name ?? "Attach photo / plan"}</span>
               <input
                 type="file"
                 accept="image/*,application/pdf"
                 className="sr-only"
-                onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </label>
             <span className="text-slate-400">
@@ -110,13 +143,18 @@ export function AskQuestion({ report }: { report: Report }) {
             <UIButton
               type="button"
               onClick={send}
-              disabled={!text.trim()}
+              disabled={!text.trim() || sending}
               className="ml-auto h-8 rounded-lg bg-orange-600 px-5 text-xs font-semibold text-white hover:bg-orange-600/90"
             >
-              Send <ArrowRight className="!size-3.5" aria-hidden />
+              {sending ? "Sending…" : "Send"} <ArrowRight className="!size-3.5" aria-hidden />
             </UIButton>
           </div>
         </div>
+        {error && (
+          <p role="alert" className="mt-3 text-center text-sm text-red-600">
+            {error}
+          </p>
+        )}
         <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
           <Clock className="size-3.5 text-orange-500" aria-hidden /> Verified Vastu experts typically respond
           within 24–48 hours.

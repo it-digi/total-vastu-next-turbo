@@ -1,0 +1,13 @@
+{
+  "name": "@repo/env",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Loads the repo-root .env files into every Next.js app (shared variables live in one place).",
+  "main": "./index.js",
+  "dependencies": {
+    "dotenv": "^17.2.3"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

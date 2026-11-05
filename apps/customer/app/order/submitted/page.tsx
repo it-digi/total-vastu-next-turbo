@@ -1,7 +1,32 @@
+import { notFound, redirect } from "next/navigation"
 import { PageShell } from "../../../components/page-shell"
-import { SubmittedClient } from "../../../components/order/submitted-client"
+import { RealtimeRefresh } from "../../../components/realtime-refresh"
+import { SubmittedCard } from "../../../components/order/submitted"
+import { CITY_STATE } from "../../../lib/data"
+import { createClient } from "../../../lib/supabase/server"
+import { isUuid } from "../../../lib/uuid"
 
-export default function SubmittedPage() {
+export default async function SubmittedPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
+  const { order: orderId } = await searchParams
+  if (!orderId || !isUuid(orderId)) redirect("/reports")
+
+  const supabase = await createClient()
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, order_number, status, amount_paise, expected_delivery_at, properties(name, city, state)")
+    .eq("id", orderId)
+    .maybeSingle()
+  if (!order) notFound()
+  if (order.status === "draft" || order.status === "awaiting_payment") redirect("/order/review")
+
+  const { data: events } = await supabase
+    .from("order_events")
+    .select("status, created_at")
+    .eq("order_id", orderId)
+    .order("created_at")
+
+  const prop = order.properties
+  const state = prop?.state ?? (prop ? CITY_STATE[prop.city] : undefined)
   return (
     <PageShell
       footer={
@@ -15,7 +40,25 @@ export default function SubmittedPage() {
         </div>
       }
     >
-      <SubmittedClient />
+      {/* the timeline advances live as staff move the order through its stages */}
+      <RealtimeRefresh
+        channel={`order:${orderId}`}
+        watch={[
+          { table: "orders", filter: `id=eq.${orderId}` },
+          { table: "order_events", filter: `order_id=eq.${orderId}`, event: "INSERT" },
+        ]}
+      />
+      <SubmittedCard
+        order={{
+          orderNumber: order.order_number,
+          title: prop?.name ?? "Your property",
+          location: prop ? (state ? `${prop.city}, ${state}` : prop.city) : "",
+          status: order.status,
+          amountPaise: order.amount_paise,
+          expectedDeliveryAt: order.expected_delivery_at,
+          events: events ?? [],
+        }}
+      />
     </PageShell>
   )
 }

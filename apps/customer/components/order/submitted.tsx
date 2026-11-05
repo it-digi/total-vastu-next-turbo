@@ -1,39 +1,58 @@
 import Link from "next/link"
 import { Clock } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
-import { inr, REPORT_PRICE } from "../../lib/data"
+import { inrFromPaise } from "../../lib/data"
+import { fmtDateTime, fmtShortDate } from "../../lib/format"
 
 type TimelineStep = {
+  status: string
   title: string
   detail: string
   state: "done" | "active" | "pending"
   icon: string
-  meta?: string
+  at?: string
 }
 
-const TIMELINE: TimelineStep[] = [
-  { title: "Payment Confirmed", detail: `Order ID #VST-9428 • ${inr(REPORT_PRICE)}`, state: "done", icon: "/icons/check-white.svg" },
+const STEPS = [
+  { status: "paid", title: "Payment Confirmed", icon: "/icons/check-white.svg", detail: "" },
   {
+    status: "data_verification",
     title: "Data Verification",
     detail: "Our certified architect is checking floor dimensions and compass orientation.",
-    state: "active",
     icon: "/icons/doc.svg",
   },
-  { title: "Report Preparation", detail: "Energy mapping and zone calculations", state: "pending", icon: "/icons/edit.svg" },
-  { title: "Review & Approval", detail: "Final sign-off by Senior Acharya", state: "pending", icon: "/icons/shield.svg" },
-  { title: "Final Delivery", detail: "Digital PDF delivery via Email & WhatsApp", state: "pending", icon: "/icons/doc-down.svg" },
+  { status: "report_preparation", title: "Report Preparation", detail: "Energy mapping and zone calculations", icon: "/icons/edit.svg" },
+  { status: "in_review", title: "Review & Approval", detail: "Final sign-off by Senior Acharya", icon: "/icons/shield.svg" },
+  { status: "delivered", title: "Final Delivery", detail: "Digital PDF delivery via Email & WhatsApp", icon: "/icons/doc-down.svg" },
 ]
 
-export function SubmittedCard({ title, location }: { title: string; location: string }) {
-  const paidAt = new Date().toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  })
+export type SubmittedOrder = {
+  orderNumber: string
+  title: string
+  location: string
+  status: string
+  amountPaise: number | null
+  expectedDeliveryAt: string | null
+  events: { status: string; created_at: string }[]
+}
 
+function buildTimeline(order: SubmittedOrder): TimelineStep[] {
+  const reached = STEPS.map((s) => s.status).lastIndexOf(order.status)
+  const firstPending = reached + 1
+  return STEPS.map((step, i) => {
+    const at = order.events.find((e) => e.status === step.status)?.created_at
+    const state = i <= reached ? "done" : i === firstPending ? "active" : "pending"
+    const detail =
+      i === 0
+        ? `Order ID #${order.orderNumber}${order.amountPaise != null ? ` • ${inrFromPaise(order.amountPaise)}` : ""}`
+        : step.detail
+    return { ...step, detail, state, at }
+  })
+}
+
+export function SubmittedCard({ order }: { order: SubmittedOrder }) {
+  const TIMELINE = buildTimeline(order)
+  const { title, location } = order
   return (
     <div className="mx-auto w-full max-w-[620px] rounded-3xl border border-[#ebe5df] bg-white p-5 sm:p-12">
       <div className="flex flex-col items-center text-center">
@@ -79,7 +98,7 @@ export function SubmittedCard({ title, location }: { title: string; location: st
                 >
                   {step.title}
                 </p>
-                {step.state === "done" && <span className="text-xs text-slate-500">{paidAt}</span>}
+                {step.state === "done" && step.at && <span className="text-xs text-slate-500">{fmtDateTime(step.at)}</span>}
                 {step.state === "active" && (
                   <span className="rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-600">
                     In progress
@@ -120,7 +139,12 @@ export function SubmittedCard({ title, location }: { title: string; location: st
         </UIButton>
       </div>
       <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-500">
-        <Clock className="size-3.5 text-orange-600" aria-hidden /> Estimated delivery within 24 to 48 hours
+        <Clock className="size-3.5 text-orange-600" aria-hidden />{" "}
+        {order.status === "delivered"
+          ? "Your report has been delivered"
+          : order.expectedDeliveryAt
+            ? `Estimated delivery by ${fmtShortDate(order.expectedDeliveryAt)}`
+            : "Estimated delivery within 24 to 48 hours"}
       </p>
     </div>
   )

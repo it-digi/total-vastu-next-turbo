@@ -3,24 +3,38 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { UIButton } from "@repo/ui/ui-button"
+import { CITIES, DEFAULT_CITY } from "../../lib/data"
 import { useOrder } from "./order-context"
-
-const DEFAULT_CITY = "Mohali"
-const CITIES = [DEFAULT_CITY, "Chandigarh", "Panchkula", "Delhi", "Mumbai", "Bengaluru"]
 
 const FIELD_LABEL = "text-xs font-semibold uppercase leading-4 tracking-[0.6px] text-slate-700"
 const FIELD_BOX =
   "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.05)] outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20 lg:px-[17px]"
 
+// The saved draft loads asynchronously; remount the form once it is ready so its fields start from it.
 export function PropertyDetailsStep() {
+  const { ready } = useOrder()
+  return <PropertyDetailsForm key={ready ? "ready" : "loading"} />
+}
+
+function PropertyDetailsForm() {
   const router = useRouter()
   const order = useOrder()
   const [name, setName] = useState(order.propertyName)
-  const [city, setCity] = useState(order.city || DEFAULT_CITY)
+  const [city, setCity] = useState(order.propertyName ? order.city : order.city || DEFAULT_CITY)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
-    order.update({ propertyName: name.trim(), city })
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    const { error } = await order.saveDetails({ propertyName: name.trim(), city })
+    if (error) {
+      setError(error)
+      setSaving(false)
+      return
+    }
     router.push("/order/floor-plan")
   }
 
@@ -80,11 +94,17 @@ export function PropertyDetailsStep() {
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
         <UIButton
           type="submit"
+          disabled={saving || !order.ready}
           className="h-10 w-full gap-2 rounded-xl bg-orange-600 p-4 text-base font-semibold text-white hover:bg-orange-600/90 lg:h-12 lg:px-6"
         >
-          Continue
+          {saving ? "Saving…" : "Continue"}
           <img alt="" src="/order/m-arrow-right.svg" className="!size-4 lg:hidden" />
           <img alt="" src="/order/arrow-right.svg" className="!size-4 hidden lg:block" />
         </UIButton>

@@ -4,11 +4,12 @@ import { ArrowLeft, ArrowRight, Star, Video } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
 import { PageShell } from "../../../components/page-shell"
 import { ConsultantAvatar } from "../../../components/consultants/avatar"
-import { getConsultant, inr } from "../../../lib/data"
+import { inr } from "../../../lib/data"
+import { getConsultant } from "../../../lib/queries/consultants"
 
 export default async function ConsultantProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const c = getConsultant(id)
+  const c = await getConsultant(id)
   if (!c) notFound()
 
   return (

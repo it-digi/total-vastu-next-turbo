@@ -1,18 +1,42 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { UIButton } from "@repo/ui/ui-button"
-import { AuthShell, PhoneEmblem, PrivacyNotice, PRIMARY_ACTION } from "./auth-card"
+import { requestOtp } from "../../app/actions/auth"
+import { toE164 } from "../../lib/auth/phone"
+import { safeNext } from "../../lib/auth/redirect"
+import { DevOtpNotice, PhoneEmblem, PrivacyNotice, PRIMARY_ACTION } from "./auth-parts"
 
-export function PhoneSignIn() {
+export function PhoneSignIn({ devOtp, env }: { devOtp?: string; env?: string }) {
   const router = useRouter()
+  const next = safeNext(useSearchParams().get("next"))
   const [phone, setPhone] = useState("")
-  const digits = phone.replace(/\D/g, "")
-  const valid = digits.length === 10
+  const [error, setError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
+  const e164 = toE164(phone)
+  const valid = e164 !== null
+
+  async function sendCode(e: React.FormEvent) {
+    e.preventDefault()
+    if (!e164 || sending) return
+    setSending(true)
+    setError(null)
+    const res = await requestOtp(e164)
+    setSending(false)
+    if (!res.ok) {
+      setError(
+        res.error === "rate_limited"
+          ? "Too many attempts. Please wait a minute and try again."
+          : "We couldn't send the code. Check the number and try again.",
+      )
+      return
+    }
+    router.push(`/sign-in/verify?${new URLSearchParams({ phone: e164, next })}`)
+  }
 
   return (
-    <AuthShell>
+    <>
       <div className="flex flex-col items-center gap-6">
         <PhoneEmblem />
         <div className="flex w-full flex-col gap-2 text-center">
@@ -23,12 +47,11 @@ export function PhoneSignIn() {
         </div>
       </div>
 
+      <DevOtpNotice code={devOtp} env={env} />
+
       <form
         className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (valid) router.push("/sign-in/verify")
-        }}
+        onSubmit={sendCode}
       >
         <div className="flex flex-col gap-1.5">
           <label htmlFor="phone" className="text-sm font-medium leading-5 text-[#09090b]">
@@ -62,12 +85,17 @@ export function PhoneSignIn() {
             <p>We&apos;ll send you a verification code to confirm your number</p>
           </div>
         </div>
-        <UIButton type="submit" disabled={!valid} className={PRIMARY_ACTION}>
-          Send verification code
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <UIButton type="submit" disabled={!valid || sending} className={PRIMARY_ACTION}>
+          {sending ? "Sending…" : "Send verification code"}
         </UIButton>
       </form>
 
       <PrivacyNotice />
-    </AuthShell>
+    </>
   )
 }

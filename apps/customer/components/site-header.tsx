@@ -1,5 +1,9 @@
 import Link from "next/link"
 import { Logo } from "./logo"
+import { AccountMenu } from "./account-menu"
+import { MobileMenu } from "./mobile-menu"
+import { NotificationBell, type NotificationItem } from "./notification-bell"
+import { createClient } from "../lib/supabase/server"
 
 const NAV_LINKS = [
   { label: "Reports", href: "/reports" },
@@ -7,13 +11,27 @@ const NAV_LINKS = [
   { label: "Learn", href: "/" },
 ]
 
-export function SiteHeader({
+export async function SiteHeader({
   bordered = true,
   active,
 }: {
   bordered?: boolean
   active?: "Reports" | "Consultations"
 }) {
+  const supabase = await createClient()
+  const { data: claims } = await supabase.auth.getClaims()
+  const userId = claims?.claims?.sub ?? null
+  let notifications: NotificationItem[] = []
+  if (userId) {
+    const { data } = await supabase
+      .from("notifications")
+      .select("id, title, body, link, read_at, created_at")
+      .order("created_at", { ascending: false })
+      .limit(10)
+    notifications = data ?? []
+  }
+  const phone = typeof claims?.claims?.phone === "string" && claims.claims.phone ? `+${claims.claims.phone.replace(/^\+/, "")}` : null
+
   return (
     <header
       className={
@@ -37,22 +55,22 @@ export function SiteHeader({
             </Link>
           ))}
         </nav>
-        <Link
-          href="/sign-in"
-          aria-label="Account"
-          className="hidden rounded-full border border-slate-200 p-[5px] lg:flex"
-        >
-          <span className="relative block size-9 overflow-hidden rounded-full border border-amber-200">
-            <img alt="" src="/landing/profile.jpg" className="size-full object-cover" />
-          </span>
-        </Link>
-        <button
-          type="button"
-          aria-label="Open menu"
-          className="flex rounded-xl border border-slate-200 p-2.5 lg:hidden"
-        >
-          <img alt="" src="/landing/menu.svg" className="size-6" />
-        </button>
+        {userId ? (
+          <div className="flex items-center gap-3">
+            <NotificationBell userId={userId} initial={notifications} />
+            <div className="hidden lg:block">
+              <AccountMenu phone={phone} />
+            </div>
+          </div>
+        ) : (
+          <Link
+            href="/sign-in"
+            className="hidden rounded-full border border-orange-600 px-5 py-2 text-sm font-semibold text-orange-600 lg:inline-block"
+          >
+            Sign in
+          </Link>
+        )}
+        <MobileMenu links={NAV_LINKS} signedIn={Boolean(userId)} />
       </div>
     </header>
   )

@@ -1,24 +1,45 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { Download } from "lucide-react"
 import { UIButton } from "@repo/ui/ui-button"
 import { PageShell } from "../../../components/page-shell"
 import { Stepper } from "../../../components/order/stepper"
-import { getReport } from "../../../lib/data"
+import { RealtimeRefresh } from "../../../components/realtime-refresh"
+import { fmtShortDate } from "../../../lib/format"
+import { getReportCard } from "../../../lib/queries/reports"
+import { createClient } from "../../../lib/supabase/server"
+import { isUuid } from "../../../lib/uuid"
 
-const ACTIONS = [
-  { title: "View Report (PDF)", sub: "Comprehensive 24-page analytical assessment", icon: "/icons/pdf.svg", tint: "bg-red-50" },
-  { title: "View Directions Summary", sub: "Cardinal balance, entrance & room orientations", icon: "/icons/compass.svg", tint: "bg-orange-50" },
-  { title: "Recommended Remedies", sub: "Non-demolition corrections, color codes & crystals", icon: "/icons/arch.svg", tint: "bg-sky-50" },
+const ACTIONS = (id: string, pages: number | null | undefined) => [
+  {
+    title: "View Report (PDF)",
+    sub: pages ? `Comprehensive ${pages}-page analytical assessment` : "Comprehensive analytical assessment",
+    icon: "/icons/pdf.svg",
+    tint: "bg-red-50",
+    href: `/reports/${id}/download`,
+  },
+  { title: "View Directions Summary", sub: "Cardinal balance, entrance & room orientations", icon: "/icons/compass.svg", tint: "bg-orange-50", href: null },
+  { title: "Recommended Remedies", sub: "Non-demolition corrections, color codes & crystals", icon: "/icons/arch.svg", tint: "bg-sky-50", href: null },
 ]
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const report = getReport(id)
-  if (!report || report.status !== "completed") notFound()
+  if (!isUuid(id)) notFound()
+  const report = await getReportCard(id)
+  if (!report) notFound()
+  if (report.status !== "completed") redirect(`/order/submitted?order=${id}`)
+
+  const supabase = await createClient()
+  const { data: file } = await supabase
+    .from("reports")
+    .select("pdf_size_bytes, page_count, delivered_at")
+    .eq("order_id", id)
+    .maybeSingle()
+  const sizeLabel = file?.pdf_size_bytes ? `${(file.pdf_size_bytes / 1024 / 1024).toFixed(1)} MB` : null
 
   return (
     <PageShell active="Reports" footer="© 2025 Total Vastu Inc. All Vedic calculations preserved.">
+      <RealtimeRefresh channel={`report:${id}`} watch={[{ table: "orders", filter: `id=eq.${id}` }]} />
       <Stepper current={7} />
       <div className="mx-auto mt-4 w-full max-w-[640px] lg:mt-8">
         <div className="relative text-center">
@@ -31,31 +52,32 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
         <div className="mt-8 rounded-2xl border border-[#ebe5df] bg-white p-5">
           <div className="relative h-[224px] overflow-hidden rounded-xl">
-            <img alt="" src="/photos/villa.jpg" className="size-full object-cover" />
+            <img alt="" src={report.image} className="size-full object-cover" />
             <span className="absolute bottom-3 left-3 rounded bg-orange-600 px-2 py-1 text-[11px] font-semibold text-white">
               Analyzed Property
             </span>
           </div>
           <div className="mt-4 flex items-center justify-between gap-3 px-1">
             <h2 className="text-xl font-semibold text-slate-900">{report.title}</h2>
-            <p className="text-xs text-slate-600">{report.location.replace(",", ",")} • Residential</p>
+            <p className="text-xs text-slate-600">{report.location} • {report.propertyType === "industrial" ? "Industrial" : "Residential"}</p>
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-[#f1ece6] px-1 pt-4 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-medium text-emerald-700">
               <img alt="" src="/icons/check-green.svg" className="size-3.5" /> Completed
             </span>
             <span>
-              Delivered on <strong className="font-semibold text-slate-900">12 Jan 2025</strong>
+              Delivered on <strong className="font-semibold text-slate-900">{report.deliveredAt ? fmtShortDate(report.deliveredAt) : "—"}</strong>
             </span>
           </div>
         </div>
 
         <ul className="mt-3.5 flex flex-col gap-3">
-          {ACTIONS.map((a) => (
+          {ACTIONS(id, file?.page_count).map((a) => (
             <li key={a.title}>
               <a
-                href="#"
-                className="flex items-center gap-4 rounded-xl border border-[#ebe5df] bg-white p-4"
+                href={a.href ?? undefined}
+                aria-disabled={!a.href}
+                className={`flex items-center gap-4 rounded-xl border border-[#ebe5df] bg-white p-4 ${a.href ? "" : "opacity-60"}`}
               >
                 <span className={`flex size-11 items-center justify-center rounded-xl ${a.tint}`}>
                   <img alt="" src={a.icon} className="size-6" />
@@ -82,17 +104,21 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             asChild
             className="h-12 flex-1 rounded-xl bg-orange-600 text-base font-semibold text-white shadow-md hover:bg-orange-600/90"
           >
-            <a href="#">
+            <a href={`/reports/${id}/download?dl=1`}>
               <Download className="!size-4" aria-hidden /> Download Report
             </a>
           </UIButton>
         </div>
         <p className="mt-3 text-center text-xs text-slate-400">
-          PDF format (2.4 MB) • Secured &amp; Digitally Verified
+          PDF format{sizeLabel ? ` (${sizeLabel})` : ""} • Secured &amp; Digitally Verified
         </p>
         <p className="mt-2 text-center text-sm">
-          <Link href={`/reports/${report.id}/ask`} className="font-medium text-orange-600">
+          <Link href={`/reports/${id}/ask`} className="font-medium text-orange-600">
             Have a question about this report? Ask for free
+          </Link>
+          {" · "}
+          <Link href={`/reports/${id}/invoice`} className="font-medium text-orange-600">
+            Tax invoice
           </Link>
         </p>
       </div>

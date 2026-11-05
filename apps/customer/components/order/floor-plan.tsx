@@ -1,10 +1,10 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { UIButton } from "@repo/ui/ui-button"
 import { useOrder, type CompassSlot, type UploadedFile } from "./order-context"
-import { isImage, toUploadedFile } from "./upload-utils"
+import { isImage } from "./upload-utils"
 
 const ACCEPT = "application/pdf,image/jpeg,image/png"
 
@@ -24,8 +24,9 @@ function Thumb({ file, className }: { file: UploadedFile; className: string }) {
   )
 }
 
-function useFilePicker(onFile: (file: UploadedFile) => void, onError: (msg: string | null) => void) {
+function useFilePicker(onFile: (file: File) => Promise<{ error?: string }>, onError: (msg: string | null) => void) {
   const ref = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
   const input = (
     <input
       ref={ref}
@@ -33,23 +34,25 @@ function useFilePicker(onFile: (file: UploadedFile) => void, onError: (msg: stri
       accept={ACCEPT}
       className="sr-only"
       tabIndex={-1}
-      onChange={(e) => {
+      onChange={async (e) => {
         const picked = e.target.files?.[0]
         e.target.value = ""
-        if (!picked) return
-        const { file, error } = toUploadedFile(picked)
+        if (!picked || busy) return
+        setBusy(true)
+        onError(null)
+        const { error } = await onFile(picked)
         onError(error ?? null)
-        if (file) onFile(file)
+        setBusy(false)
       }}
     />
   )
-  return { input, open: () => ref.current?.click() }
+  return { input, busy, open: () => ref.current?.click() }
 }
 
 function FloorPlanUpload() {
-  const { floorPlans, update } = useOrder()
+  const { floorPlans, addFloorPlan, removeFloorPlan } = useOrder()
   const [error, setError] = useState<string | null>(null)
-  const picker = useFilePicker((file) => update({ floorPlans: [...floorPlans, file] }), setError)
+  const picker = useFilePicker(addFloorPlan, setError)
 
   return (
     <div className="flex flex-col gap-3">
@@ -57,21 +60,22 @@ function FloorPlanUpload() {
         <button
           type="button"
           onClick={picker.open}
-          className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] p-[38px] text-center"
+          disabled={picker.busy}
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] p-[38px] text-center disabled:opacity-60"
         >
           <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-orange-100">
             <img alt="" src="/order/doc.svg" className="size-7" />
           </span>
-          <span className="pb-1 text-lg font-semibold leading-7 text-stone-900">Upload Floor Plan</span>
+          <span className="pb-1 text-lg font-semibold leading-7 text-stone-900">{picker.busy ? "Uploading…" : "Upload Floor Plan"}</span>
           <span className="text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
             PDF, JPG or PNG (Max 10 MB)
           </span>
         </button>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {floorPlans.map((plan, i) => (
+          {floorPlans.map((plan) => (
             <li
-              key={plan.url}
+              key={plan.id}
               className="relative flex flex-col items-center gap-2 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] px-4 py-8"
             >
               <Thumb file={plan} className="size-10 shrink-0 rounded-lg" />
@@ -84,7 +88,7 @@ function FloorPlanUpload() {
               <button
                 type="button"
                 aria-label={`Remove ${plan.name}`}
-                onClick={() => update({ floorPlans: floorPlans.filter((_, j) => j !== i) })}
+                onClick={() => void removeFloorPlan(plan)}
                 className="absolute right-3 top-3 p-1"
               >
                 <img alt="" src="/order/cross.svg" className="size-3" />
@@ -104,9 +108,10 @@ function FloorPlanUpload() {
             type="button"
             variant="outline"
             onClick={picker.open}
+            disabled={picker.busy}
             className="h-auto rounded-xl border-[#2b2b2b] bg-transparent px-[17px] py-[11px] text-base font-semibold text-[#2b2b2b] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-stone-100"
           >
-            Upload Another Plan
+            {picker.busy ? "Uploading…" : "Upload Another Plan"}
           </UIButton>
         </div>
       )}
@@ -175,9 +180,9 @@ function MiniConnector({ done }: { done: boolean }) {
 }
 
 function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) {
-  const { compass, update } = useOrder()
+  const { compass, setCompass, clearCompass } = useOrder()
   const [error, setError] = useState<string | null>(null)
-  const picker = useFilePicker((file) => update({ compass: { ...compass, [slot]: file } }), setError)
+  const picker = useFilePicker((file) => setCompass(slot, file), setError)
   const file = compass[slot]
 
   return (
@@ -194,7 +199,7 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
           <button
             type="button"
             aria-label={`Remove ${label} photo`}
-            onClick={() => update({ compass: { ...compass, [slot]: null } })}
+            onClick={() => void clearCompass(slot)}
             className="absolute right-2 top-2 p-0.5"
           >
             <img alt="" src="/order/cross.svg" className="size-3" />
@@ -204,15 +209,16 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
         <button
           type="button"
           onClick={picker.open}
+          disabled={picker.busy}
           aria-label={`Upload ${label} compass direction`}
-          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-[38px] py-[26px]"
+          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-[38px] py-[26px] disabled:opacity-60"
         >
           <span className="flex size-9 items-center justify-center rounded-lg bg-orange-100 text-[32px] font-medium leading-none text-[#e05915]">
             +
           </span>
           <span className="flex flex-col items-center text-xs">
             <span className="whitespace-nowrap font-semibold leading-7 text-stone-900">
-              Upload Compass Direction
+              {picker.busy ? "Uploading…" : "Upload Compass Direction"}
             </span>
             <span className="w-[125px] text-center font-medium leading-4 tracking-[0.3px] text-stone-400">
               PDF, JPG or PNG (Max 10 MB)
@@ -232,10 +238,15 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
 
 export function FloorPlanStep() {
   const router = useRouter()
-  const { floorPlans, compass } = useOrder()
+  const { floorPlans, compass, orderId, ready } = useOrder()
   const doneCount = COMPASS_SLOTS.filter(({ slot }) => compass[slot]).length
   const complete = floorPlans.length > 0 && doneCount === COMPASS_SLOTS.length
   const nextSlot = COMPASS_SLOTS.find(({ slot }) => !compass[slot])
+
+  useEffect(() => {
+    // Deep-linking here without saved property details: send them back a step.
+    if (ready && !orderId) router.replace("/order/property-details")
+  }, [ready, orderId, router])
 
   return (
     <div className="mx-auto flex w-full max-w-[620px] flex-col gap-7 lg:pt-1">

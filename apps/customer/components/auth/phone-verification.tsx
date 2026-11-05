@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { UIButton } from "@repo/ui/ui-button"
-import { AuthShell, PhoneEmblem, PrivacyNotice, PRIMARY_ACTION } from "./auth-card"
+import { requestOtp, verifyOtp } from "../../app/actions/auth"
+import { maskPhone, toE164 } from "../../lib/auth/phone"
+import { safeNext } from "../../lib/auth/redirect"
+import { DevOtpNotice, PhoneEmblem, PrivacyNotice, PRIMARY_ACTION } from "./auth-parts"
 
 const LENGTH = 6
 const COOLDOWN_SECONDS = 28
@@ -15,8 +18,13 @@ function formatCooldown(total: number) {
   return `${m}:${s}`
 }
 
-export function PhoneVerification() {
+export function PhoneVerification({ devOtp, env }: { devOtp?: string; env?: string }) {
   const router = useRouter()
+  const params = useSearchParams()
+  const phone = toE164(params.get("phone") ?? "")
+  const next = safeNext(params.get("next"))
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [digits, setDigits] = useState<string[]>(Array(LENGTH).fill(""))
   const [cooldown, setCooldown] = useState(COOLDOWN_SECONDS)
   const refs = useRef<Array<HTMLInputElement | null>>([])
@@ -27,6 +35,38 @@ export function PhoneVerification() {
     const id = setTimeout(() => setCooldown((c) => c - 1), 1000)
     return () => clearTimeout(id)
   }, [cooldown])
+
+  useEffect(() => {
+    if (!phone) router.replace("/sign-in")
+  }, [phone, router])
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault()
+    if (!complete || !phone || busy) return
+    setBusy(true)
+    setError(null)
+    const res = await verifyOtp(phone, digits.join(""))
+    if (!res.ok) {
+      setBusy(false)
+      setDigits(Array(LENGTH).fill(""))
+      refs.current[0]?.focus()
+      setError("That code is incorrect or has expired. Please try again.")
+      return
+    }
+    router.replace(next)
+    router.refresh()
+  }
+
+  async function resend() {
+    if (!phone || cooldown > 0) return
+    setError(null)
+    const res = await requestOtp(phone)
+    if (!res.ok) {
+      setError("We couldn't resend the code. Please try again shortly.")
+      return
+    }
+    setCooldown(COOLDOWN_SECONDS)
+  }
 
   function update(index: number, value: string) {
     const clean = value.replace(/\D/g, "")
@@ -57,7 +97,7 @@ export function PhoneVerification() {
   }
 
   return (
-    <AuthShell>
+    <>
       <div className="flex flex-col items-center gap-6">
         <PhoneEmblem />
         <div className="flex w-full flex-col gap-2 text-center">
@@ -66,20 +106,19 @@ export function PhoneVerification() {
             Enter the 6-digit code sent by SMS to
           </p>
           <div className="flex items-center justify-center gap-3 font-medium leading-5">
-            <span className="text-sm text-[#09090b]">+91 •••••-•••••</span>
-            <Link href="/sign-in" className="text-[13px] text-orange-600">
+            <span className="text-sm text-[#09090b]">{phone ? maskPhone(phone) : ""}</span>
+            <Link href={`/sign-in?${new URLSearchParams({ next })}`} className="text-[13px] text-orange-600">
               Edit phone number
             </Link>
           </div>
         </div>
       </div>
 
+      <DevOtpNotice code={devOtp} env={env} />
+
       <form
         className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (complete) router.push("/order/property-type")
-        }}
+        onSubmit={verify}
       >
         <div className="flex flex-col gap-2.5">
           <label htmlFor="code-0" className="text-sm font-medium leading-5 text-[#09090b]">
@@ -111,8 +150,13 @@ export function PhoneVerification() {
           </p>
         </div>
 
-        <UIButton type="submit" disabled={!complete} className={PRIMARY_ACTION}>
-          Verify code
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <UIButton type="submit" disabled={!complete || busy} className={PRIMARY_ACTION}>
+          {busy ? "Verifying…" : "Verify code"}
         </UIButton>
 
         <div className="flex flex-col gap-2">
@@ -120,7 +164,7 @@ export function PhoneVerification() {
             <button
               type="button"
               disabled={cooldown > 0}
-              onClick={() => setCooldown(COOLDOWN_SECONDS)}
+              onClick={resend}
               className="text-[13px] font-medium leading-5 text-[#717889] enabled:text-orange-600"
             >
               Resend code
@@ -139,6 +183,6 @@ export function PhoneVerification() {
       </form>
 
       <PrivacyNotice />
-    </AuthShell>
+    </>
   )
 }
