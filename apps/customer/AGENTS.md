@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Logging
+
+Server-side failures are never swallowed. Use `lib/logger.ts` (`log.error/warn/info`, or `fail(scope, error)` to log a DB/RPC error and get the customer-facing message). Log ids and error details only: no secrets, OTP codes, tokens or phone numbers.

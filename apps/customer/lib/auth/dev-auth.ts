@@ -1,6 +1,7 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
 import { DEV_OTP, devLoginEnabled } from "../app-env"
+import { log } from "../logger"
 import { createAdminClient } from "../supabase/admin"
 import { createClient } from "../supabase/server"
 
@@ -28,7 +29,10 @@ export async function devSignIn(e164: string, code: string): Promise<{ ok: boole
       email_confirm: true,
       phone_confirm: true,
     })
-    if (error) return { ok: false }
+    if (error) {
+      log.error("devSignIn", "updateUserById failed", undefined, error)
+      return { ok: false }
+    }
   } else {
     const { error } = await admin.auth.admin.createUser({
       phone: digits,
@@ -37,10 +41,14 @@ export async function devSignIn(e164: string, code: string): Promise<{ ok: boole
       email_confirm: true,
       password,
     })
-    if (error) return { ok: false }
+    if (error) {
+      log.error("devSignIn", "createUser failed", undefined, error)
+      return { ok: false }
+    }
   }
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) log.error("devSignIn", "signInWithPassword failed", undefined, error)
   return { ok: !error }
 }

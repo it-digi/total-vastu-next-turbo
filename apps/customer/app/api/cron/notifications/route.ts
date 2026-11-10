@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSmsProvider } from "../../../../lib/notifications/sms"
+import { log } from "../../../../lib/logger"
 import { createAdminClient } from "../../../../lib/supabase/admin"
 
 export const dynamic = "force-dynamic"
@@ -28,13 +29,17 @@ export async function GET(request: NextRequest) {
   let sms
   try {
     sms = getSmsProvider()
-  } catch {
+  } catch (e) {
+    log.error("cron.notifications", "sms provider not configured", undefined, e)
     return NextResponse.json({ error: "sms_not_configured" }, { status: 503 })
   }
 
   const db = createAdminClient()
   const { data: batch, error } = await db.rpc("claim_notification_deliveries", { p_channel: "sms", p_limit: 50 })
-  if (error) return NextResponse.json({ error: "claim_failed" }, { status: 500 })
+  if (error) {
+    log.error("cron.notifications", "claim failed", undefined, error)
+    return NextResponse.json({ error: "claim_failed" }, { status: 500 })
+  }
 
   let sent = 0
   let failed = 0
@@ -47,10 +52,12 @@ export async function GET(request: NextRequest) {
       ok = true
     } catch (e) {
       reason = e instanceof Error ? e.message : "send_failed"
+      log.warn("cron.notifications", "delivery failed, will retry", { deliveryId: d.delivery_id }, e)
     }
     await db.rpc("complete_notification_delivery", { p_id: d.delivery_id, p_ok: ok, p_error: reason })
     if (ok) sent++
     else failed++
   }
+  log.info("cron.notifications", "run complete", { claimed: batch?.length ?? 0, sent, failed })
   return NextResponse.json({ claimed: batch?.length ?? 0, sent, failed })
 }

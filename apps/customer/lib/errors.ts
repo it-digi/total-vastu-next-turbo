@@ -21,6 +21,11 @@ const MESSAGES: Record<string, string> = {
   payments_not_configured: "Online payments aren't available yet. Please try again later.",
 }
 
+/** True when `raw` carries one of our deliberate error codes (an expected rejection, not a fault). */
+export function isKnownError(raw: string | undefined | null): boolean {
+  return !!raw && Object.keys(MESSAGES).some((code) => raw.includes(code))
+}
+
 export function friendlyError(raw: string | undefined | null, fallback = "Something went wrong. Please try again."): string {
   if (!raw) return fallback
   for (const [code, text] of Object.entries(MESSAGES)) if (raw.includes(code)) return text

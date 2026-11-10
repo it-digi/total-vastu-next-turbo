@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { friendlyError } from "../../lib/errors"
+import { log, fail } from "../../lib/logger"
 import { createAdminClient } from "../../lib/supabase/admin"
 import { createClient } from "../../lib/supabase/server"
 
@@ -22,11 +23,11 @@ export async function deleteAccount(_prev: { error?: string } | undefined, formD
 
   const admin = createAdminClient()
   const { data: paths, error } = await admin.rpc("anonymise_user", { p_user: userId })
-  if (error) return { error: friendlyError(error.message) }
+  if (error) return { error: fail("deleteAccount", error) }
 
   if (paths?.length) {
     const { error: rmError } = await admin.storage.from("order-files").remove(paths)
-    if (rmError) console.error("account deletion: could not remove some files", rmError.message)
+    if (rmError) log.error("deleteAccount", "could not remove some files", { count: paths.length }, rmError)
   }
 
   await supabase.auth.signOut()

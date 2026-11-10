@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { friendlyError } from "../../lib/errors"
+import { log } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
 
 const input = z.object({
@@ -28,6 +29,7 @@ export async function askQuestion(raw: unknown): Promise<{ questionId?: string; 
     .single()
   if (error) {
     if (error.message.includes("free_question_limit_reached")) return { limitReached: true, error: friendlyError(error.message) }
+    log.error("askQuestion", "insert failed", { orderId }, error)
     return { error: "Couldn't send your question. Please try again." }
   }
   revalidatePath(`/reports/${orderId}/questions`)

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { friendlyError } from "../../lib/errors"
+import { fail } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
 
 const hold = z.object({ consultantId: z.uuid(), startsAt: z.iso.datetime({ offset: true }) })
@@ -31,7 +31,7 @@ export async function holdSlot(raw: unknown): Promise<{ bookingId?: string; erro
     p_starts_at: parsed.data.startsAt,
     p_order: order?.id,
   })
-  if (error || !data) return { error: friendlyError(error?.message) }
+  if (error || !data) return { error: fail("holdSlot", error ?? "no booking returned") }
   return { bookingId: data.id }
 }
 
@@ -39,7 +39,7 @@ export async function cancelBooking(bookingId: string): Promise<{ ok?: true; err
   if (!z.uuid().safeParse(bookingId).success) return { error: "Invalid booking." }
   const supabase = await createClient()
   const { error } = await supabase.rpc("cancel_booking", { p_booking: bookingId })
-  if (error) return { error: friendlyError(error.message) }
+  if (error) return { error: fail("cancelBooking", error) }
   revalidatePath("/reports")
   return { ok: true }
 }

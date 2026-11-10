@@ -1,4 +1,5 @@
 import "server-only"
+import { log } from "../logger"
 import { stubServices } from "../app-env"
 
 export interface SmsProvider {
@@ -11,7 +12,7 @@ export interface SmsProvider {
 const stubSms: SmsProvider = {
   name: "stub",
   async send(to, text) {
-    console.info(`[sms:stub] -> ${to.slice(0, 5)}*****: ${text}`)
+    log.info("sms.stub", text, { to: `${to.slice(0, 5)}*****` })
   },
 }
 

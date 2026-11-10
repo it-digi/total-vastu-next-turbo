@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "../../../../lib/supabase/server"
+import { log } from "../../../../lib/logger"
 import { isUuid } from "../../../../lib/uuid"
 
 /**
@@ -19,7 +20,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { data, error } = await supabase.storage
     .from("reports")
     .createSignedUrl(report.pdf_path, 60, download ? { download: filename } : undefined)
-  if (error || !data) return new NextResponse("Not found", { status: 404 })
+  if (error || !data) {
+    log.error("reportDownload", "createSignedUrl failed", { orderId: id }, error)
+    return new NextResponse("Not found", { status: 404 })
+  }
 
   const res = NextResponse.redirect(data.signedUrl, 302)
   res.headers.set("Cache-Control", "private, no-store")

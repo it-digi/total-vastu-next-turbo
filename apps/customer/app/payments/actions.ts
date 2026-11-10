@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { friendlyError } from "../../lib/errors"
 import { getPaymentProvider } from "../../lib/payments/provider"
+import { log, fail } from "../../lib/logger"
 import { createAdminClient } from "../../lib/supabase/admin"
 import { createClient } from "../../lib/supabase/server"
 
@@ -23,7 +24,7 @@ export async function quoteCheckout(raw: unknown): Promise<{ quote?: Quote; erro
 
   const supabase = await createClient()
   const { data, error } = await supabase.rpc("quote_checkout", { p_purpose: purpose, p_ref: ref, p_coupon: coupon || undefined })
-  if (error || !data?.[0]) return { error: friendlyError(error?.message) }
+  if (error || !data?.[0]) return { error: fail("quoteCheckout", error ?? "no quote returned") }
   const q = data[0]
   return { quote: { basePaise: q.base_paise, discountPaise: q.discount_paise, totalPaise: q.total_paise } }
 }
@@ -44,7 +45,7 @@ export async function payNow(raw: unknown): Promise<{ ok?: true; paymentId?: str
     p_coupon: coupon || undefined,
     p_method: method,
   })
-  if (error || !payment) return { error: friendlyError(error?.message) }
+  if (error || !payment) return { error: fail("payNow", error ?? "no payment returned") }
 
   const admin = createAdminClient()
   try {
@@ -58,6 +59,7 @@ export async function payNow(raw: unknown): Promise<{ ok?: true; paymentId?: str
     })
     if (capErr) throw capErr
   } catch (e) {
+    log.error("payNow", "capture failed", { paymentId: payment.id }, e)
     await admin.rpc("mark_payment_failed", { p_payment: payment.id, p_reason: e instanceof Error ? e.message : "capture_failed" })
     return { error: friendlyError(e instanceof Error ? e.message : undefined, "Payment failed. You have not been charged.") }
   }

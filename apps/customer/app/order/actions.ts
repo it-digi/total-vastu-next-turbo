@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import { CITIES, CITY_STATE } from "../../lib/data"
-import { friendlyError } from "../../lib/errors"
+import { fail } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
 
 const details = z.object({
@@ -28,6 +28,6 @@ export async function saveOrderDetails(raw: unknown): Promise<{ orderId?: string
     p_city: city,
     p_state: CITY_STATE[city] ?? undefined,
   })
-  if (error || !data) return { error: friendlyError(error?.message) }
+  if (error || !data) return { error: fail("saveOrderDetails", error ?? "no order returned") }
   return { orderId: data.id }
 }
