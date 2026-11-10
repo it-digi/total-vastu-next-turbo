@@ -2,13 +2,15 @@
 
 Shared by all apps (`customer`, `admin`, `consultant`, `report-generator`). Next.js remains the app/server layer.
 
-## Run locally
+## Run locally (optional)
+The apps connect to a **remote** Supabase project in every environment: set `NEXT_PUBLIC_SUPABASE_URL` and the keys in the root `.env.local`. The local stack below is only needed for `@repo/db` tests.
 ```sh
 supabase start -x logflare,vector,imgproxy,edge-runtime,studio,mailpit   # ports 54421 (API) / 54422 (DB)
 supabase db reset                                                        # migrations + seed.sql
 cp apps/customer/.env.example apps/customer/.env.local                   # fill from `supabase status`
+supabase link --project-ref <ref>                                        # once; gen:types reads the linked remote project
 pnpm --filter @repo/db gen:types                                         # after any schema change
-pnpm --filter @repo/db test                                              # RLS / RPC / storage / realtime tests (local only)
+pnpm --filter @repo/db test                                              # RLS / RPC / storage / realtime tests (local stack only: they refuse a remote URL)
 ```
 Ports are shifted +100 from defaults so this can run beside another local Supabase project.
 
@@ -25,7 +27,7 @@ Set `APP_ENV` on every deployment (`apps/customer/lib/app-env.ts`).
 | | `development` | `staging` | `production` |
 |---|---|---|---|
 | Runs on | your machine | deployed server | deployed server |
-| Supabase | local (`supabase start`) | hosted project, **its own** | hosted project, separate from staging |
+| Supabase | hosted project (dev), **its own** | hosted project, **its own** | hosted project, separate from staging |
 | Login | any phone + `DEV_OTP` (default `123456`) | any phone + `DEV_OTP` (**must be set**, no default) | real SMS OTP via Supabase Auth |
 | Payments | stub, auto-capture | stub, auto-capture | real gateway (not built yet; throws until configured) |
 | SMS notifications | logged | logged | real provider (not built yet; throws until configured) |
