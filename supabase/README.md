@@ -32,7 +32,7 @@ Set `APP_ENV` on every deployment (`apps/customer/lib/app-env.ts`).
 | Payments | stub, auto-capture | stub, auto-capture | real gateway (not built yet; throws until configured) |
 | SMS notifications | logged | logged | real provider (not built yet; throws until configured) |
 
-Fail-safe: an unset or unknown `APP_ENV` on a production build means `production`; `APP_ENV=development` on a production build is treated as `production`; `DEV_OTP` is ignored in production, so the dev login is unreachable there. The rules are pinned in `lib/__tests__/app-env.test.ts`.
+Fail-safe: an unset or unknown `APP_ENV` on a production build means `production`; an explicit `APP_ENV` always wins, so `APP_ENV=development` on a production build (`next build`/`start`) keeps services stubbed, so never set it on a public server; `DEV_OTP` is ignored in production, so the dev login is unreachable there. The rules are pinned in `lib/__tests__/app-env.test.ts`.
 
 Dev/staging login signs in through a synthetic identity (`<digits>@dev-login.invalid` + the phone), so it needs no SMS provider on the hosted project.
 

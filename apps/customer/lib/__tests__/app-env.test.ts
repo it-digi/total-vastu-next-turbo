@@ -60,11 +60,11 @@ describe("app-env", () => {
     }
   })
 
-  it("fails closed: APP_ENV=development cannot run on a production build", () => {
+  it("APP_ENV=development on a production build keeps services stubbed", () => {
     const m = load({ APP_ENV: "development", NODE_ENV: "production" })
-    expect(m.APP_ENV).toBe("production")
-    expect(m.stubServices).toBe(false)
-    expect(m.devLoginEnabled).toBe(false)
+    expect(m.APP_ENV).toBe("development")
+    expect(m.stubServices).toBe(true)
+    expect(m.devLoginEnabled).toBe(true)
   })
 
   it("unset APP_ENV outside a production build means development", () => {

@@ -9,16 +9,14 @@ import "server-only"
  *  - production:  real Supabase Auth OTP, real payment gateway, real SMS. Nothing is stubbed.
  *
  * Fail-safe defaults: an unset/unknown APP_ENV is `production` on a production build (NODE_ENV) and
- * `development` otherwise. `APP_ENV=development` on a production build is treated as production.
+ * `development` otherwise. An explicit APP_ENV always wins, so a production build (`next build` / `next start`)
+ * with APP_ENV=development keeps the stubs: never set it on a public server.
  */
 export type AppEnv = "development" | "staging" | "production"
 
 function resolve(): AppEnv {
   const v = process.env.APP_ENV
-  if (v === "development" || v === "staging" || v === "production") {
-    // `next start` with APP_ENV=development would expose the stubs on a built server: refuse.
-    return v === "development" && process.env.NODE_ENV === "production" ? "production" : v
-  }
+  if (v === "development" || v === "staging" || v === "production") return v
   return process.env.NODE_ENV === "production" ? "production" : "development"
 }
 

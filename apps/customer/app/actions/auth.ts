@@ -19,9 +19,11 @@ export async function requestOtp(phone: string): Promise<OtpResult> {
   }
 
   const supabase = await createClient()
+    log.info("requestOtp", "signInWithOtp failed (real SMS path)", { appEnv: APP_ENV })
+
   const { error } = await supabase.auth.signInWithOtp({ phone: e164 })
   if (error) {
-    log.error("requestOtp", "signInWithOtp failed", undefined, error)
+    log.error("requestOtp", "signInWithOtp failed (real SMS path)", { appEnv: APP_ENV }, error)
     return { ok: false, error: error.status === 429 ? "rate_limited" : "send_failed" }
   }
   return { ok: true }

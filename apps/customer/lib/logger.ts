@@ -1,4 +1,5 @@
 import "server-only"
+import { APP_ENV } from "./app-env"
 import { friendlyError, isKnownError } from "./errors"
 
 /**
@@ -11,7 +12,7 @@ import { friendlyError, isKnownError } from "./errors"
  *   log.info(...)                                                // notable events
  *   return { error: fail("holdSlot", error) }                    // log + customer-facing copy
  *
- * Output is one JSON line per event in production builds (grep/ship friendly) and a readable line
+ * Output is one JSON line per event when APP_ENV=production (grep/ship friendly) and a readable line
  * in development. NEVER log secrets, OTP codes, tokens or raw phone numbers/PII: pass ids only.
  */
 type Level = "error" | "warn" | "info"
@@ -28,7 +29,7 @@ function describe(err: unknown): Ctx | undefined {
 function emit(level: Level, scope: string, message: string, ctx?: Ctx, err?: unknown) {
   const entry = { level, scope, message, ...ctx, ...(err !== undefined && { error: describe(err) }) }
   const print = console[level]
-  if (process.env.NODE_ENV === "production") print(JSON.stringify({ time: new Date().toISOString(), ...entry }))
+  if (APP_ENV === "production") print(JSON.stringify({ time: new Date().toISOString(), ...entry }))
   else print(`[${scope}] ${message}`, { ...ctx, ...(err !== undefined && { error: describe(err) }) })
 }
 
