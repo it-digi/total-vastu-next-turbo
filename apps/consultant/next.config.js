@@ -5,4 +5,5 @@ const publicEnv = require("@repo/env").loadRootEnv();
 module.exports = {
   env: publicEnv,
   transpilePackages: ['@repo/ui'],
+  allowedDevOrigins: ['127.0.0.1', '192.168.*.*'],
 };

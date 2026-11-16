@@ -268,6 +268,75 @@ export type Database = {
           },
         ]
       }
+      consultant_payouts: {
+        Row: {
+          amount_paise: number
+          consultant_id: string
+          created_at: string
+          id: string
+          paid_at: string | null
+          period_month: string
+          reference: string | null
+          status: string
+        }
+        Insert: {
+          amount_paise: number
+          consultant_id: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          period_month: string
+          reference?: string | null
+          status?: string
+        }
+        Update: {
+          amount_paise?: number
+          consultant_id?: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          period_month?: string
+          reference?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      report_drafts: {
+        Row: {
+          analysis: Json
+          author_id: string
+          directions: Json
+          order_id: string
+          pdf_path: string | null
+          pdf_size_bytes: number | null
+          remedies: Json
+          step: number
+          updated_at: string
+        }
+        Insert: {
+          analysis?: Json
+          author_id?: string
+          directions?: Json
+          order_id: string
+          pdf_path?: string | null
+          pdf_size_bytes?: number | null
+          remedies?: Json
+          step?: number
+          updated_at?: string
+        }
+        Update: {
+          analysis?: Json
+          author_id?: string
+          directions?: Json
+          order_id?: string
+          pdf_path?: string | null
+          pdf_size_bytes?: number | null
+          remedies?: Json
+          step?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       consultants: {
         Row: {
           about: string
@@ -280,6 +349,10 @@ export type Database = {
           highlights: string[]
           id: string
           is_active: boolean
+          is_listed: boolean
+          is_verified: boolean
+          languages: string[]
+          payout_share_bp: number
           list_photo_url: string | null
           name: string
           photo_url: string | null
@@ -304,6 +377,10 @@ export type Database = {
           highlights?: string[]
           id?: string
           is_active?: boolean
+          is_listed?: boolean
+          is_verified?: boolean
+          languages?: string[]
+          payout_share_bp?: number
           list_photo_url?: string | null
           name: string
           photo_url?: string | null
@@ -328,6 +405,10 @@ export type Database = {
           highlights?: string[]
           id?: string
           is_active?: boolean
+          is_listed?: boolean
+          is_verified?: boolean
+          languages?: string[]
+          payout_share_bp?: number
           list_photo_url?: string | null
           name?: string
           photo_url?: string | null
@@ -1691,6 +1772,11 @@ export type Database = {
         Args: { r: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
       }
+      consultant_deliver_report: {
+        Args: { p_analysis?: Json; p_directions: Json; p_order: string; p_path: string; p_remedies: Json; p_size: number }
+        Returns: Database["public"]["Tables"]["reports"]["Row"]
+      }
+      is_order_consultant: { Args: { p_order: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       issue_invoice: {
         Args: { p_payment: string }

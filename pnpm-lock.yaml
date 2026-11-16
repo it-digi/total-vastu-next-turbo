@@ -60,18 +60,42 @@ importers:
 
   apps/consultant:
     dependencies:
+      '@repo/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@repo/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@supabase/ssr':
+        specifier: ^0.12.7
+        version: 0.12.7(@supabase/supabase-js@2.118.0)
+      '@supabase/supabase-js':
+        specifier: ^2.118.0
+        version: 2.118.0
+      autoprefixer:
+        specifier: ^10.4.18
+        version: 10.6.1(postcss@8.5.23)
+      lucide-react:
+        specifier: 0.468.0
+        version: 0.468.0(react@19.2.8)
       next:
         specifier: ^16.2.11
         version: 16.4.3(@babel/core@8.0.1)(@types/node@22.20.5)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      postcss:
+        specifier: ^8.4.35
+        version: 8.5.23
       react:
         specifier: ^19.0.0
         version: 19.2.8
       react-dom:
         specifier: ^19.0.0
         version: 19.2.8(react@19.2.8)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+      tailwindcss:
+        specifier: ^3.4.1
+        version: 3.4.19
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:*
