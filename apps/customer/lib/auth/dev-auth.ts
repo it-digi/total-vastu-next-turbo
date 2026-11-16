@@ -21,7 +21,12 @@ export async function devSignIn(e164: string, code: string): Promise<{ ok: boole
   const email = `${digits}@dev-login.invalid`
   const password = randomUUID()
 
-  const { data: profile } = await admin.from("profiles").select("id").eq("phone", digits).maybeSingle()
+  const { data: profile, error: lookupError } = await admin.from("profiles").select("id").eq("phone", digits).maybeSingle()
+  if (lookupError) {
+    // Without this a missing schema looks like "new user" and createUser fails with email_exists.
+    log.error("devSignIn", "profile lookup failed (migrations applied?)", undefined, lookupError)
+    return { ok: false }
+  }
   if (profile) {
     const { error } = await admin.auth.admin.updateUserById(profile.id, {
       password,

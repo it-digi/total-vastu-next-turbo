@@ -22,10 +22,10 @@ export function ReportsList({ reports }: { reports: Report[] }) {
         <ArrowLeft className="size-4" aria-hidden /> Back
       </Link>
 
-      <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div>
           <h1 className="text-4xl font-semibold leading-[44px] tracking-[-0.9px] text-slate-900">My Reports</h1>
-          <div className="mt-5 flex flex-wrap gap-3" role="tablist" aria-label="Filter reports">
+          <div className="mt-5 flex gap-2 sm:flex-wrap sm:gap-3" role="tablist" aria-label="Filter reports">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -33,7 +33,7 @@ export function ReportsList({ reports }: { reports: Report[] }) {
                 role="tab"
                 aria-selected={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className={`rounded-full border px-5 py-2.5 text-sm font-medium ${
+                className={`rounded-full border px-4 py-2.5 text-sm font-medium sm:px-5 ${
                   filter === f.id
                     ? "border-orange-200 bg-orange-50 text-orange-600"
                     : "border-[#ebe5df] bg-white text-slate-700"
@@ -44,9 +44,10 @@ export function ReportsList({ reports }: { reports: Report[] }) {
             ))}
           </div>
         </div>
+        <hr className="border-[#ebe5df] sm:hidden" />
         <UIButton
           asChild
-          className="h-[52px] rounded-xl bg-orange-600 px-6 text-base font-semibold text-white hover:bg-orange-600/90"
+          className="h-[52px] rounded-xl bg-orange-600 px-6 text-base font-semibold text-white hover:bg-orange-600/90 max-sm:w-full"
         >
           <Link href="/order/property-type">
             Generate New Report <Plus className="!size-4" aria-hidden />
@@ -60,38 +61,40 @@ export function ReportsList({ reports }: { reports: Report[] }) {
           return (
             <li
               key={r.id}
-              className="flex flex-col gap-4 rounded-2xl border border-[#ebe5df] bg-white p-6 sm:flex-row sm:items-center"
+              className="flex flex-col gap-4 rounded-2xl border border-[#ebe5df] bg-white p-4 sm:flex-row sm:items-center sm:p-6"
             >
-              <img alt="" src={r.listImage} className="size-[94px] shrink-0 rounded-xl object-cover" />
-              <div className="flex-1">
-                <h2 className="text-xl font-semibold text-slate-900">{r.title}</h2>
-                <p className="mt-1 text-sm text-slate-600">{r.location}</p>
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${
-                      done
-                        ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-                        : "border-amber-100 bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    <span className={`size-1.5 rounded-full ${done ? "bg-emerald-500" : "bg-amber-500"}`} />
-                    {done ? "Completed" : "In Progress"}
-                  </span>
-                  <span className="size-1 rounded-full bg-slate-300" aria-hidden />
-                  {r.note}
+              <div className="flex flex-1 items-center gap-4">
+                <img alt="" src={r.listImage} className="size-[72px] shrink-0 rounded-xl object-cover sm:size-[94px]" />
+                <div className="flex-1">
+                  <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">{r.title}</h2>
+                  <p className="mt-1 text-sm text-slate-600">{r.location}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-600">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${
+                        done
+                          ? "border-emerald-100 bg-emerald-50 text-emerald-700"
+                          : "border-amber-100 bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      <span className={`size-1.5 rounded-full ${done ? "bg-emerald-500" : "bg-amber-500"}`} />
+                      {done ? "Completed" : "In Progress"}
+                    </span>
+                    <span className="hidden size-1 rounded-full bg-slate-300 sm:block" aria-hidden />
+                    {r.note}
+                  </div>
                 </div>
               </div>
               {!done && (
                 <UIButton
                   asChild
                   variant="outline"
-                  className="h-[42px] rounded-xl border-[#2b2b2b] bg-white px-6 font-semibold text-slate-900"
+                  className="h-[42px] rounded-xl border-[#2b2b2b] bg-white px-6 font-semibold text-slate-900 max-sm:w-full"
                 >
                   <Link href={`/order/submitted?order=${r.id}`}>Track Status</Link>
                 </UIButton>
               )}
               {done && (
-                <div className="flex gap-2">
+                <div className="flex gap-2 max-sm:[&>*]:flex-1">
                   <UIButton
                     asChild
                     variant="outline"

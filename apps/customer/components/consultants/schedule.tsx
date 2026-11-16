@@ -172,9 +172,9 @@ export function Schedule({ consultant }: { consultant: Consultant }) {
           ) : slots.length === 0 ? (
             <p className="text-center text-sm text-slate-500">No slots available on this day. Try another date.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {slots.map((s) => {
-                const label = fmtTime(s)
+                const label = fmtTime(s).replace(/^(\d):/, "0$1:") // design shows "02:00 PM"
                 const picked = slot === s
                 return (
                   <button
