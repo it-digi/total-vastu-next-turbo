@@ -125,6 +125,16 @@ async function newSession(browser, label) {
   return { ctx, page }
 }
 
+// A number that is not staff in this portal is refused before any code is sent.
+async function signInRefused(page, base, phone) {
+  await page.goto(`${base}/sign-in`)
+  await page.getByPlaceholder("Enter phone number").fill(phone)
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: "Send verification code" }).click()
+  await page.getByText("isn't registered for this portal").waitFor()
+  assert.doesNotMatch(page.url(), /verify/)
+}
+
 async function signIn(page, base, phone) {
   await page.goto(`${base}/sign-in`)
   await page.getByPlaceholder("Enter phone number").fill(phone)
@@ -198,14 +208,11 @@ async function main() {
     log("generator app refuses a customer account")
     {
       const s = await newSession(browser, "customer-on-generator")
-      await signIn(s.page, URLS.generator, "9100000001")
-      await s.page.waitForURL(/no-access/)
-      assert.match(await body(s.page), /No report generator account/)
-      assert.equal(await s.page.getByText("Verma Residence").count(), 0)
+      await signInRefused(s.page, URLS.generator, "9100000001")
       await s.page.goto(`${URLS.generator}/tasks/${verma.id}`)
-      await s.page.waitForURL(/no-access/)
+      await s.page.waitForURL(/sign-in/)
       await s.ctx.close()
-      ok("customer lands on /no-access, even when opening a task URL directly")
+      ok("a customer number gets no code, and a task URL still sends them to sign-in")
     }
 
     log("generator signs in and sees the queue")
@@ -387,10 +394,8 @@ async function main() {
     log("admin app: a non-admin is refused; the admin grants a role in Staff and assigns a generator")
     {
       const nope = await newSession(browser, "admin-denied")
-      await signIn(nope.page, URLS.admin, "9100000001")
-      await nope.page.goto(`${URLS.admin}/`)
-      await nope.page.waitForURL(/no-access/)
-      ok("a customer account is sent to /no-access")
+      await signInRefused(nope.page, URLS.admin, "9100000001")
+      ok("a customer number gets no code in the admin app")
       await nope.ctx.close()
 
       const adm = await newSession(browser, "admin")

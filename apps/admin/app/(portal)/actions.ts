@@ -63,7 +63,7 @@ export async function grantRole(_: ActionResult | null, fd: FormData): Promise<A
 
   const db = createAdminClient()
   const { data: profile } = await db.from("profiles").select("id").eq("phone", e164.slice(1)).maybeSingle()
-  if (!profile) return { ok: false, error: "No account for that number yet. Ask them to sign in once, then try again." }
+  if (!profile) return { ok: false, error: "No account for that number yet. Ask them to sign in once to the customer app, then try again." }
 
   if (role === "consultant") {
     const name = text(fd, "name")

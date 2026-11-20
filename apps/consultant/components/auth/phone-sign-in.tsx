@@ -28,7 +28,9 @@ export function PhoneSignIn({ devOtp, env }: { devOtp?: string; env?: string }) 
       setError(
         res.error === "rate_limited"
           ? "Too many attempts. Please wait a minute and try again."
-          : "We couldn't send the code. Check the number and try again.",
+          : res.error === "not_registered"
+            ? "This number isn't registered for this portal. Ask an admin to add you."
+            : "We couldn't send the code. Check the number and try again.",
       )
       return
     }
