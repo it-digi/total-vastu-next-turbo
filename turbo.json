@@ -17,7 +17,7 @@
     "PAYMENTS_PROVIDER",
     "SMS_PROVIDER"
   ],
-  "globalPassThroughEnv": ["SUPABASE_SECRET_KEY", "DEV_OTP", "PORT"],
+  "globalPassThroughEnv": ["SUPABASE_SECRET_KEY", "DEV_OTP", "PORT", "NEXT_DIST_DIR", "GROQ_API_KEY", "GROQ_VISION_MODEL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

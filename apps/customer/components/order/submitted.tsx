@@ -22,8 +22,7 @@ const STEPS = [
     icon: "/icons/doc.svg",
   },
   { status: "report_preparation", title: "Report Preparation", detail: "Energy mapping and zone calculations", icon: "/icons/edit.svg" },
-  { status: "in_review", title: "Review & Approval", detail: "Final sign-off by Senior Acharya", icon: "/icons/shield.svg" },
-  { status: "delivered", title: "Final Delivery", detail: "Digital PDF delivery via Email & WhatsApp", icon: "/icons/doc-down.svg" },
+  { status: "delivered", title: "Report Ready", detail: "Download your Vastu report as a PDF", icon: "/icons/doc-down.svg" },
 ]
 
 export type SubmittedOrder = {

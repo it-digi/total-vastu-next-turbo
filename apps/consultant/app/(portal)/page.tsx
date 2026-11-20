@@ -42,7 +42,7 @@ export default async function DashboardPage() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<CalendarDays className="size-6 text-orange-600" />} tint="bg-orange-50" label="Today's Consultations" value={String(d.today.length)} />
-        <Stat icon={<FileText className="size-6 text-slate-500" />} tint="bg-slate-100" label="Reports in Progress" value={String(d.reportsInProgress)} />
+        <Stat icon={<FileText className="size-6 text-slate-500" />} tint="bg-slate-100" label="Client Reports" value={String(d.reportsShared)} />
         <Stat icon={<IndianRupee className="size-6 text-emerald-600" />} tint="bg-emerald-50" label="This Month's Earnings" value={inr(d.monthEarningsPaise)} />
         <Stat
           icon={<Star className="size-6 text-amber-500" />}

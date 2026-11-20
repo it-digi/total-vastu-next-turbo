@@ -14,6 +14,7 @@ export const nextJsConfig = [
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-e2e/**", // scripts/e2e build output
     "out/**",
     "build/**",
     "next-env.d.ts",

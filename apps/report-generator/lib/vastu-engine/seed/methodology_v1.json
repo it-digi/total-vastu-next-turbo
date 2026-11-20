@@ -1,0 +1,83 @@
+{
+  "name": "Vastu 16-Zone Standard v1",
+  "zones": [
+    { "code": "N", "label": "North", "attribute": "Money & Opportunity", "startDeg": 348.75, "endDeg": 11.25, "group": "g_lightblue" },
+    { "code": "NNE", "label": "North-North-East", "attribute": "Health & Immunity", "startDeg": 11.25, "endDeg": 33.75, "group": "g_lightblue" },
+    { "code": "NE", "label": "North-East", "attribute": "Clarity of Mind", "startDeg": 33.75, "endDeg": 56.25, "group": "g_lightblue" },
+    { "code": "ENE", "label": "East-North-East", "attribute": "Recreation & Fun", "startDeg": 56.25, "endDeg": 78.75, "group": "g_green" },
+    { "code": "E", "label": "East", "attribute": "Social Association", "startDeg": 78.75, "endDeg": 101.25, "group": "g_green" },
+    { "code": "ESE", "label": "East-South-East", "attribute": "Churning & Anxiety", "startDeg": 101.25, "endDeg": 123.75, "group": "g_green" },
+    { "code": "SE", "label": "South-East", "attribute": "Cash Liquidity", "startDeg": 123.75, "endDeg": 146.25, "group": "g_red" },
+    { "code": "SSE", "label": "South-South-East", "attribute": "Power & Confidence", "startDeg": 146.25, "endDeg": 168.75, "group": "g_red" },
+    { "code": "S", "label": "South", "attribute": "Relaxation & Fame", "startDeg": 168.75, "endDeg": 191.25, "group": "g_red" },
+    { "code": "SSW", "label": "South-South-West", "attribute": "Disposal & Expenditure", "startDeg": 191.25, "endDeg": 213.75, "group": "g_yellow" },
+    { "code": "SW", "label": "South-West", "attribute": "Relationship & Skill", "startDeg": 213.75, "endDeg": 236.25, "group": "g_yellow" },
+    { "code": "WSW", "label": "West-South-West", "attribute": "Education & Saving", "startDeg": 236.25, "endDeg": 258.75, "group": "g_darkblue" },
+    { "code": "W", "label": "West", "attribute": "Profit & Gains", "startDeg": 258.75, "endDeg": 281.25, "group": "g_darkblue" },
+    { "code": "WNW", "label": "West-North-West", "attribute": "Detox & Depression", "startDeg": 281.25, "endDeg": 303.75, "group": "g_darkblue" },
+    { "code": "NW", "label": "North-West", "attribute": "Banking & Support", "startDeg": 303.75, "endDeg": 326.25, "group": "g_darkblue" },
+    { "code": "NNW", "label": "North-North-West", "attribute": "Sex & Attraction", "startDeg": 326.25, "endDeg": 348.75, "group": "g_lightblue" }
+  ],
+  "groups": {
+    "g_lightblue": { "label": "Water", "color": "#38bdf8", "confirmed": false },
+    "g_green": { "label": "Air", "color": "#22c55e", "confirmed": false },
+    "g_red": { "label": "Fire", "color": "#ef4444", "confirmed": false },
+    "g_yellow": { "label": "Earth", "color": "#eab308", "confirmed": false },
+    "g_darkblue": { "label": "Space", "color": "#1d4ed8", "confirmed": false }
+  },
+  "padas": [
+    { "code": "N1", "startDeg": 315.0, "endDeg": 326.25 },
+    { "code": "N2", "startDeg": 326.25, "endDeg": 337.5 },
+    { "code": "N3", "startDeg": 337.5, "endDeg": 348.75 },
+    { "code": "N4", "startDeg": 348.75, "endDeg": 0.0 },
+    { "code": "N5", "startDeg": 0.0, "endDeg": 11.25 },
+    { "code": "N6", "startDeg": 11.25, "endDeg": 22.5 },
+    { "code": "N7", "startDeg": 22.5, "endDeg": 33.75 },
+    { "code": "N8", "startDeg": 33.75, "endDeg": 45.0 },
+
+    { "code": "E1", "startDeg": 45.0, "endDeg": 56.25 },
+    { "code": "E2", "startDeg": 56.25, "endDeg": 67.5 },
+    { "code": "E3", "startDeg": 67.5, "endDeg": 78.75 },
+    { "code": "E4", "startDeg": 78.75, "endDeg": 90.0 },
+    { "code": "E5", "startDeg": 90.0, "endDeg": 101.25 },
+    { "code": "E6", "startDeg": 101.25, "endDeg": 112.5 },
+    { "code": "E7", "startDeg": 112.5, "endDeg": 123.75 },
+    { "code": "E8", "startDeg": 123.75, "endDeg": 135.0 },
+
+    { "code": "S1", "startDeg": 135.0, "endDeg": 146.25 },
+    { "code": "S2", "startDeg": 146.25, "endDeg": 157.5 },
+    { "code": "S3", "startDeg": 157.5, "endDeg": 168.75 },
+    { "code": "S4", "startDeg": 168.75, "endDeg": 180.0 },
+    { "code": "S5", "startDeg": 180.0, "endDeg": 191.25 },
+    { "code": "S6", "startDeg": 191.25, "endDeg": 202.5 },
+    { "code": "S7", "startDeg": 202.5, "endDeg": 213.75 },
+    { "code": "S8", "startDeg": 213.75, "endDeg": 225.0 },
+
+    { "code": "W1", "startDeg": 225.0, "endDeg": 236.25 },
+    { "code": "W2", "startDeg": 236.25, "endDeg": 247.5 },
+    { "code": "W3", "startDeg": 247.5, "endDeg": 258.75 },
+    { "code": "W4", "startDeg": 258.75, "endDeg": 270.0 },
+    { "code": "W5", "startDeg": 270.0, "endDeg": 281.25 },
+    { "code": "W6", "startDeg": 281.25, "endDeg": 292.5 },
+    { "code": "W7", "startDeg": 292.5, "endDeg": 303.75 },
+    { "code": "W8", "startDeg": 303.75, "endDeg": 315.0 }
+  ],
+  "referenceLines": {
+    "basis": "mean",
+    "lines": [
+      { "key": "upper", "multiplier": 1.2, "color": "#ef4444", "label": "Upper limit" },
+      { "key": "mid", "multiplier": 0.7, "color": "#22c55e", "label": "Target mean" },
+      { "key": "lower", "multiplier": 0.6, "color": "#ef4444", "label": "Lower limit" }
+    ]
+  },
+  "status": {
+    "deficientBelow": "lower",
+    "excessAbove": "upper"
+  },
+  "display": {
+    "unit": "hundred_sqft",
+    "decimals": 2
+  },
+  "centreMode": "plot_centroid",
+  "northRef": "true"
+}

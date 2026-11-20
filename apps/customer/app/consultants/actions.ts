@@ -17,11 +17,11 @@ export async function holdSlot(raw: unknown): Promise<{ bookingId?: string; erro
   if (!parsed.success) return { error: "Invalid slot." }
 
   const supabase = await createClient()
-  // Attach the customer's most recent report so the consultant knows which property to discuss.
+  // Attach the customer's most recent DELIVERED report: the consultant only ever sees a report through a paid booking.
   const { data: order } = await supabase
     .from("orders")
     .select("id")
-    .in("status", ["paid", "data_verification", "report_preparation", "in_review", "delivered"])
+    .eq("status", "delivered")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle()

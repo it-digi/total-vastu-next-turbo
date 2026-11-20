@@ -216,6 +216,47 @@ export type Database = {
           },
         ]
       }
+      consultant_payouts: {
+        Row: {
+          amount_paise: number
+          consultant_id: string
+          created_at: string
+          id: string
+          paid_at: string | null
+          period_month: string
+          reference: string | null
+          status: string
+        }
+        Insert: {
+          amount_paise: number
+          consultant_id: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          period_month: string
+          reference?: string | null
+          status?: string
+        }
+        Update: {
+          amount_paise?: number
+          consultant_id?: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          period_month?: string
+          reference?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consultant_payouts_consultant_id_fkey"
+            columns: ["consultant_id"]
+            isOneToOne: false
+            referencedRelation: "consultants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consultant_reviews: {
         Row: {
           booking_id: string
@@ -268,75 +309,6 @@ export type Database = {
           },
         ]
       }
-      consultant_payouts: {
-        Row: {
-          amount_paise: number
-          consultant_id: string
-          created_at: string
-          id: string
-          paid_at: string | null
-          period_month: string
-          reference: string | null
-          status: string
-        }
-        Insert: {
-          amount_paise: number
-          consultant_id: string
-          created_at?: string
-          id?: string
-          paid_at?: string | null
-          period_month: string
-          reference?: string | null
-          status?: string
-        }
-        Update: {
-          amount_paise?: number
-          consultant_id?: string
-          created_at?: string
-          id?: string
-          paid_at?: string | null
-          period_month?: string
-          reference?: string | null
-          status?: string
-        }
-        Relationships: []
-      }
-      report_drafts: {
-        Row: {
-          analysis: Json
-          author_id: string
-          directions: Json
-          order_id: string
-          pdf_path: string | null
-          pdf_size_bytes: number | null
-          remedies: Json
-          step: number
-          updated_at: string
-        }
-        Insert: {
-          analysis?: Json
-          author_id?: string
-          directions?: Json
-          order_id: string
-          pdf_path?: string | null
-          pdf_size_bytes?: number | null
-          remedies?: Json
-          step?: number
-          updated_at?: string
-        }
-        Update: {
-          analysis?: Json
-          author_id?: string
-          directions?: Json
-          order_id?: string
-          pdf_path?: string | null
-          pdf_size_bytes?: number | null
-          remedies?: Json
-          step?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
       consultants: {
         Row: {
           about: string
@@ -352,9 +324,9 @@ export type Database = {
           is_listed: boolean
           is_verified: boolean
           languages: string[]
-          payout_share_bp: number
           list_photo_url: string | null
           name: string
+          payout_share_bp: number
           photo_url: string | null
           profile_id: string | null
           rating: number | null
@@ -380,9 +352,9 @@ export type Database = {
           is_listed?: boolean
           is_verified?: boolean
           languages?: string[]
-          payout_share_bp?: number
           list_photo_url?: string | null
           name: string
+          payout_share_bp?: number
           photo_url?: string | null
           profile_id?: string | null
           rating?: number | null
@@ -408,9 +380,9 @@ export type Database = {
           is_listed?: boolean
           is_verified?: boolean
           languages?: string[]
-          payout_share_bp?: number
           list_photo_url?: string | null
           name?: string
+          payout_share_bp?: number
           photo_url?: string | null
           profile_id?: string | null
           rating?: number | null
@@ -1430,6 +1402,51 @@ export type Database = {
           },
         ]
       }
+      report_workspaces: {
+        Row: {
+          floor_key: string
+          geometry: Json
+          order_id: string
+          page: number
+          review: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          floor_key: string
+          geometry?: Json
+          order_id: string
+          page?: number
+          review?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          floor_key?: string
+          geometry?: Json
+          order_id?: string
+          page?: number
+          review?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_workspaces_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_workspaces_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string
@@ -1738,6 +1755,40 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["property_type"] }
         Returns: string
       }
+      deliver_generated_report: {
+        Args: {
+          p_analysis?: Json
+          p_directions?: Json
+          p_notes?: string
+          p_order: string
+          p_pages: number
+          p_path: string
+          p_remedies?: Json
+          p_size: number
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          current_version: number
+          delivered_at: string | null
+          directions_summary: Json
+          id: string
+          order_id: string
+          page_count: number | null
+          pdf_path: string | null
+          pdf_size_bytes: number | null
+          remedies: Json
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "reports"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       finish_booking: {
         Args: {
           p_booking: string
@@ -1768,16 +1819,34 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      generator_tasks: {
+        Args: never
+        Returns: {
+          address: string
+          city: string
+          client_name: string
+          expected_delivery_at: string
+          floor_count: number
+          last_note: string
+          latitude: number
+          longitude: number
+          mine: boolean
+          order_id: string
+          order_number: string
+          paid_at: string
+          property_name: string
+          property_type: Database["public"]["Enums"]["property_type"]
+          state: string
+          status: Database["public"]["Enums"]["order_status"]
+        }[]
+      }
       has_role: {
         Args: { r: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
       }
-      consultant_deliver_report: {
-        Args: { p_analysis?: Json; p_directions: Json; p_order: string; p_path: string; p_remedies: Json; p_size: number }
-        Returns: Database["public"]["Tables"]["reports"]["Row"]
-      }
-      is_order_consultant: { Args: { p_order: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_order_consultant: { Args: { p_order: string }; Returns: boolean }
+      is_order_generator: { Args: { p_order: string }; Returns: boolean }
       issue_invoice: {
         Args: { p_payment: string }
         Returns: {
@@ -1992,6 +2061,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_report_workspace: {
+        Args: {
+          p_floor: string
+          p_geometry: Json
+          p_order: string
+          p_page?: number
+          p_review?: Json
+        }
+        Returns: string
       }
       setting_int: {
         Args: { p_default?: number; p_key: string }

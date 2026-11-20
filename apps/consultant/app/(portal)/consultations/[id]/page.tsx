@@ -170,6 +170,11 @@ export default async function ConsultationPage({
           <section className={card}>
             <h2 className="text-lg font-semibold">Quick Actions</h2>
             <div className="mt-4 flex flex-col gap-3">
+              {c.orderId && (
+                <Link href={`/reports/${c.orderId}`} className="flex h-11 items-center gap-3 rounded-xl border border-[#ebe5df] px-4 text-sm font-medium">
+                  <FileText className="size-4" aria-hidden /> Open Vastu Report
+                </Link>
+              )}
               {floorPlan ? (
                 <a href={floorPlan.url!} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center gap-3 rounded-xl border border-[#ebe5df] px-4 text-sm font-medium">
                   <FileText className="size-4" aria-hidden /> Open Floor Plan

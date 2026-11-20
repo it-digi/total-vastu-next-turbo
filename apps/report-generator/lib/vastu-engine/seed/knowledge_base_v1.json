@@ -1,0 +1,423 @@
+{
+  "version": "1.0.0",
+  "name": "Vastu Standard Knowledge Base v1",
+  "placementRules": [
+    {
+      "roomType": "mandir",
+      "zone": "NW",
+      "verdict": "avoid",
+      "reason": "Instability in devotion and mental agitation.",
+      "recommendedZones": ["NE"]
+    },
+    {
+      "roomType": "kitchen",
+      "zone": "NE",
+      "verdict": "avoid",
+      "reason": "Fire element in water zone causes financial drain and neurological stress.",
+      "recommendedZones": ["SE", "SSE"]
+    },
+    {
+      "roomType": "stairs",
+      "zone": "SW",
+      "verdict": "acceptable",
+      "reason": "Heavy structural loading supports earth element stability.",
+      "recommendedZones": ["SW", "S", "W"]
+    },
+    {
+      "roomType": "bedroom",
+      "zone": "ESE",
+      "verdict": "avoid",
+      "reason": "Churning & anxiety zone disrupts restful sleep and emotional harmony.",
+      "recommendedZones": ["S", "SW", "W"]
+    }
+  ],
+  "zoneRemedies": [
+    {
+      "zone": "N",
+      "condition": "deficit",
+      "summary": "Balancing protocol for North in deficit (Water element deficiency).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "N",
+      "condition": "excess",
+      "summary": "Balancing protocol for North in excess (Water element over-extension).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NNE",
+      "condition": "deficit",
+      "summary": "Balancing protocol for North-North-East in deficit (Health & immunity weakness).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NNE",
+      "condition": "excess",
+      "summary": "Balancing protocol for North-North-East in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NE",
+      "condition": "deficit",
+      "summary": "Balancing protocol for North-East in deficit (Clarity of mind & vision reduction).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NE",
+      "condition": "excess",
+      "summary": "Balancing protocol for North-East in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "ENE",
+      "condition": "deficit",
+      "summary": "Balancing protocol for East-North-East in deficit (Recreation & joy reduction).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "ENE",
+      "condition": "excess",
+      "summary": "Balancing protocol for East-North-East in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "E",
+      "condition": "deficit",
+      "summary": "Balancing protocol for East in deficit (Social connectivity constraint).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "E",
+      "condition": "excess",
+      "summary": "Balancing protocol for East in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "ESE",
+      "condition": "deficit",
+      "summary": "Balancing protocol for East-South-East in deficit.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "ESE",
+      "condition": "excess",
+      "summary": "Balancing protocol for East-South-East in excess (Heightened anxiety & over-analysis).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SE",
+      "condition": "deficit",
+      "summary": "Balancing protocol for South-East in deficit (Fire element / cash liquidity weakness).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SE",
+      "condition": "excess",
+      "summary": "Balancing protocol for South-East in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SSE",
+      "condition": "deficit",
+      "summary": "Balancing protocol for South-South-East in deficit (Confidence & strength suppression).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SSE",
+      "condition": "excess",
+      "summary": "Balancing protocol for South-South-East in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "S",
+      "condition": "deficit",
+      "summary": "Balancing protocol for South in deficit (Relaxation & fame reduction).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "S",
+      "condition": "excess",
+      "summary": "Balancing protocol for South in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SSW",
+      "condition": "deficit",
+      "summary": "Balancing protocol for South-South-West in deficit.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SSW",
+      "condition": "excess",
+      "summary": "Balancing protocol for South-South-West in excess (Wasteful expenditure & energy drain).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SW",
+      "condition": "deficit",
+      "summary": "Balancing protocol for South-West in deficit (Earth element / relationship instability).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "SW",
+      "condition": "excess",
+      "summary": "Balancing protocol for South-West in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "WSW",
+      "condition": "deficit",
+      "summary": "Balancing protocol for West-South-West in deficit (Savings & skill retention issues).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "WSW",
+      "condition": "excess",
+      "summary": "Balancing protocol for West-South-West in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "W",
+      "condition": "deficit",
+      "summary": "Balancing protocol for West in deficit (Gains & commercial outcomes lag).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "W",
+      "condition": "excess",
+      "summary": "Balancing protocol for West in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "WNW",
+      "condition": "deficit",
+      "summary": "Balancing protocol for West-North-West in deficit.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "WNW",
+      "condition": "excess",
+      "summary": "Balancing protocol for West-North-West in excess (Low mood & unresolved grief).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NW",
+      "condition": "deficit",
+      "summary": "Balancing protocol for North-West in deficit (Banking & support system fragility).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NW",
+      "condition": "excess",
+      "summary": "Balancing protocol for North-West in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NNW",
+      "condition": "deficit",
+      "summary": "Balancing protocol for North-North-West in deficit (Attraction & vitality reduction).",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "zone": "NNW",
+      "condition": "excess",
+      "summary": "Balancing protocol for North-North-West in excess.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    }
+  ],
+  "placementRemedies": [
+    {
+      "roomType": "mandir",
+      "zone": "NW",
+      "problem": "Mandir located in North-West creates instability in devotion and mental agitation.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "roomType": "kitchen",
+      "zone": "NE",
+      "problem": "Fire element of kitchen in water zone of North-East causes financial drain and neurological stress.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    },
+    {
+      "roomType": "bedroom",
+      "zone": "ESE",
+      "problem": "Bedroom in East-South-East (churning & anxiety zone) disrupts restful sleep and emotional harmony.",
+      "remedies": [
+        {
+          "short": "PLACEHOLDER — consultant to supply",
+          "detail": "PLACEHOLDER — consultant to supply"
+        }
+      ]
+    }
+  ]
+}

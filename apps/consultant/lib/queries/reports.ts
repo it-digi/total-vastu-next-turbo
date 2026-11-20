@@ -5,90 +5,83 @@ import { createAdminClient } from "../supabase/admin"
 import { listConsultations, type Consultation } from "./consultations"
 import { myOrderIds } from "./orders"
 
-export const DIRECTIONS = ["North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West"] as const
-export const PROPERTY_TYPES = ["residential", "commercial", "industrial"] as const
-
-export type Analysis = { propertyType?: string; builtUpArea?: string; facing?: string; floors?: string }
 export type DirectionNote = { direction: string; note: string }
 export type Remedy = { title: string; detail: string }
-export type Draft = { step: number; analysis: Analysis; directions: DirectionNote[]; remedies: Remedy[]; pdfPath: string | null }
-
-export type ReportState = "todo" | "draft" | "delivered"
-export type ReportRow = Consultation & { orderId: string; reportState: ReportState }
+export type ReportRow = Consultation & { orderId: string }
 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 
-/** Consultations that are tied to an order, with where the report for that order stands. */
+/**
+ * Reports the consultant can open: one row per order that is attached to one of their consultations and whose
+ * report has been delivered (a PDF exists). The row carries the latest consultation for that order.
+ */
 export async function listReportRows(me: Me): Promise<ReportRow[]> {
-  const admin = createAdminClient()
-  const rows = (await listConsultations(me)).filter((c): c is Consultation & { orderId: string } => !!c.orderId && c.status !== "cancelled" && c.status !== "no_show")
+  const rows = (await listConsultations(me)).filter((c): c is ReportRow => !!c.orderId && c.status !== "cancelled" && c.status !== "no_show")
   if (rows.length === 0) return []
-  const ids = [...new Set(rows.map((r) => r.orderId))]
-  const [orders, drafts] = await Promise.all([
-    admin.from("orders").select("id, status").in("id", ids),
-    admin.from("report_drafts").select("order_id").in("order_id", ids),
-  ])
-  if (orders.error) log.error("reports", "orders lookup failed", { consultantId: me.consultantId }, orders.error)
-  // report_drafts exists after the consultant-portal migration; before it, everything is simply "todo".
-  if (drafts.error) log.warn("reports", "drafts lookup failed", { consultantId: me.consultantId }, drafts.error)
-  const status = new Map((orders.data ?? []).map((o) => [o.id, o.status]))
-  const draft = new Set((drafts.data ?? []).map((d) => d.order_id))
-  // One row per order: the latest consultation for it.
+  const { data, error } = await createAdminClient()
+    .from("reports")
+    .select("order_id")
+    .in("order_id", [...new Set(rows.map((r) => r.orderId))])
+    .not("pdf_path", "is", null)
+    .not("delivered_at", "is", null)
+  if (error) log.error("reports", "reports lookup failed", { consultantId: me.consultantId }, error)
+  const ready = new Set((data ?? []).map((r) => r.order_id))
   const seen = new Set<string>()
   return rows
-    .slice()
+    .filter((r) => ready.has(r.orderId))
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
     .filter((r) => (seen.has(r.orderId) ? false : (seen.add(r.orderId), true)))
-    .map((r) => ({ ...r, reportState: status.get(r.orderId) === "delivered" ? "delivered" : draft.has(r.orderId) ? "draft" : "todo" }))
 }
 
-export type BuilderData = {
-  order: { id: string; status: string; propertyType: string; name: string; address: string }
+export type ReportData = {
+  order: { id: string; orderNumber: string; propertyType: string; name: string; address: string }
   client: string
-  draft: Draft
-  files: { id: string; kind: string; name: string; sizeBytes: number; url: string | null }[]
+  consultationId: string
+  startsAt: string
+  version: number
+  pages: number | null
+  sizeBytes: number | null
+  deliveredAt: string | null
+  pdfUrl: string | null
+  analysis: Record<string, unknown>
+  directions: DirectionNote[]
+  remedies: Remedy[]
 }
 
-export async function getBuilder(me: Me, orderId: string): Promise<BuilderData | null> {
+/** The delivered report of an order attached to one of this consultant's consultations, or null. */
+export async function getReport(me: Me, orderId: string): Promise<ReportData | null> {
   if (!(await myOrderIds(me)).includes(orderId)) return null
   const admin = createAdminClient()
-  const { data: o } = await admin
-    .from("orders")
-    .select("id, status, user_id, properties(name, city, state, address_line, property_type)")
-    .eq("id", orderId)
-    .maybeSingle()
-  if (!o) return null
-  const [{ data: d }, { data: prof }, { data: files }] = await Promise.all([
-    admin.from("report_drafts").select("step, analysis, directions, remedies, pdf_path").eq("order_id", orderId).maybeSingle(),
-    admin.from("profiles").select("full_name, phone").eq("id", o.user_id).maybeSingle(),
-    admin.from("order_files").select("id, kind, file_name, size_bytes, storage_path").eq("order_id", orderId).order("created_at"),
+  const [{ data: o }, { data: rep }] = await Promise.all([
+    admin.from("orders").select("id, order_number, user_id, properties(name, property_type, address_line, city, state)").eq("id", orderId).maybeSingle(),
+    admin.from("reports").select("current_version, pdf_path, pdf_size_bytes, page_count, directions_summary, remedies, delivered_at").eq("order_id", orderId).maybeSingle(),
   ])
+  if (!o || !rep?.pdf_path || !rep.delivered_at) return null
+  const [{ data: prof }, { data: booking }, signed] = await Promise.all([
+    admin.from("profiles").select("full_name, phone").eq("id", o.user_id).maybeSingle(),
+    admin.from("bookings").select("id, starts_at").eq("consultant_id", me.consultantId).eq("order_id", orderId).in("status", ["confirmed", "completed"]).order("starts_at", { ascending: false }).limit(1).maybeSingle(),
+    admin.storage.from("reports").createSignedUrl(rep.pdf_path, 3600),
+  ])
+  const { directions, ...analysis } = (rep.directions_summary ?? {}) as Record<string, unknown>
   const p = o.properties
-  const signed = await Promise.all(
-    (files ?? []).map(async (f) => ({
-      id: f.id,
-      kind: f.kind,
-      name: f.file_name,
-      sizeBytes: f.size_bytes,
-      url: (await admin.storage.from("order-files").createSignedUrl(f.storage_path, 600)).data?.signedUrl ?? null,
-    })),
-  )
   return {
     order: {
       id: o.id,
-      status: o.status,
+      orderNumber: o.order_number,
       propertyType: p?.property_type ?? "residential",
       name: p?.name ?? "Property",
       address: [p?.address_line, p?.city, p?.state].filter(Boolean).join(", "),
     },
     client: prof?.full_name?.trim() || (prof?.phone ? `+${prof.phone}` : "Client"),
-    draft: {
-      step: d?.step ?? 1,
-      analysis: (d?.analysis ?? {}) as Analysis,
-      directions: arr<DirectionNote>(d?.directions),
-      remedies: arr<Remedy>(d?.remedies),
-      pdfPath: d?.pdf_path ?? null,
-    },
-    files: signed,
+    consultationId: booking?.id ?? "",
+    startsAt: booking?.starts_at ?? "",
+    version: rep.current_version,
+    pages: rep.page_count,
+    sizeBytes: rep.pdf_size_bytes,
+    deliveredAt: rep.delivered_at,
+    pdfUrl: signed.data?.signedUrl ?? null,
+    analysis,
+    directions: arr<DirectionNote>(directions),
+    remedies: arr<Remedy>(rep.remedies),
   }
 }

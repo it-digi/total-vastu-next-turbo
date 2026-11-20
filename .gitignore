@@ -38,3 +38,6 @@ yarn-error.log*
 *.pem
 docs/
 screens/
+# e2e run output
+.next-e2e/
+scripts/e2e/out/

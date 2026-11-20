@@ -76,7 +76,8 @@ insert into public.user_roles (user_id, role) values ('<auth user uuid>', 'admin
 ### Order lifecycle
 ```
 draft ──create_payment──▶ awaiting_payment ──mark_payment_paid──▶ paid
-paid ─▶ data_verification ─▶ report_preparation ─▶ in_review ─▶ delivered      (report_generator / admin, then consultant / admin)
+paid ─▶ data_verification ─▶ report_preparation ─▶ delivered      (report_generator / admin; `deliver_generated_report`, no consultant approval)
+(`in_review` remains in the enum but is no longer used. A consultant sees a delivered report only through a confirmed/completed booking attached to the order: `is_order_consultant`.)
                                   ▲                    │
                                   └── reviewer sends back ┘
 any paid stage ─▶ refunded (admin)     draft/awaiting/paid/verification ─▶ cancelled (admin)

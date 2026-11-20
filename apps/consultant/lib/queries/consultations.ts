@@ -3,6 +3,7 @@ import type { Me } from "../auth/consultant"
 import { dayKey } from "../format"
 import { log } from "../logger"
 import { createAdminClient } from "../supabase/admin"
+import { myOrderIds } from "./orders"
 
 /**
  * Consultants can read their own bookings through RLS, but not the client's profile, property or
@@ -133,7 +134,7 @@ export async function getConsultation(me: Me, id: string): Promise<ConsultationD
 
 export type Dashboard = {
   today: Consultation[]
-  reportsInProgress: number
+  reportsShared: number
   monthEarningsPaise: number
   pending: { id: string; title: string; subtitle: string; tag: string }[]
 }
@@ -149,20 +150,11 @@ export async function getDashboard(me: Me): Promise<Dashboard> {
     .filter((c) => c.status === "completed" && dayKey(c.startsAt).startsWith(monthKey))
     .reduce((sum, c) => sum + c.feePaise, 0)
 
-  // Orders assigned to this consultant that are not finished, and open client questions on them.
-  const { data: assigned, error } = await admin
-    .from("order_assignments")
-    .select("order_id, orders(status)")
-    .eq("user_id", me.userId)
-    .eq("role", "consultant")
-  if (error) log.error("dashboard", "assignments lookup failed", { consultantId: me.consultantId }, error)
-  const live = (assigned ?? []).filter((a) => {
-    const s = (a.orders as { status?: string } | null)?.status
-    return s && !["delivered", "cancelled", "refunded"].includes(s)
-  })
+  // Delivered reports the clients shared by booking this consultant, and open client questions on them.
+  const orderIds = await myOrderIds(me)
+  const { data: readyReports } = orderIds.length ? await admin.from("reports").select("order_id").in("order_id", orderIds).not("delivered_at", "is", null) : { data: [] }
 
   let pending: Dashboard["pending"] = []
-  const orderIds = (assigned ?? []).map((a) => a.order_id)
   if (orderIds.length > 0) {
     const { data: reports } = await admin.from("reports").select("id, order_id, user_id").in("order_id", orderIds)
     const reportIds = (reports ?? []).map((r) => r.id)
@@ -188,5 +180,5 @@ export async function getDashboard(me: Me): Promise<Dashboard> {
     }
   }
 
-  return { today, reportsInProgress: live.length, monthEarningsPaise, pending }
+  return { today, reportsShared: readyReports?.length ?? 0, monthEarningsPaise, pending }
 }

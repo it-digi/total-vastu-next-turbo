@@ -6,6 +6,8 @@
         "name": "next"
       }
     ],
+    // The ported Vastu engine and editor index arrays freely; they were written and tested without this flag.
+    "noUncheckedIndexedAccess": false,
     "paths": {
       "@/*": ["./app/*"]
     }
