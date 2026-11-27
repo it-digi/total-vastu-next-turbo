@@ -21,6 +21,8 @@ import type { Floor, Property } from '../../lib/repo/types';
 import { loadPlanImage, type ProcessedPlanImage } from '../../lib/upload/process-file';
 import { generateCompositeOverlay } from '../../lib/upload/composite-overlay';
 import { compositeAllReportPages } from '../../lib/upload/composite-report-pages';
+import { applyCentroid } from '../../lib/centroid/apply';
+import { detectCentroid } from '../../lib/centroid/client';
 import { defaultPlot, EMPTY_GEOMETRY } from '../../lib/seed-geometry';
 import { mergePdfs, summariseFloors, type FloorSummaryInput } from '../../lib/report-submission';
 import { createClient } from '../../lib/supabase/client';
@@ -32,8 +34,8 @@ import { ZonalBarChart } from '../chart/ZonalBarChart';
 import { ConsultantReviewScreen } from '../review/ConsultantReviewScreen';
 import { WebReportView } from '../report/WebReportView';
 import { WebReportViewV2 } from '../report/WebReportViewV2';
-import { downloadReportPdf } from '../report-pdf/ReportPdfDocument';
-import { buildReportPdfV2Blob, downloadReportPdfV2 } from '../report-pdf/ReportPdfDocumentV2';
+import { buildReportPdfBlob, downloadReportPdf } from '../report-pdf/ReportPdfDocument';
+import { downloadReportPdfV2 } from '../report-pdf/ReportPdfDocumentV2';
 import { Alert, EmptyState, PrimaryButton, SecondaryButton } from './parts';
 import { WorkspaceHeader, type SaveState, type StepId } from './header';
 import { CustomerPanel } from './customer-panel';
@@ -100,6 +102,8 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
 
   const [step, setStep] = useState<StepId>(editable ? 'editor' : 'report');
   const [activeFloorId, setActiveFloorId] = useState(task.floors[0]!.id);
+  const floorIdRef = useRef(activeFloorId);
+  floorIdRef.current = activeFloorId;
   const [pages, setPages] = useState<Record<string, number>>(() => Object.fromEntries(task.floors.map((f) => [f.id, f.page])));
   const [planImage, setPlanImage] = useState<ProcessedPlanImage | null>(null);
   const [geometry, setGeometry] = useState<Geometry>(EMPTY_GEOMETRY);
@@ -218,6 +222,20 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
     };
   }, [flush]);
 
+  // First open of a floor: let the AI service plot the footprint polygon + centroid (chakra centre).
+  // Skipped if the user touched the geometry meanwhile; failures are silent (the editor has a retry button).
+  function autoDetectCentroid(floorId: string, plan: { dataUrl: string; width: number; height: number }, seed: FloorEntry) {
+    detectCentroid(plan.dataUrl)
+      .then((res) => {
+        if (entries.current.get(floorId)?.geometry !== seed.geometry) return;
+        const g = applyCentroid(seed.geometry, res, plan.width, plan.height);
+        entries.current.set(floorId, { ...seed, geometry: g });
+        if (floorIdRef.current === floorId) setGeometry(g);
+        markDirty(floorId);
+      })
+      .catch((err) => console.warn('Auto centroid failed:', err));
+  }
+
   // ---- plan + saved geometry for the active floor -------------------------------------------------
   useEffect(() => {
     let cancelled = false;
@@ -230,6 +248,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
         if (!entry) {
           entry = { geometry: defaultPlot(plan.width, plan.height), review: null, page: activePage };
           entries.current.set(activeFloorId, entry);
+          if (editable) autoDetectCentroid(activeFloorId, plan, entry);
         }
         setPlanImage(plan);
         setGeometry(entry.geometry);
@@ -376,30 +395,21 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
         const entry = entryFor(f.id)!;
         const plan = await loadFloorPlan(f, entry.page);
         const floorAnalysis = analyzeGeometry(entry.geometry, methodology, knowledgeBase);
-        summaries.push({
-          label: f.label,
-          analysis: floorAnalysis,
-          review: (f.id === activeFloorId ? reviewState : entry.review) ?? buildInitialReviewState(floorAnalysis),
-        });
-        const model = buildReportModel({
-          propertyId: task.id,
-          propertyName: many ? `${task.property} — ${f.label}` : task.property,
-          customerName: task.client,
-          consultantName: 'Total Vastu',
-          consultantTitle: 'VASTU ANALYSIS',
-          geometry: entry.geometry,
-          methodology,
-          items: entry.geometry.items ?? [],
-        });
-        const overlays = await compositeAllReportPages({
-          planImageSrc: plan.dataUrl,
-          imageWidth: plan.width,
-          imageHeight: plan.height,
-          geometry: entry.geometry,
-          methodology,
-          reportModel: model,
-        });
-        parts.push(await buildReportPdfV2Blob({ reportModel: model, planImageSrc: plan.dataUrl, overlays }));
+        const review = (f.id === activeFloorId ? reviewState : entry.review) ?? buildInitialReviewState(floorAnalysis);
+        summaries.push({ label: f.label, analysis: floorAnalysis, review });
+        const overlay = await generateCompositeOverlay(plan.dataUrl, plan.width, plan.height, entry.geometry, methodology);
+        parts.push(
+          await buildReportPdfBlob({
+            property,
+            floor: floors.find((x) => x.id === f.id)!,
+            geometry: entry.geometry,
+            analysis: floorAnalysis,
+            methodology,
+            overlayImageSrc: overlay || plan.dataUrl,
+            planImageSrc: plan.dataUrl,
+            reviewState: review,
+          }),
+        );
       }
       const { blob, pages: pageTotal } = await mergePdfs(parts);
 

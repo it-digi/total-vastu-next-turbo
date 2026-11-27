@@ -185,20 +185,24 @@ async function up() {
     r.reportId = rep.id
   }
 
-  // --- admin login (assigns staff in the admin app) ---
-  {
-    const { data: ad, error } = await a.auth.admin.createUser({ phone: ADMIN_PHONE, phone_confirm: true })
-    if (error) throw new Error(`createUser ${ADMIN_PHONE}: ${error.message}`)
-    must("admin name", await a.from("profiles").update({ full_name: "Test Admin" }).eq("id", ad.user.id))
-    must("admin role", await a.from("user_roles").insert({ user_id: ad.user.id, role: "admin" }))
+  // --- staff logins: reuse the account if the phone already has one (a hosted project keeps earlier dev logins) ---
+  const staffLogin = async (phone, name, role) => {
+    const found = must(`${role} profile`, await a.from("profiles").select("id").eq("phone", phone).maybeSingle())
+    let id = found?.id
+    if (!id) {
+      const { data, error } = await a.auth.admin.createUser({ phone, phone_confirm: true })
+      if (error) throw new Error(`createUser ${phone}: ${error.message}`)
+      id = data.user.id
+    }
+    must(`${role} name`, await a.from("profiles").update({ full_name: name }).eq("id", id))
+    must(`${role} role`, await a.from("user_roles").upsert({ user_id: id, role }))
+    return id
   }
+  await staffLogin(ADMIN_PHONE, "Test Admin", "admin")
+  const generatorId = await staffLogin(GENERATOR_PHONE, "Test Generator", "report_generator")
 
   // --- report-generator login and its queue ---------------------------------------------------------------
   if (await has("report_workspaces")) {
-    const { data: g, error: gErr } = await a.auth.admin.createUser({ phone: GENERATOR_PHONE, phone_confirm: true })
-    if (gErr) throw new Error(`createUser ${GENERATOR_PHONE}: ${gErr.message}`)
-    must("generator name", await a.from("profiles").update({ full_name: "Test Generator" }).eq("id", g.user.id))
-    must("generator role", await a.from("user_roles").insert({ user_id: g.user.id, role: "report_generator" }))
     for (const c of QUEUE) {
       const u = must("queue customer", await a.auth.admin.createUser({ phone: `${TAG}${String(c.n).padStart(4, "0")}`, phone_confirm: true }).then(({ data, error }) => ({ data: data?.user, error })))
       must("queue name", await a.from("profiles").update({ full_name: c.name }).eq("id", u.id))
@@ -217,7 +221,7 @@ async function up() {
         must("queue file", await a.from("order_files").insert({ order_id: order.id, user_id: u.id, kind: f.kind, storage_path: filePath, file_name: f.name, mime_type: f.mime, size_bytes: f.body.length }))
       }
       if (c.claimed) {
-        must("claim", await a.from("order_assignments").insert([{ order_id: order.id, user_id: g.user.id, role: "report_generator" }, { order_id: order.id, user_id: me.id, role: "consultant" }]))
+        must("claim", await a.from("order_assignments").insert([{ order_id: order.id, user_id: generatorId, role: "report_generator" }, { order_id: order.id, user_id: me.id, role: "consultant" }]))
         must("verification", await a.from("orders").update({ status: "data_verification" }).eq("id", order.id))
       }
     }

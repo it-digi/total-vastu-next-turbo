@@ -292,7 +292,7 @@ async function main() {
     assert.ok(rep1.delivered_at)
     const pdf1 = await pdfPages(rep1.pdf_path)
     assert.equal(pdf1.pages, rep1.page_count)
-    assert.ok(pdf1.pages >= 8 && pdf1.bytes > 20_000, `report PDF looks real (${pdf1.pages} pages, ${pdf1.bytes} bytes)`)
+    assert.ok(pdf1.pages >= 5 && pdf1.bytes > 20_000, `report PDF looks real (${pdf1.pages} pages, ${pdf1.bytes} bytes)`)
     assert.equal(rep1.directions_summary.source, "report_generator")
     assert.equal(rep1.directions_summary.floors, 1)
     assert.ok(Array.isArray(rep1.directions_summary.directions))

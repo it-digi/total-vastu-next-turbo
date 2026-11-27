@@ -346,7 +346,7 @@ export const ReportPdfDocument: React.FC<ReportPdfProps> = ({
           </View>
           <View style={styles.coverCardRow}>
             <Text style={styles.coverCardLabel}>Date Generated</Text>
-            <Text style={styles.coverCardValue}>{new Date().toLocaleDateString()}</Text>
+            <Text style={styles.coverCardValue}>{new Date().toLocaleDateString('en-GB')}</Text>
           </View>
         </View>
 
@@ -683,11 +683,11 @@ export const ReportPdfDocument: React.FC<ReportPdfProps> = ({
   );
 };
 
+export const buildReportPdfBlob = (props: ReportPdfProps): Promise<Blob> => pdf(<ReportPdfDocument {...props} />).toBlob();
+
 /** Client-side helper to generate and trigger PDF download. */
 export async function downloadReportPdf(props: ReportPdfProps, fileName?: string): Promise<void> {
-  const doc = <ReportPdfDocument {...props} />;
-  const asPdf = pdf(doc);
-  const blob = await asPdf.toBlob();
+  const blob = await buildReportPdfBlob(props);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

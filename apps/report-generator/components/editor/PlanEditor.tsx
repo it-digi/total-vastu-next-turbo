@@ -20,6 +20,8 @@ import { ChakraSvg } from '../chakra/ChakraSvg';
 import type { ItemMarker } from '../../lib/vastu-engine/report-v2.types';
 import { ItemInspector } from './ItemInspector';
 import { getNextItemBadgeAndLabel } from './item-editor-utils';
+import { applyCentroid } from '../../lib/centroid/apply';
+import { detectCentroid } from '../../lib/centroid/client';
 
 export interface CandidateCornerResult {
   corners: Point[];
@@ -149,6 +151,21 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
         centre: c,
         centreMode: 'plot_centroid',
       });
+    }
+  };
+
+  // Ask the AI service for the plan footprint + centroid; plot the polygon and centre the chakra on it.
+  const [centroidBusy, setCentroidBusy] = useState(false);
+  const handleAutoCentre = async () => {
+    setCentroidBusy(true);
+    try {
+      const data = await detectCentroid(imageSrc);
+      onChangeGeometry(applyCentroid(geometry, data, imageWidth, imageHeight));
+      if (data.requires_manual_review) alert('The service flagged this plan for manual review. Check the polygon and centre.');
+    } catch (e) {
+      alert(`Auto centre failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    } finally {
+      setCentroidBusy(false);
     }
   };
 
@@ -892,6 +909,15 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             title="Reset Centre to Geometric Centroid"
           >
             Centroid
+          </button>
+
+          <button
+            onClick={handleAutoCentre}
+            disabled={centroidBusy}
+            className="text-xs px-2.5 py-1.5 bg-white hover:bg-[#FFFBF5] border border-[#A8A8A8]/30 rounded transition font-medium text-[#0F172A] shadow-sm cursor-pointer disabled:opacity-50"
+            title="Detect plot polygon and centroid from the floor plan image (AI)"
+          >
+            {centroidBusy ? 'Detecting…' : 'Auto Centre'}
           </button>
 
           <button
