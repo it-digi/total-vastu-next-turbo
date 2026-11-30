@@ -19,7 +19,7 @@ export const EXTENSION: Record<string, string> = {
   "image/webp": "webp",
 }
 
-export const COMPASS_API_URL = "https://total-vastu-ai.dmlabs.in/compass"
+export const COMPASS_API_URL = "/api/compass"
 
 export async function detectCompassHeading(
   file: File,
