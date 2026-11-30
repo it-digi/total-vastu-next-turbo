@@ -17,7 +17,7 @@ export function ReviewStep() {
 
   const rows = [
     { label: "Floor Plan", value: `${order.floorPlans.length} file${order.floorPlans.length === 1 ? "" : "s"} uploaded` },
-    { label: "Compass Direction", value: `${compassCount} photo${compassCount === 1 ? "" : "s"} uploaded` },
+    { label: "Compass Direction", value: `${compassCount} direction${compassCount === 1 ? "" : "s"} recorded` },
   ]
 
   return (
@@ -71,7 +71,7 @@ export function ReviewStep() {
         />
         {!complete && order.ready && (
           <p role="alert" className="mt-3 text-center text-sm text-amber-700">
-            Please upload your floor plan and all three compass photos to continue.{" "}
+            Please upload your floor plan and record all three compass directions to continue.{" "}
             <Link href="/order/floor-plan" className="font-medium underline">
               Go back
             </Link>

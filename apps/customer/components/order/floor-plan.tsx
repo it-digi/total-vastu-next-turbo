@@ -24,14 +24,18 @@ function Thumb({ file, className }: { file: UploadedFile; className: string }) {
   )
 }
 
-function useFilePicker(onFile: (file: File) => Promise<{ error?: string }>, onError: (msg: string | null) => void) {
+function useFilePicker(
+  onFile: (file: File) => Promise<{ error?: string }>,
+  onError: (msg: string | null) => void,
+  accept = ACCEPT,
+) {
   const ref = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const input = (
     <input
       ref={ref}
       type="file"
-      accept={ACCEPT}
+      accept={accept}
       className="sr-only"
       tabIndex={-1}
       onChange={async (e) => {
@@ -179,28 +183,35 @@ function MiniConnector({ done }: { done: boolean }) {
   )
 }
 
+const COMPASS_ACCEPT = "image/jpeg,image/png,image/webp"
+
 function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) {
   const { compass, setCompass, clearCompass } = useOrder()
   const [error, setError] = useState<string | null>(null)
-  const picker = useFilePicker((file) => setCompass(slot, file), setError)
-  const file = compass[slot]
+  const picker = useFilePicker((file) => setCompass(slot, file), setError, COMPASS_ACCEPT)
+  const reading = compass[slot]
 
   return (
     <div className="flex">
-      {file ? (
-        <div className="relative flex w-full flex-col items-center gap-2 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] px-px py-[25px]">
-          <Thumb file={file} className="size-9 rounded-lg" />
-          <div className="flex w-full flex-col items-center px-3">
-            <p className="text-xs font-semibold leading-7 text-[#116400]">Upload Successful!</p>
+      {reading ? (
+        <div className="relative flex w-full flex-col items-center gap-2 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] px-3 py-[22px]">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-orange-100">
+            <img alt="" src="/order/step-check.svg" className="size-6" />
+          </span>
+          <div className="flex w-full flex-col items-center px-1">
+            <p className="text-xs font-semibold leading-5 text-[#116400]">Direction Detected</p>
+            <p className="text-sm font-bold text-stone-800">
+              {reading.deg}° {reading.cardinal}
+            </p>
             <p className="w-full truncate text-center text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
-              {file.name}
+              {label}
             </p>
           </div>
           <button
             type="button"
-            aria-label={`Remove ${label} photo`}
+            aria-label={`Remove ${label} direction`}
             onClick={() => void clearCompass(slot)}
-            className="absolute right-2 top-2 p-0.5"
+            className="absolute right-2 top-2 p-0.5 hover:opacity-75"
           >
             <img alt="" src="/order/cross.svg" className="size-3" />
           </button>
@@ -211,21 +222,21 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
           onClick={picker.open}
           disabled={picker.busy}
           aria-label={`Upload ${label} compass direction`}
-          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-[38px] py-[26px] disabled:opacity-60"
+          className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-[20px] py-[26px] disabled:opacity-60"
         >
           <span className="flex size-9 items-center justify-center rounded-lg bg-orange-100 text-[32px] font-medium leading-none text-[#e05915]">
             +
           </span>
           <span className="flex flex-col items-center text-xs">
             <span className="whitespace-nowrap font-semibold leading-7 text-stone-900">
-              {picker.busy ? "Uploading…" : "Upload Compass Direction"}
+              {picker.busy ? "Reading direction…" : "Upload Compass Direction"}
             </span>
             <span className="w-[125px] text-center font-medium leading-4 tracking-[0.3px] text-stone-400">
-              PDF, JPG or PNG (Max 10 MB)
+              JPG or PNG (Max 10 MB)
             </span>
           </span>
           {error && (
-            <span role="alert" className="text-xs text-red-600">
+            <span role="alert" className="text-xs text-red-600 text-center px-1">
               {error}
             </span>
           )}

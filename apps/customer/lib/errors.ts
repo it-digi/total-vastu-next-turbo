@@ -1,7 +1,7 @@
 /** Maps database / RPC error codes (raised by our SQL functions) to customer-facing copy. */
 const MESSAGES: Record<string, string> = {
   not_authenticated: "Please sign in to continue.",
-  order_incomplete: "Please upload your floor plan and all three compass photos before paying.",
+  order_incomplete: "Please upload your floor plan and record all three compass directions before paying.",
   order_not_payable: "This order can no longer be paid. Please start a new request.",
   booking_not_payable: "Your slot hold has expired. Please choose a time again.",
   coupon_invalid: "That coupon code isn't valid for this purchase.",

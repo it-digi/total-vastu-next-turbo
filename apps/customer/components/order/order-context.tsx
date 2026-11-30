@@ -4,23 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { saveOrderDetails } from "../../app/order/actions"
 import { DEFAULT_CITY, type PropertyType } from "../../lib/data"
 import { createClient } from "../../lib/supabase/client"
-import { EXTENSION, validateFile } from "./upload-utils"
+import { EXTENSION, detectCompassHeading, validateFile } from "./upload-utils"
 
 export type UploadedFile = { id: string; name: string; size: number; url: string; path: string }
 
 export type CompassSlot = "entrance" | "center" | "lastWall"
+export type CompassReading = { deg: number; cardinal: string }
 
-type FileKind = "floor_plan" | "compass_entrance" | "compass_center" | "compass_last_wall"
-const COMPASS_KIND: Record<CompassSlot, FileKind> = {
-  entrance: "compass_entrance",
-  center: "compass_center",
-  lastWall: "compass_last_wall",
-}
-const KIND_TO_SLOT: Partial<Record<FileKind, CompassSlot>> = {
-  compass_entrance: "entrance",
-  compass_center: "center",
-  compass_last_wall: "lastWall",
-}
+type FileKind = "floor_plan"
 
 type OrderState = {
   orderId: string | null
@@ -28,7 +19,7 @@ type OrderState = {
   propertyName: string
   city: string
   floorPlans: UploadedFile[]
-  compass: Record<CompassSlot, UploadedFile | null>
+  compass: Record<CompassSlot, CompassReading | null>
 }
 
 type OrderContextValue = OrderState & {
@@ -72,14 +63,18 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data: order } = await supabase
           .from("orders")
-          .select("id, properties(property_type, name, city), order_files(id, kind, storage_path, file_name, size_bytes, created_at)")
+          .select(
+            "id, compass_entrance_deg, compass_entrance_cardinal, compass_center_deg, compass_center_cardinal, compass_last_wall_deg, compass_last_wall_cardinal, properties(property_type, name, city), order_files(id, kind, storage_path, file_name, size_bytes, created_at)",
+          )
           .in("status", ["draft", "awaiting_payment"])
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle()
         if (cancelled || !order) return
 
-        const rows = [...order.order_files].sort((a, b) => a.created_at.localeCompare(b.created_at))
+        const rows = [...order.order_files]
+          .filter((r) => r.kind === "floor_plan")
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
         const { data: signed } = await supabase.storage
           .from("order-files")
           .createSignedUrls(rows.map((r) => r.storage_path), 3600)
@@ -92,13 +87,22 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
           url: urlFor(r.storage_path),
         })
 
-        const compass = { ...INITIAL.compass }
-        const floorPlans: UploadedFile[] = []
-        for (const r of rows) {
-          const slot = KIND_TO_SLOT[r.kind as FileKind]
-          if (slot) compass[slot] = toFile(r)
-          else floorPlans.push(toFile(r))
+        const compass: Record<CompassSlot, CompassReading | null> = {
+          entrance:
+            order.compass_entrance_deg !== null
+              ? { deg: order.compass_entrance_deg, cardinal: order.compass_entrance_cardinal ?? "" }
+              : null,
+          center:
+            order.compass_center_deg !== null
+              ? { deg: order.compass_center_deg, cardinal: order.compass_center_cardinal ?? "" }
+              : null,
+          lastWall:
+            order.compass_last_wall_deg !== null
+              ? { deg: order.compass_last_wall_deg, cardinal: order.compass_last_wall_cardinal ?? "" }
+              : null,
         }
+        const floorPlans = rows.map(toFile)
+
         if (cancelled) return
         setState({
           orderId: order.id,
@@ -177,20 +181,55 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
 
   const clearCompass = useCallback<OrderContextValue["clearCompass"]>(
     async (slot) => {
-      const current = stateRef.current.compass[slot]
-      if (current && (await remove(current))) setState((s) => ({ ...s, compass: { ...s.compass, [slot]: null } }))
+      const orderId = stateRef.current.orderId
+      if (orderId) {
+        const supabase = createClient()
+        await supabase.rpc("save_compass_heading", {
+          p_order: orderId,
+          p_slot: slot,
+          p_deg: null,
+          p_cardinal: null,
+        })
+      }
+      setState((s) => ({ ...s, compass: { ...s.compass, [slot]: null } }))
     },
-    [remove],
+    [],
   )
 
   const setCompass = useCallback<OrderContextValue["setCompass"]>(
     async (slot, file) => {
-      await clearCompass(slot) // one photo per slot (enforced by a unique index)
-      const { error, uploaded } = await upload(COMPASS_KIND[slot], file)
-      if (uploaded) setState((s) => ({ ...s, compass: { ...s.compass, [slot]: uploaded } }))
-      return { error }
+      const orderId = stateRef.current.orderId
+      if (!orderId) return { error: "Please save your property details first." }
+
+      // Call AI API directly from browser (CORS enabled)
+      const detection = await detectCompassHeading(file)
+      if (detection.error || detection.deg === undefined) {
+        return { error: detection.error ?? "Failed to read compass direction." }
+      }
+
+      // Persist the detected degree and cardinal direction directly via Supabase RPC
+      const supabase = createClient()
+      const { error: rpcErr } = await supabase.rpc("save_compass_heading", {
+        p_order: orderId,
+        p_slot: slot,
+        p_deg: detection.deg,
+        p_cardinal: detection.cardinal ?? "",
+      })
+
+      if (rpcErr) {
+        return { error: "Failed to save compass reading to order. Please try again." }
+      }
+
+      setState((s) => ({
+        ...s,
+        compass: {
+          ...s.compass,
+          [slot]: { deg: detection.deg!, cardinal: detection.cardinal ?? "" },
+        },
+      }))
+      return {}
     },
-    [clearCompass, upload],
+    [],
   )
 
   const removeFloorPlan = useCallback<OrderContextValue["removeFloorPlan"]>(

@@ -859,6 +859,12 @@ export type Database = {
         Row: {
           amount_paise: number | null
           cancelled_at: string | null
+          compass_center_cardinal: string | null
+          compass_center_deg: number | null
+          compass_entrance_cardinal: string | null
+          compass_entrance_deg: number | null
+          compass_last_wall_cardinal: string | null
+          compass_last_wall_deg: number | null
           created_at: string
           delivered_at: string | null
           expected_delivery_at: string | null
@@ -875,6 +881,12 @@ export type Database = {
         Insert: {
           amount_paise?: number | null
           cancelled_at?: string | null
+          compass_center_cardinal?: string | null
+          compass_center_deg?: number | null
+          compass_entrance_cardinal?: string | null
+          compass_entrance_deg?: number | null
+          compass_last_wall_cardinal?: string | null
+          compass_last_wall_deg?: number | null
           created_at?: string
           delivered_at?: string | null
           expected_delivery_at?: string | null
@@ -891,6 +903,12 @@ export type Database = {
         Update: {
           amount_paise?: number | null
           cancelled_at?: string | null
+          compass_center_cardinal?: string | null
+          compass_center_deg?: number | null
+          compass_entrance_cardinal?: string | null
+          compass_entrance_deg?: number | null
+          compass_last_wall_cardinal?: string | null
+          compass_last_wall_deg?: number | null
           created_at?: string
           delivered_at?: string | null
           expected_delivery_at?: string | null
@@ -2030,6 +2048,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_compass_heading: {
+        Args: {
+          p_cardinal?: string | null
+          p_deg?: number | null
+          p_order: string
+          p_slot: string
+        }
+        Returns: undefined
       }
       save_order_draft: {
         Args: {

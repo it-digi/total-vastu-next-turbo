@@ -18,3 +18,58 @@ export const EXTENSION: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
 }
+
+export const COMPASS_API_URL = "https://total-vastu-ai.dmlabs.in/compass"
+
+export async function detectCompassHeading(
+  file: File,
+): Promise<{ deg?: number; cardinal?: string; error?: string }> {
+  const validTypes = ["image/jpeg", "image/png", "image/webp"]
+  if (!validTypes.includes(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+    return { error: "Please upload a JPG or PNG image of your compass." }
+  }
+  if (file.size > MAX_BYTES) {
+    return { error: "Image size exceeds 10 MB limit." }
+  }
+
+  const formData = new FormData()
+  formData.append("image", file, file.name || "compass.jpg")
+
+  let response: Response
+  try {
+    response = await fetch(COMPASS_API_URL, {
+      method: "POST",
+      body: formData,
+    })
+  } catch {
+    return { error: "Compass detection service is currently unreachable. Please check your connection and try again." }
+  }
+
+  if (!response.ok) {
+    if (response.status >= 400 && response.status < 500) {
+      return { error: "Could not process compass image. Please ensure the compass reading is clearly visible." }
+    }
+    return { error: "Compass analysis service encountered an error. Please try again." }
+  }
+
+  let data: Record<string, unknown>
+  try {
+    data = (await response.json()) as Record<string, unknown>
+  } catch {
+    return { error: "Invalid response from compass detection service. Please try again." }
+  }
+
+  const headingDeg =
+    typeof data.heading_deg === "number"
+      ? data.heading_deg
+      : typeof data.heading_rounded === "number"
+        ? data.heading_rounded
+        : null
+  const cardinal = typeof data.cardinal === "string" ? data.cardinal.trim().toUpperCase() : null
+
+  if (headingDeg === null) {
+    return { error: "Could not detect compass heading from the image. Please upload a clear photo of the compass." }
+  }
+
+  return { deg: headingDeg, cardinal: cardinal ?? undefined }
+}
