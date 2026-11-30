@@ -14,6 +14,8 @@ export interface SatelliteLocationToolProps {
   initialLng?: number;
   currentUpBearing: number | null;
   northRef: 'magnetic' | 'true';
+  customerCompassCenterDeg?: number | null;
+  customerCompassCenterCardinal?: string | null;
   onUpdateOrientation: (params: {
     upBearing: number;
     northRef: 'magnetic' | 'true';
@@ -38,6 +40,8 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
   initialLng,
   currentUpBearing,
   northRef,
+  customerCompassCenterDeg,
+  customerCompassCenterCardinal,
   onUpdateOrientation,
   onNext,
   onBack,
@@ -512,7 +516,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
     }
   };
 
-  // Apply compass heading
+  // Apply compass heading (live device)
   const handleApplyCompassHeading = () => {
     if (compassHeading !== null) {
       let finalUp = compassHeading;
@@ -521,6 +525,26 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
       }
       onUpdateOrientation({
         upBearing: finalUp,
+        northRef: activeNorthRef,
+        lat: coords.lat,
+        lng: coords.lng,
+        declination,
+        orientationSource: 'compass',
+      });
+    }
+  };
+
+  // Apply customer's collected center compass heading (rotates perpendicular bottom to match center degree)
+  const handleApplyCustomerCenterCompass = () => {
+    if (customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined) {
+      // Perpendicular bottom is 180° opposite of UP. Taking bottom as North rotated by center deg:
+      const calculatedUp = norm(customerCompassCenterDeg + 180);
+      let finalUp = calculatedUp;
+      if (activeNorthRef === 'true') {
+        finalUp = norm(finalUp + declination);
+      }
+      onUpdateOrientation({
+        upBearing: Math.round(finalUp * 10) / 10,
         northRef: activeNorthRef,
         lat: coords.lat,
         lng: coords.lng,
@@ -836,35 +860,68 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
             </button>
           </div>
 
-          {/* Method 2: Phone Compass Capture */}
+          {/* Method 2: Compass Orientation */}
           <div className="bg-white p-5 rounded-2xl border border-[#A8A8A8]/30 shadow-sm">
-            <h4 className="text-xs font-bold text-[#0F172A] uppercase tracking-wider mb-2">
-              2. Phone Compass Capture
+            <h4 className="text-xs font-bold text-[#0F172A] uppercase tracking-wider mb-2 flex items-center justify-between">
+              <span>2. Customer Compass (Center)</span>
+              {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined && (
+                <span className="text-[10px] px-2 py-0.5 rounded bg-green-50 text-green-700 border border-green-200 font-bold">
+                  Verified
+                </span>
+              )}
             </h4>
             <div className="text-xs text-[#717889] mb-3 leading-relaxed">
-              Hold phone parallel to plot front wall. Averages 3-second sample buffer.
+              Aligns orientation by rotating perpendicular bottom to match the customer&apos;s center compass reading.
             </div>
 
-            {compassHeading !== null ? (
+            {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined ? (
+              <div className="p-3 bg-[#FFFBF5] rounded-xl border border-[#A8A8A8]/30 mb-3 space-y-1.5">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-xs text-[#717889]">Center Reading:</span>
+                  <span className="text-xl font-black text-[#EA580C]">
+                    {customerCompassCenterDeg}° {customerCompassCenterCardinal ?? ''}
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline border-t border-[#ebe5df] pt-1.5">
+                  <span className="text-xs text-[#717889]">Resolved UpBearing:</span>
+                  <span className="text-sm font-bold text-[#0F172A]">
+                    {norm(customerCompassCenterDeg + 180)}° (Top of plan)
+                  </span>
+                </div>
+              </div>
+            ) : compassHeading !== null ? (
               <div className="p-3 bg-[#FFFBF5] rounded-xl border border-[#A8A8A8]/30 mb-3">
-                <div className="text-xs text-[#717889]">Compass Heading:</div>
+                <div className="text-xs text-[#717889]">Device Heading:</div>
                 <div className="text-2xl font-black text-[#EA580C]">{compassHeading}°</div>
                 <div className="text-[11px] text-[#717889] mt-1">
                   Status: {compassStability === 'stable' ? 'Stable (StdDev < 4°)' : 'Sampling...'}
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="p-3 bg-[#FFFBF5]/60 rounded-xl border border-dashed border-[#A8A8A8]/35 text-[#717889] text-xs italic mb-3">
+                No customer compass recorded on this order.
+              </div>
+            )}
 
-            <button
-              onClick={compassHeading !== null ? handleApplyCompassHeading : startCompassCapture}
-              className={`w-full py-2 rounded-lg text-xs font-bold transition shadow-sm cursor-pointer ${
-                compassHeading !== null
-                  ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white'
-                  : 'bg-white hover:bg-[#FFFBF5] text-[#0F172A] border border-[#A8A8A8]/30'
-              }`}
-            >
-              {compassHeading !== null ? `Apply ${compassHeading}° Compass` : 'Capture Compass Heading'}
-            </button>
+            {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined ? (
+              <button
+                onClick={handleApplyCustomerCenterCompass}
+                className="w-full py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-lg text-xs font-bold transition shadow-sm cursor-pointer"
+              >
+                Apply Center Compass ({customerCompassCenterDeg}°)
+              </button>
+            ) : (
+              <button
+                onClick={compassHeading !== null ? handleApplyCompassHeading : startCompassCapture}
+                className={`w-full py-2 rounded-lg text-xs font-bold transition shadow-sm cursor-pointer ${
+                  compassHeading !== null
+                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white'
+                    : 'bg-white hover:bg-[#FFFBF5] text-[#0F172A] border border-[#A8A8A8]/30'
+                }`}
+              >
+                {compassHeading !== null ? `Apply ${compassHeading}° Device Compass` : 'Capture Device Compass'}
+              </button>
+            )}
           </div>
 
           {/* Current Resolved State */}

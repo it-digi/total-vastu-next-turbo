@@ -32,20 +32,48 @@ export function CustomerPanel({ task, onClose }: { task: Task; onClose: () => vo
         </ul>
       </Section>
 
-      <Section title="Compass photos">
-        {task.photos.length === 0 ? (
-          <p className="text-xs text-[#717889]">The customer did not upload compass photos.</p>
+      <Section title="Compass readings">
+        {task.compassCenterDeg === null && task.compassEntranceDeg === null && task.compassLastWallDeg === null && task.photos.length === 0 ? (
+          <p className="text-xs text-[#717889]">The customer did not record compass readings.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3">
-            {task.photos.map((p) => (
-              <li key={p.kind}>
-                <a href={p.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-[#ebe5df]">
-                  <img alt={p.label} src={p.url} className="aspect-[4/3] w-full object-cover" />
-                </a>
-                <p className="mt-1 text-[11px] text-[#717889]">{p.label}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-2 text-xs">
+            {task.compassCenterDeg !== null && (
+              <div className="flex items-center justify-between rounded-lg border border-[#ebe5df] bg-[#faf8f5] px-3 py-2">
+                <span className="font-medium text-slate-700">Center (Reference)</span>
+                <span className="font-bold text-orange-600">
+                  {task.compassCenterDeg}° {task.compassCenterCardinal ?? ''}
+                </span>
+              </div>
+            )}
+            {task.compassEntranceDeg !== null && (
+              <div className="flex items-center justify-between rounded-lg border border-[#ebe5df] bg-[#faf8f5] px-3 py-2">
+                <span className="font-medium text-slate-700">Entrance</span>
+                <span className="font-bold text-slate-800">
+                  {task.compassEntranceDeg}° {task.compassEntranceCardinal ?? ''}
+                </span>
+              </div>
+            )}
+            {task.compassLastWallDeg !== null && (
+              <div className="flex items-center justify-between rounded-lg border border-[#ebe5df] bg-[#faf8f5] px-3 py-2">
+                <span className="font-medium text-slate-700">Last Wall</span>
+                <span className="font-bold text-slate-800">
+                  {task.compassLastWallDeg}° {task.compassLastWallCardinal ?? ''}
+                </span>
+              </div>
+            )}
+            {task.photos.length > 0 && (
+              <ul className="mt-2 grid grid-cols-2 gap-3">
+                {task.photos.map((p) => (
+                  <li key={p.kind}>
+                    <a href={p.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-[#ebe5df]">
+                      <img alt={p.label} src={p.url} className="aspect-[4/3] w-full object-cover" />
+                    </a>
+                    <p className="mt-1 text-[11px] text-[#717889]">{p.label}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </Section>
     </aside>

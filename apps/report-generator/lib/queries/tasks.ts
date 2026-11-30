@@ -51,7 +51,9 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
 
   const { data: o } = await supabase
     .from("orders")
-    .select("id, order_number, status, user_id, expected_delivery_at, properties(name, property_type, address_line, city, state, latitude, longitude)")
+    .select(
+      "id, order_number, status, user_id, expected_delivery_at, compass_center_deg, compass_center_cardinal, compass_entrance_deg, compass_entrance_cardinal, compass_last_wall_deg, compass_last_wall_cardinal, properties(name, property_type, address_line, city, state, latitude, longitude)",
+    )
     .eq("id", orderId)
     .maybeSingle()
   if (!o) return null
@@ -108,5 +110,11 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
     due: o.expected_delivery_at,
     floors,
     photos,
+    compassCenterDeg: o.compass_center_deg,
+    compassCenterCardinal: o.compass_center_cardinal,
+    compassEntranceDeg: o.compass_entrance_deg,
+    compassEntranceCardinal: o.compass_entrance_cardinal,
+    compassLastWallDeg: o.compass_last_wall_deg,
+    compassLastWallCardinal: o.compass_last_wall_cardinal,
   }
 }

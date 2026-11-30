@@ -609,6 +609,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
             imageHeight={planImage.height}
             geometry={geometry}
             methodology={methodology}
+            customerCompassCenterDeg={task.compassCenterDeg}
             onChangeGeometry={handleGeometryChange}
             onSelectCandidate={(cand) =>
               handleGeometryChange({ ...geometry, plot: cand.corners, centre: polygonCentroid(cand.corners), isPlotConfirmed: false })
@@ -631,9 +632,14 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
               initialLng={property.lng ?? undefined}
               currentUpBearing={geometry.upBearing}
               northRef={geometry.northRef}
+              customerCompassCenterDeg={task.compassCenterDeg}
+              customerCompassCenterCardinal={task.compassCenterCardinal}
               onUpdateOrientation={(params) => {
+                const centre =
+                  geometry.centre || (geometry.plot.length >= 3 ? polygonCentroid(geometry.plot) : { x: 0, y: 0 });
                 handleGeometryChange({
                   ...geometry,
+                  centre,
                   upBearing: params.upBearing,
                   northRef: params.northRef,
                   declination: params.declination ?? geometry.declination,
@@ -774,10 +780,35 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
               body="The analysis stays blocked until the plan orientation is set. Align with satellite imagery, capture a compass heading, or enter a bearing."
               action={
                 <>
-                  <PrimaryButton onClick={() => setStep('location')}>
+                  {task.compassCenterDeg !== null && task.compassCenterDeg !== undefined && (
+                    <PrimaryButton
+                      onClick={() => {
+                        const calculatedUp = (task.compassCenterDeg! + 180) % 360;
+                        const centre =
+                          geometry.centre || (geometry.plot.length >= 3 ? polygonCentroid(geometry.plot) : { x: 0, y: 0 });
+                        handleGeometryChange({
+                          ...geometry,
+                          centre,
+                          upBearing: calculatedUp,
+                          orientationSource: 'compass',
+                        });
+                      }}
+                    >
+                      <Compass className="size-3.5" aria-hidden /> Apply Customer Compass ({task.compassCenterDeg}° {task.compassCenterCardinal ?? ''})
+                    </PrimaryButton>
+                  )}
+                  <SecondaryButton onClick={() => setStep('location')}>
                     <MapPin className="size-3.5" aria-hidden /> Set orientation
-                  </PrimaryButton>
-                  <SecondaryButton onClick={() => handleGeometryChange({ ...geometry, upBearing: 0 })}>Use 0° true north</SecondaryButton>
+                  </SecondaryButton>
+                  <SecondaryButton
+                    onClick={() => {
+                      const centre =
+                        geometry.centre || (geometry.plot.length >= 3 ? polygonCentroid(geometry.plot) : { x: 0, y: 0 });
+                      handleGeometryChange({ ...geometry, centre, upBearing: 180 });
+                    }}
+                  >
+                    Use 0° North (at bottom)
+                  </SecondaryButton>
                 </>
               }
             />

@@ -43,6 +43,7 @@ export interface PlanEditorProps {
   onSelectCandidate?: (candidate: CandidateCornerResult) => void;
   onNext?: () => void;
   onBack?: () => void;
+  customerCompassCenterDeg?: number | null;
 }
 
 export const PlanEditor: React.FC<PlanEditorProps> = ({
@@ -57,6 +58,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
   onSelectCandidate,
   onNext,
   onBack,
+  customerCompassCenterDeg,
 }) => {
   // Viewport transforms (pan & zoom)
   const [scale, setScale] = useState<number>(1);
@@ -171,8 +173,12 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
 
   // UpBearing changes
   const handleBearingChange = (newBearing: number) => {
+    const centre =
+      geometry.centre ||
+      (geometry.plot.length >= 3 ? polygonCentroid(geometry.plot) : { x: imageWidth / 2, y: imageHeight / 2 });
     onChangeGeometry({
       ...geometry,
+      centre,
       upBearing: norm(newBearing),
     });
   };
@@ -844,12 +850,23 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
           <div className="flex items-center gap-2 bg-[#EA580C]/10 px-3 py-1.5 rounded-lg border border-[#EA580C]/30">
             <span className="text-xs font-medium text-[#EA580C]">Orientation:</span>
             <span className="text-xs font-bold text-[#0F172A]">Not Set</span>
-            <button
-              onClick={() => handleBearingChange(0)}
-              className="px-2 py-0.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold ml-1 shadow-sm cursor-pointer"
-            >
-              Set 0° North
-            </button>
+            {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined ? (
+              <button
+                onClick={() => handleBearingChange((customerCompassCenterDeg + 180) % 360)}
+                className="px-2 py-0.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold ml-1 shadow-sm cursor-pointer"
+                title={`Set orientation from customer center compass (${customerCompassCenterDeg}°, Up = ${(customerCompassCenterDeg + 180) % 360}°)`}
+              >
+                Apply Center Compass ({customerCompassCenterDeg}°)
+              </button>
+            ) : (
+              <button
+                onClick={() => handleBearingChange(180)}
+                className="px-2 py-0.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold ml-1 shadow-sm cursor-pointer"
+                title="Set 0° North at perpendicular bottom (UpBearing = 180°)"
+              >
+                Set 0° North (Bottom)
+              </button>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-2 bg-[#FFFBF5] px-3 py-1.5 rounded-lg border border-[#A8A8A8]/30">
@@ -880,12 +897,21 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               >
                 +1°
               </button>
+              {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined && (
+                <button
+                  onClick={() => handleBearingChange((customerCompassCenterDeg + 180) % 360)}
+                  title={`Align perpendicular bottom to customer compass (${customerCompassCenterDeg}°, Top = ${(customerCompassCenterDeg + 180) % 360}°)`}
+                  className="px-2 py-0.5 bg-orange-100 hover:bg-orange-200 border border-orange-300 rounded text-xs text-[#EA580C] font-bold cursor-pointer"
+                >
+                  Center ({customerCompassCenterDeg}°)
+                </button>
+              )}
               <button
-                onClick={() => handleBearingChange(0)}
-                title="Set to 0° (North Up)"
+                onClick={() => handleBearingChange(180)}
+                title="Set 0° North at perpendicular bottom (UpBearing = 180°)"
                 className="px-2 py-0.5 bg-white hover:bg-stone-100 border border-[#A8A8A8]/25 rounded text-xs text-[#EA580C] font-bold cursor-pointer"
               >
-                0° (North)
+                0° North (Bottom)
               </button>
             </div>
           </div>

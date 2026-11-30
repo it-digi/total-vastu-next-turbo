@@ -61,4 +61,10 @@ export type Task = {
   due: string | null
   floors: TaskFloor[]
   photos: TaskPhoto[]
+  compassCenterDeg: number | null
+  compassCenterCardinal: string | null
+  compassEntranceDeg: number | null
+  compassEntranceCardinal: string | null
+  compassLastWallDeg: number | null
+  compassLastWallCardinal: string | null
 }
