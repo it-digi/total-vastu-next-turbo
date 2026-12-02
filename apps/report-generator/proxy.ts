@@ -17,9 +17,9 @@ export async function proxy(request: NextRequest) {
     },
   })
 
-  // Validates the JWT signature and refreshes the session cookie when needed.
-  const { data } = await supabase.auth.getClaims()
-  const signedIn = Boolean(data?.claims?.sub)
+  // Validates the session with Supabase Auth and refreshes the session cookie when needed.
+  const { data } = await supabase.auth.getUser()
+  const signedIn = Boolean(data.user)
   const { pathname, search } = request.nextUrl
   const onSignIn = pathname.startsWith("/sign-in")
 
