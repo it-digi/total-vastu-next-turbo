@@ -534,11 +534,11 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
     }
   };
 
-  // Apply customer's collected center compass heading (rotates perpendicular bottom to match center degree)
+  // Apply customer's collected center compass heading (North starts at bottom 180° and rotates clockwise by center degree)
   const handleApplyCustomerCenterCompass = () => {
     if (customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined) {
-      // Perpendicular bottom is 180° opposite of UP. Taking bottom as North rotated by center deg:
-      const calculatedUp = norm(customerCompassCenterDeg + 180);
+      // Bottom of plan faces customer compass reading C => top of plan upBearing = norm(180 + C)
+      const calculatedUp = norm(180 + customerCompassCenterDeg);
       let finalUp = calculatedUp;
       if (activeNorthRef === 'true') {
         finalUp = norm(finalUp + declination);
@@ -871,7 +871,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
               )}
             </h4>
             <div className="text-xs text-[#717889] mb-3 leading-relaxed">
-              Aligns orientation by rotating perpendicular bottom to match the customer&apos;s center compass reading.
+              Starts North at the bottom (180°) and rotates it by the customer&apos;s center compass reading.
             </div>
 
             {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined ? (
@@ -885,7 +885,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
                 <div className="flex justify-between items-baseline border-t border-[#ebe5df] pt-1.5">
                   <span className="text-xs text-[#717889]">Resolved UpBearing:</span>
                   <span className="text-sm font-bold text-[#0F172A]">
-                    {norm(customerCompassCenterDeg + 180)}° (Top of plan)
+                    {norm(180 + customerCompassCenterDeg)}° (Top of plan)
                   </span>
                 </div>
               </div>

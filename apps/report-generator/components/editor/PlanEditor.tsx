@@ -852,9 +852,9 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             <span className="text-xs font-bold text-[#0F172A]">Not Set</span>
             {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined ? (
               <button
-                onClick={() => handleBearingChange((customerCompassCenterDeg + 180) % 360)}
+                onClick={() => handleBearingChange(norm(180 + customerCompassCenterDeg))}
                 className="px-2 py-0.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold ml-1 shadow-sm cursor-pointer"
-                title={`Set orientation from customer center compass (${customerCompassCenterDeg}°, Up = ${(customerCompassCenterDeg + 180) % 360}°)`}
+                title={`Start North at bottom and rotate by ${customerCompassCenterDeg}° (Up = ${norm(180 + customerCompassCenterDeg)}°)`}
               >
                 Apply Center Compass ({customerCompassCenterDeg}°)
               </button>
@@ -899,8 +899,8 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               </button>
               {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined && (
                 <button
-                  onClick={() => handleBearingChange((customerCompassCenterDeg + 180) % 360)}
-                  title={`Align perpendicular bottom to customer compass (${customerCompassCenterDeg}°, Top = ${(customerCompassCenterDeg + 180) % 360}°)`}
+                  onClick={() => handleBearingChange(norm(180 - customerCompassCenterDeg))}
+                  title={`Start North at bottom and rotate by ${customerCompassCenterDeg}° (Up = ${norm(180 + customerCompassCenterDeg)}°)`}
                   className="px-2 py-0.5 bg-orange-100 hover:bg-orange-200 border border-orange-300 rounded text-xs text-[#EA580C] font-bold cursor-pointer"
                 >
                   Center ({customerCompassCenterDeg}°)

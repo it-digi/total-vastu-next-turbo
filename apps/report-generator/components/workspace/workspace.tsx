@@ -10,6 +10,7 @@ import {
   buildInitialReviewState,
   getDefaultKnowledgeBase,
   getDefaultMethodology,
+  norm,
   polygonCentroid,
   type AnalysisResult,
   type ConsultantReviewState,
@@ -783,7 +784,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
                   {task.compassCenterDeg !== null && task.compassCenterDeg !== undefined && (
                     <PrimaryButton
                       onClick={() => {
-                        const calculatedUp = (task.compassCenterDeg! + 180) % 360;
+                        const calculatedUp = norm(180 + task.compassCenterDeg!);
                         const centre =
                           geometry.centre || (geometry.plot.length >= 3 ? polygonCentroid(geometry.plot) : { x: 0, y: 0 });
                         handleGeometryChange({
