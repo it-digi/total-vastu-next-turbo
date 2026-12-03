@@ -12,4 +12,5 @@ module.exports = {
   transpilePackages: ['@repo/ui'],
   allowedDevOrigins: ['127.0.0.1', '192.168.*.*'],
   turbopack: { resolveAlias: browserShims },
+  experimental: { agentUpgrade: "security" },
 };
