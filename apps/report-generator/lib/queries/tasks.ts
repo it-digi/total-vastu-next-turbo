@@ -75,10 +75,7 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
   let n = 0
   for (const f of files.data ?? []) {
     const url = await signed(f.storage_path)
-    if (!url) {
-      log.warn("tasks", "no signed url for order file", { orderId, fileId: f.id })
-      continue
-    }
+    if (!url) log.warn("tasks", "no signed url for order file", { orderId, fileId: f.id })
     if (f.kind === "floor_plan") {
       const w = saved.get(f.id)
       floors.push({
@@ -86,12 +83,12 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
         label: `Floor ${++n}`,
         fileName: f.file_name,
         mime: f.mime_type,
-        url,
+        url: url ?? "",
         page: w?.page ?? 1,
         geometry: w?.geometry && Object.keys(w.geometry as object).length > 0 ? w.geometry : null,
         review: w?.review ?? null,
       })
-    } else {
+    } else if (url) {
       photos.push({ kind: f.kind, label: PHOTO_LABEL[f.kind] ?? f.kind, url })
     }
   }

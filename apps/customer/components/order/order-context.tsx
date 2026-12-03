@@ -183,13 +183,8 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     async (slot) => {
       const orderId = stateRef.current.orderId
       if (orderId) {
-        const supabase = createClient()
-        await supabase.rpc("save_compass_heading", {
-          p_order: orderId,
-          p_slot: slot,
-          p_deg: null,
-          p_cardinal: null,
-        })
+        const { error } = await createClient().rpc("save_compass_heading", { p_order: orderId, p_slot: slot, p_deg: null, p_cardinal: null })
+        if (error) return // still stored: keep showing it so the review page and the database agree
       }
       setState((s) => ({ ...s, compass: { ...s.compass, [slot]: null } }))
     },

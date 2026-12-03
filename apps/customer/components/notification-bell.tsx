@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Bell } from "lucide-react"
 import { createClient } from "../lib/supabase/client"
+import { authorizeRealtime } from "../lib/supabase/realtime"
 
 export type NotificationItem = {
   id: string
@@ -23,16 +24,22 @@ export function NotificationBell({ userId, initial }: { userId: string; initial:
   // Live feed: new rows for this user arrive over Realtime (RLS-filtered server-side).
   useEffect(() => {
     const supabase = createClient()
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        (payload) => setItems((prev) => [payload.new as NotificationItem, ...prev].slice(0, 10)),
-      )
-      .subscribe()
+    let cancelled = false
+    let channel: ReturnType<typeof supabase.channel> | undefined
+    void authorizeRealtime(supabase).then(() => {
+      if (cancelled) return
+      channel = supabase
+        .channel(`notifications:${userId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+          (payload) => setItems((prev) => [payload.new as NotificationItem, ...prev].slice(0, 10)),
+        )
+        .subscribe()
+    })
     return () => {
-      void supabase.removeChannel(channel)
+      cancelled = true
+      if (channel) void supabase.removeChannel(channel)
     }
   }, [userId])
 

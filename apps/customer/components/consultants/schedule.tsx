@@ -10,6 +10,7 @@ import { toIso } from "../../lib/booking"
 import type { Consultant } from "../../lib/data"
 import { fmtTime } from "../../lib/format"
 import { createClient } from "../../lib/supabase/client"
+import { authorizeRealtime } from "../../lib/supabase/realtime"
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -55,16 +56,22 @@ export function Schedule({ consultant }: { consultant: Consultant }) {
   useEffect(() => {
     if (!date) return
     const supabase = createClient()
-    const channel = supabase
-      .channel(`busy:${consultant.uuid}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "busy_slots", filter: `consultant_id=eq.${consultant.uuid}` },
-        () => setRefresh((n) => n + 1),
-      )
-      .subscribe()
+    let cancelled = false
+    let channel: ReturnType<typeof supabase.channel> | undefined
+    void authorizeRealtime(supabase).then(() => {
+      if (cancelled) return
+      channel = supabase
+        .channel(`busy:${consultant.uuid}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "busy_slots", filter: `consultant_id=eq.${consultant.uuid}` },
+          () => setRefresh((n) => n + 1),
+        )
+        .subscribe()
+    })
     return () => {
-      void supabase.removeChannel(channel)
+      cancelled = true
+      if (channel) void supabase.removeChannel(channel)
     }
   }, [consultant.uuid, date])
 

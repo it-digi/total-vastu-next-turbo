@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isGenerator } from '../../../lib/auth/user';
 
 const SYSTEM_PROMPT = `
 You are a master Vedic Vastu Shastra Consultant and Architectural Harmonisation Expert.
@@ -42,6 +43,8 @@ function sanitizeJsonString(raw: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await isGenerator())) return NextResponse.json({ error: 'Report generator access required' }, { status: 403 });
+
   const aiEnabled = process.env.NEXT_PUBLIC_AI_ENABLED === 'true';
   if (!aiEnabled) {
     return NextResponse.json(

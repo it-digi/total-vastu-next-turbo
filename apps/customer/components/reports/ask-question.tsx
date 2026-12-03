@@ -39,7 +39,12 @@ export function AskQuestion({ report, freeLeft }: { report: Report; freeLeft: nu
       }
       const supabase = createClient()
       const { data: userData } = await supabase.auth.getUser()
-      const path = `${userData.user?.id}/${crypto.randomUUID()}.${EXTENSION[file.type]}`
+      if (!userData.user) {
+        setError("Your session expired. Please sign in again.")
+        setSending(false)
+        return
+      }
+      const path = `${userData.user.id}/${crypto.randomUUID()}.${EXTENSION[file.type]}`
       const up = await supabase.storage.from("question-attachments").upload(path, file, { contentType: file.type })
       if (up.error) {
         setError("Couldn't upload the attachment. Please try again.")

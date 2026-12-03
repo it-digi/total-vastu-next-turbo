@@ -23,7 +23,7 @@ export function CustomerPanel({ task, onClose }: { task: Task; onClose: () => vo
         <ul className="flex flex-col gap-1.5 text-xs">
           {task.floors.map((f) => (
             <li key={f.id}>
-              <a href={f.url} target="_blank" rel="noreferrer" className="font-medium text-orange-600 hover:underline">
+              <a href={f.url || undefined} target="_blank" rel="noreferrer" className="font-medium text-orange-600 hover:underline">
                 {f.label}
               </a>{' '}
               <span className="text-[#717889]">· {f.fileName}</span>

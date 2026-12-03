@@ -13,7 +13,9 @@ import {
   evaluatePadas,
   findPadaForBearing,
   norm,
+  northRotation,
   polygonCentroid,
+  upBearingFromCompass,
 } from '../../lib/vastu-engine';
 import { parseSingleDimensionFeet } from '../../lib/dimensions/parse';
 import { ChakraSvg } from '../chakra/ChakraSvg';
@@ -89,6 +91,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
   const [scalePoints, setScalePoints] = useState<Point[]>([]);
   const [scaleInputModal, setScaleInputModal] = useState<boolean>(false);
   const [scaleDimensionString, setScaleDimensionString] = useState<string>('37\'-6"');
+  const [scaleError, setScaleError] = useState<string | null>(null);
 
   // Dragging interaction state
   const [draggedTarget, setDraggedTarget] = useState<
@@ -185,6 +188,9 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
 
   // Pointer Down handler
   const handlePointerDown = (e: React.PointerEvent) => {
+    // The inspector, zoom and delete panels sit on top of the canvas: pressing their controls is not a click on the plan.
+    if ((e.target as Element).closest?.('button, input, select, textarea')) return;
+
     if (e.button === 1 || e.altKey) {
       // Middle click or Alt+click pans
       setDraggedTarget({
@@ -487,17 +493,18 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
   const applyScaleCalibration = () => {
     if (scalePoints.length === 2) {
       const feet = parseSingleDimensionFeet(scaleDimensionString);
-      if (feet && feet > 0) {
-        const pxDist = distance(scalePoints[0], scalePoints[1]);
-        if (pxDist > 5) {
-          const ftPerPx = feet / pxDist;
-          onChangeGeometry({
-            ...geometry,
-            ftPerPx,
-          });
-        }
+      if (!feet || feet <= 0) {
+        setScaleError(`Enter the length between the two points, like 37'-6" or 40 ft.`);
+        return;
       }
+      const pxDist = distance(scalePoints[0], scalePoints[1]);
+      if (pxDist <= 5) {
+        setScaleError('The two points are too close together. Cancel and mark points further apart.');
+        return;
+      }
+      onChangeGeometry({ ...geometry, ftPerPx: feet / pxDist });
     }
+    setScaleError(null);
     setScaleInputModal(false);
     setScalePoints([]);
     setActiveMode('polygon');
@@ -505,6 +512,14 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
 
   // High-Res PNG Export (3000px long edge) (PRD §6.6 FR-6.4)
   const handleExportHighResPng = async () => {
+    try {
+      await exportHighResPng();
+    } catch (e) {
+      alert(`PNG export failed: ${e instanceof Error ? e.message : 'the plan image could not be loaded'}`);
+    }
+  };
+
+  const exportHighResPng = async () => {
     const offscreen = document.createElement('canvas');
     const targetLongEdge = 3000;
     const aspect = imageWidth / imageHeight;
@@ -527,7 +542,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
     baseImg.crossOrigin = 'anonymous';
     await new Promise<void>((resolve, reject) => {
       baseImg.onload = () => resolve();
-      baseImg.onerror = () => reject();
+      baseImg.onerror = () => reject(new Error('the plan image could not be loaded'));
       baseImg.src = imageSrc;
     });
     ctx.drawImage(baseImg, 0, 0, exportW, exportH);
@@ -546,7 +561,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
       const overlayImg = new Image();
       await new Promise<void>((resolve, reject) => {
         overlayImg.onload = () => resolve();
-        overlayImg.onerror = () => reject();
+        overlayImg.onerror = () => reject(new Error('the chakra overlay could not be drawn'));
         overlayImg.src = svgUrl;
       });
 
@@ -852,9 +867,9 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             <span className="text-xs font-bold text-[#0F172A]">Not Set</span>
             {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined ? (
               <button
-                onClick={() => handleBearingChange(norm(180 + customerCompassCenterDeg))}
+                onClick={() => handleBearingChange(upBearingFromCompass(customerCompassCenterDeg))}
                 className="px-2 py-0.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold ml-1 shadow-sm cursor-pointer"
-                title={`Start North at bottom and rotate by ${customerCompassCenterDeg}° (Up = ${norm(180 + customerCompassCenterDeg)}°)`}
+                title={`North starts at the bottom (0°) and turns clockwise to ${customerCompassCenterDeg}°`}
               >
                 Apply Center Compass ({customerCompassCenterDeg}°)
               </button>
@@ -862,7 +877,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               <button
                 onClick={() => handleBearingChange(180)}
                 className="px-2 py-0.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold ml-1 shadow-sm cursor-pointer"
-                title="Set 0° North at perpendicular bottom (UpBearing = 180°)"
+                title="North at the bottom of the plan (rotation 0°)"
               >
                 Set 0° North (Bottom)
               </button>
@@ -870,37 +885,37 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
           </div>
         ) : (
           <div className="flex items-center gap-2 bg-[#FFFBF5] px-3 py-1.5 rounded-lg border border-[#A8A8A8]/30">
-            <span className="text-xs font-medium text-[#717889]">Up Bearing:</span>
+            <span className="text-xs font-medium text-[#717889]" title="0° = North at the bottom of the plan; increases clockwise">North rotation:</span>
             <input
               type="number"
               min={0}
               max={360}
               step={0.5}
-              value={Math.round(geometry.upBearing * 10) / 10}
-              onChange={e => handleBearingChange(parseFloat(e.target.value) || 0)}
+              value={Math.round(northRotation(geometry.upBearing) * 10) / 10}
+              onChange={e => handleBearingChange(upBearingFromCompass(parseFloat(e.target.value) || 0))}
               className="w-18 px-2 py-0.5 bg-white border border-[#A8A8A8]/30 rounded text-center text-sm font-bold text-[#0F172A] focus:outline-none focus:border-[#EA580C]"
             />
             <span className="text-xs text-[#717889]">°</span>
 
             <div className="flex items-center gap-1 border-l border-[#A8A8A8]/25 pl-2">
               <button
-                onClick={() => handleBearingChange((geometry.upBearing ?? 0) - 1)}
-                title="-1°"
+                onClick={() => handleBearingChange(upBearingFromCompass(northRotation(geometry.upBearing ?? 180) - 1))}
+                title="-1° (anti-clockwise)"
                 className="px-1.5 py-0.5 bg-white hover:bg-stone-100 border border-[#A8A8A8]/25 rounded text-xs text-[#0F172A] cursor-pointer"
               >
                 -1°
               </button>
               <button
-                onClick={() => handleBearingChange((geometry.upBearing ?? 0) + 1)}
-                title="+1°"
+                onClick={() => handleBearingChange(upBearingFromCompass(northRotation(geometry.upBearing ?? 180) + 1))}
+                title="+1° (clockwise)"
                 className="px-1.5 py-0.5 bg-white hover:bg-stone-100 border border-[#A8A8A8]/25 rounded text-xs text-[#0F172A] cursor-pointer"
               >
                 +1°
               </button>
               {customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined && (
                 <button
-                  onClick={() => handleBearingChange(norm(180 - customerCompassCenterDeg))}
-                  title={`Start North at bottom and rotate by ${customerCompassCenterDeg}° (Up = ${norm(180 + customerCompassCenterDeg)}°)`}
+                  onClick={() => handleBearingChange(upBearingFromCompass(customerCompassCenterDeg))}
+                  title={`North starts at the bottom (0°) and turns clockwise to ${customerCompassCenterDeg}°`}
                   className="px-2 py-0.5 bg-orange-100 hover:bg-orange-200 border border-orange-300 rounded text-xs text-[#EA580C] font-bold cursor-pointer"
                 >
                   Center ({customerCompassCenterDeg}°)
@@ -908,7 +923,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               )}
               <button
                 onClick={() => handleBearingChange(180)}
-                title="Set 0° North at perpendicular bottom (UpBearing = 180°)"
+                title="North at the bottom of the plan (rotation 0°)"
                 className="px-2 py-0.5 bg-white hover:bg-stone-100 border border-[#A8A8A8]/25 rounded text-xs text-[#EA580C] font-bold cursor-pointer"
               >
                 0° North (Bottom)
@@ -1740,11 +1755,17 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               placeholder="e.g. 37'-6&quot; or 37.5 ft"
               className="w-full px-3 py-2 bg-[#FFFBF5] border border-[#A8A8A8]/35 rounded-lg text-sm mb-4 focus:outline-none focus:border-[#EA580C] text-[#0F172A]"
             />
+            {scaleError && (
+              <p role="alert" className="mb-3 text-xs text-red-600">
+                {scaleError}
+              </p>
+            )}
             <div className="flex justify-end gap-2 text-xs">
               <button
                 onClick={() => {
                   setScaleInputModal(false);
                   setScalePoints([]);
+                  setScaleError(null);
                 }}
                 className="px-3 py-2 bg-[#FFFBF5] hover:bg-stone-100 text-[#0F172A] border border-[#A8A8A8]/30 rounded-lg font-medium cursor-pointer"
               >

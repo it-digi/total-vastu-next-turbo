@@ -7,7 +7,7 @@ import { createClient } from "../../lib/supabase/server"
 
 const details = z.object({
   propertyType: z.enum(["residential", "industrial"]),
-  propertyName: z.string().trim().min(1, "Enter a property name").max(120),
+  propertyName: z.string().trim().min(1, "Enter a property name").max(120, "Property name is too long"),
   city: z.enum(CITIES as [string, ...string[]]),
 })
 

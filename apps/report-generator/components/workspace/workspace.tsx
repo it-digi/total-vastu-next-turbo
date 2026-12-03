@@ -10,8 +10,8 @@ import {
   buildInitialReviewState,
   getDefaultKnowledgeBase,
   getDefaultMethodology,
-  norm,
   polygonCentroid,
+  upBearingFromCompass,
   type AnalysisResult,
   type ConsultantReviewState,
   type Geometry,
@@ -163,6 +163,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
   const loadFloorPlan = useCallback(async (f: TaskFloor, page: number) => {
     let buf = buffers.current.get(f.id);
     if (!buf) {
+      if (!f.url) throw new Error('Could not load the floor plan for this task. Reload the page and try again.');
       const res = await fetch(f.url);
       if (!res.ok) throw new Error('Could not load the floor plan for this task. Reload the page and try again.');
       buf = await res.arrayBuffer();
@@ -265,6 +266,8 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
     return () => {
       cancelled = true;
     };
+    // autoDetectCentroid / editable are read once per floor open on purpose: re-running would re-fetch the plan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeFloorId, activePage, entryFor, loadFloorPlan]);
 
   function switchFloor(id: string) {
@@ -709,7 +712,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
                 <Stat
                   label="WMM declination"
                   accent
-                  value={`+${geometry.declination ?? 1.88}° E`}
+                  value={geometry.declination == null ? 'Not set' : `${geometry.declination >= 0 ? '+' : ''}${geometry.declination}° ${geometry.declination >= 0 ? 'E' : 'W'}`}
                   hint={property.lat && property.lng ? `At ${property.lat.toFixed(3)}°N, ${property.lng.toFixed(3)}°E` : 'Manual / custom plan'}
                 />
               </div>
@@ -784,7 +787,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
                   {task.compassCenterDeg !== null && task.compassCenterDeg !== undefined && (
                     <PrimaryButton
                       onClick={() => {
-                        const calculatedUp = norm(180 + task.compassCenterDeg!);
+                        const calculatedUp = upBearingFromCompass(task.compassCenterDeg!);
                         const centre =
                           geometry.centre || (geometry.plot.length >= 3 ? polygonCentroid(geometry.plot) : { x: 0, y: 0 });
                         handleGeometryChange({

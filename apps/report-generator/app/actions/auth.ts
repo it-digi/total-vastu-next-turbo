@@ -48,6 +48,7 @@ export async function verifyOtp(phone: string, code: string): Promise<OtpResult>
 
 export async function signOut() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  // Local scope: end this browser's session only. The default (global) revokes the user's refresh tokens on every device.
+  await supabase.auth.signOut({ scope: "local" })
   redirect("/sign-in")
 }

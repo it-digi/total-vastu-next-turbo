@@ -59,6 +59,7 @@ function PropertyDetailsForm() {
             <input
               id="property-name"
               required
+              maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. My Home"

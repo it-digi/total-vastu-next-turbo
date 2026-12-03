@@ -19,7 +19,6 @@ export async function requestOtp(phone: string): Promise<OtpResult> {
   }
 
   const supabase = await createClient()
-    log.info("requestOtp", "signInWithOtp failed (real SMS path)", { appEnv: APP_ENV })
 
   const { error } = await supabase.auth.signInWithOtp({ phone: e164 })
   if (error) {
@@ -47,6 +46,7 @@ export async function verifyOtp(phone: string, code: string): Promise<OtpResult>
 
 export async function signOut() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  // Local scope: end this browser's session only. The default (global) revokes the user's refresh tokens on every device.
+  await supabase.auth.signOut({ scope: "local" })
   redirect("/")
 }

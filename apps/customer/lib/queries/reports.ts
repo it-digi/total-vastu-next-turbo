@@ -28,7 +28,9 @@ export function toReport(o: OrderRow): Report {
     propertyType: p.property_type,
     status: done ? "completed" : "in-progress",
     note: done
-      ? `Delivered ${fmtShortDate(o.delivered_at!)}`
+      ? o.delivered_at
+        ? `Delivered ${fmtShortDate(o.delivered_at)}`
+        : "Delivered"
       : o.expected_delivery_at
         ? `Expected by ${fmtShortDate(o.expected_delivery_at)}`
         : "Processing",

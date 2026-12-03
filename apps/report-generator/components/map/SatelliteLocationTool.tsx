@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
 import geomagnetism from 'geomagnetism';
 import { geoBearing, parseLatLng, upBearingFromEdge, type LatLng } from '../../lib/geo';
-import { bearingDifference, norm } from '../../lib/vastu-engine';
+import { bearingDifference, norm, upBearingFromCompass } from '../../lib/vastu-engine';
 
 export type MapLayerType = 'osm' | 'voyager' | 'satellite';
 
@@ -17,7 +17,8 @@ export interface SatelliteLocationToolProps {
   customerCompassCenterDeg?: number | null;
   customerCompassCenterCardinal?: string | null;
   onUpdateOrientation: (params: {
-    upBearing: number;
+    /** null = the orientation has not been set yet: moving the map must not invent one */
+    upBearing: number | null;
     northRef: 'magnetic' | 'true';
     lat?: number;
     lng?: number;
@@ -85,6 +86,13 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
 
   // Selected North Reference
   const [activeNorthRef, setActiveNorthRef] = useState<'magnetic' | 'true'>(northRef);
+
+  // The map's click and the pin's drag handlers are created once; they read the current values from here.
+  const latest = useRef({ toolMode, currentUpBearing, activeNorthRef, declination, onUpdateOrientation });
+  useEffect(() => {
+    latest.current = { toolMode, currentUpBearing, activeNorthRef, declination, onUpdateOrientation };
+  });
+  const [mapReady, setMapReady] = useState(false);
 
   useEffect(() => {
     if (initialLat && initialLng) {
@@ -193,17 +201,18 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
       // Click handler on map
       map.on('click', e => {
         const pt: LatLng = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+        const now = latest.current;
 
-        if (toolMode === 'center') {
+        if (now.toolMode === 'center') {
           // Relocate plot center
           setCoords(pt);
           setCoordInput(`${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`);
-          onUpdateOrientation({
-            upBearing: currentUpBearing ?? 0,
-            northRef: activeNorthRef,
+          now.onUpdateOrientation({
+            upBearing: now.currentUpBearing,
+            northRef: now.activeNorthRef,
             lat: pt.lat,
             lng: pt.lng,
-            declination,
+            declination: now.declination,
             orientationSource: 'manual',
           });
         } else {
@@ -218,6 +227,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
       });
 
       mapRef.current = map;
+      setMapReady(true);
     }
 
     initMap();
@@ -280,12 +290,13 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
           const newPt = { lat: pos.lat, lng: pos.lng };
           setCoords(newPt);
           setCoordInput(`${newPt.lat.toFixed(5)}, ${newPt.lng.toFixed(5)}`);
-          onUpdateOrientation({
-            upBearing: currentUpBearing ?? 0,
-            northRef: activeNorthRef,
+          const now = latest.current;
+          now.onUpdateOrientation({
+            upBearing: now.currentUpBearing,
+            northRef: now.activeNorthRef,
             lat: newPt.lat,
             lng: newPt.lng,
-            declination,
+            declination: now.declination,
             orientationSource: 'manual',
           });
         });
@@ -293,7 +304,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
     }
 
     updateCenterMarker();
-  }, [coords]);
+  }, [coords, mapReady]);
 
   // Update ruler bearing calculation & edge markers
   useEffect(() => {
@@ -378,7 +389,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
       setSearchQuery(result.display_name.split(',')[0]);
 
       onUpdateOrientation({
-        upBearing: currentUpBearing ?? 0,
+        upBearing: currentUpBearing,
         northRef: activeNorthRef,
         lat,
         lng,
@@ -401,7 +412,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
         setCoords(pt);
         setCoordInput(`${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`);
         onUpdateOrientation({
-          upBearing: currentUpBearing ?? 0,
+          upBearing: currentUpBearing,
           northRef: activeNorthRef,
           lat: pt.lat,
           lng: pt.lng,
@@ -423,7 +434,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
       setCoords(parsed);
       setRulerPoints([]);
       onUpdateOrientation({
-        upBearing: currentUpBearing ?? 0,
+        upBearing: currentUpBearing,
         northRef: activeNorthRef,
         lat: parsed.lat,
         lng: parsed.lng,
@@ -458,6 +469,20 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
     }
 
     const samples: number[] = [];
+    const meanHeading = () => {
+      let sinSum = 0;
+      let cosSum = 0;
+      for (const s of samples) {
+        const r = (s * Math.PI) / 180;
+        sinSum += Math.sin(r);
+        cosSum += Math.cos(r);
+      }
+      return Math.round(norm((Math.atan2(sinSum, cosSum) * 180) / Math.PI) * 10) / 10;
+    };
+    const stop = () => {
+      window.removeEventListener('deviceorientationabsolute' as any, handler);
+      window.removeEventListener('deviceorientation', handler);
+    };
     const handler = (e: DeviceOrientationEvent) => {
       let heading: number | null = null;
       if (typeof (e as any).webkitCompassHeading === 'number') {
@@ -469,20 +494,10 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
       if (heading !== null) {
         samples.push(heading);
         if (samples.length >= 15) {
-          let sinSum = 0;
-          let cosSum = 0;
-          for (const s of samples) {
-            const r = (s * Math.PI) / 180;
-            sinSum += Math.sin(r);
-            cosSum += Math.cos(r);
-          }
-          const meanRad = Math.atan2(sinSum, cosSum);
-          const meanHeading = norm((meanRad * 180) / Math.PI);
-
-          setCompassHeading(Math.round(meanHeading * 10) / 10);
+          setCompassHeading(meanHeading());
           setCompassStability('stable');
-          window.removeEventListener('deviceorientationabsolute' as any, handler);
-          window.removeEventListener('deviceorientation', handler);
+          setCompassActive(false);
+          stop();
         }
       }
     };
@@ -490,11 +505,17 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
     window.addEventListener('deviceorientationabsolute' as any, handler);
     window.addEventListener('deviceorientation', handler);
 
+    // A desktop has no compass: say so rather than offering a heading nobody measured.
     setTimeout(() => {
-      if (samples.length < 5) {
-        setCompassHeading(268.2);
+      stop();
+      if (samples.length >= 5) {
+        setCompassHeading(meanHeading());
         setCompassStability('stable');
+      } else {
+        setCompassHeading(null);
+        setCompassStability('unstable');
       }
+      setCompassActive(false);
     }, 2000);
   };
 
@@ -537,8 +558,8 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
   // Apply customer's collected center compass heading (North starts at bottom 180° and rotates clockwise by center degree)
   const handleApplyCustomerCenterCompass = () => {
     if (customerCompassCenterDeg !== null && customerCompassCenterDeg !== undefined) {
-      // Bottom of plan faces customer compass reading C => top of plan upBearing = norm(180 + C)
-      const calculatedUp = norm(180 + customerCompassCenterDeg);
+      // North starts at the bottom (upBearing 180) and rotates clockwise by the reading C => upBearing = norm(180 - C)
+      const calculatedUp = upBearingFromCompass(customerCompassCenterDeg);
       let finalUp = calculatedUp;
       if (activeNorthRef === 'true') {
         finalUp = norm(finalUp + declination);
@@ -668,7 +689,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
               onClick={() => {
                 setActiveNorthRef('true');
                 onUpdateOrientation({
-                  upBearing: currentUpBearing ?? 0,
+                  upBearing: currentUpBearing,
                   northRef: 'true',
                   lat: coords.lat,
                   lng: coords.lng,
@@ -688,7 +709,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
               onClick={() => {
                 setActiveNorthRef('magnetic');
                 onUpdateOrientation({
-                  upBearing: currentUpBearing ?? 0,
+                  upBearing: currentUpBearing,
                   northRef: 'magnetic',
                   lat: coords.lat,
                   lng: coords.lng,
@@ -885,7 +906,7 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
                 <div className="flex justify-between items-baseline border-t border-[#ebe5df] pt-1.5">
                   <span className="text-xs text-[#717889]">Resolved UpBearing:</span>
                   <span className="text-sm font-bold text-[#0F172A]">
-                    {norm(180 + customerCompassCenterDeg)}° (Top of plan)
+                    {upBearingFromCompass(customerCompassCenterDeg)}° (Top of plan)
                   </span>
                 </div>
               </div>
@@ -921,6 +942,11 @@ export const SatelliteLocationTool: React.FC<SatelliteLocationToolProps> = ({
               >
                 {compassHeading !== null ? `Apply ${compassHeading}° Device Compass` : 'Capture Device Compass'}
               </button>
+            )}
+            {compassStability === 'unstable' && !compassActive && compassHeading === null && (
+              <p role="status" className="mt-2 text-[11px] text-red-600">
+                No compass sensor available on this device. Use the satellite alignment or enter the bearing in the editor.
+              </p>
             )}
           </div>
 

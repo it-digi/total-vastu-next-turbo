@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
+import { getUserId } from '../../../lib/auth/user';
 
 const COMPASS_URL = process.env.COMPASS_API_URL || 'https://total-vastu-ai.dmlabs.in/compass';
 const MAX_BYTES = 10 * 1024 * 1024;
 
 /** POST multipart `image` -> forwards to the AI compass service (same as centroid proxy). */
 export async function POST(request: Request) {
+  // The AI service is paid and slow: only signed-in customers may spend it (proxy.ts leaves /api open).
+  if (!(await getUserId())) return NextResponse.json({ error: 'Please sign in to continue.' }, { status: 401 });
+
   let image: FormDataEntryValue | null;
   try {
     image = (await request.formData()).get('image');

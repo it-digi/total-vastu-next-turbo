@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "../lib/supabase/client"
+import { authorizeRealtime } from "../lib/supabase/realtime"
 
 export type Watch = { table: string; filter?: string; event?: "INSERT" | "UPDATE" | "DELETE" | "*" }
 
@@ -22,14 +23,21 @@ export function RealtimeRefresh({ channel, watch }: { channel: string; watch: Wa
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => router.refresh(), 250) // coalesce bursts
     }
-    let ch = supabase.channel(channel)
-    for (const w of JSON.parse(key) as Watch[]) {
-      ch = ch.on("postgres_changes", { event: w.event ?? "*", schema: "public", table: w.table, filter: w.filter }, refresh)
-    }
-    ch.subscribe()
+    let cancelled = false
+    let ch: ReturnType<typeof supabase.channel> | undefined
+    void authorizeRealtime(supabase).then(() => {
+      if (cancelled) return
+      let c = supabase.channel(channel)
+      for (const w of JSON.parse(key) as Watch[]) {
+        c = c.on("postgres_changes", { event: w.event ?? "*", schema: "public", table: w.table, filter: w.filter }, refresh)
+      }
+      c.subscribe()
+      ch = c
+    })
     return () => {
+      cancelled = true
       if (timer.current) clearTimeout(timer.current)
-      void supabase.removeChannel(ch)
+      if (ch) void supabase.removeChannel(ch)
     }
   }, [channel, key, router])
 
