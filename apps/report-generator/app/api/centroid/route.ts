@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   try {
     const body = new FormData();
     body.append('image', image, image.name || 'floorplan.png');
-    const res = await fetch(CENTROID_URL, { method: 'POST', body, signal: AbortSignal.timeout(60_000) });
+    const res = await fetch(CENTROID_URL, { method: 'POST', body, signal: AbortSignal.timeout(300_000) });
     if (!res.ok) return NextResponse.json({ error: `Centroid service returned ${res.status}` }, { status: 502 });
     return NextResponse.json(await res.json());
   } catch (e) {

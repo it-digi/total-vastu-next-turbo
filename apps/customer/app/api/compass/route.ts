@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const res = await fetch(COMPASS_URL, {
       method: 'POST',
       body,
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(300_000),
     });
     if (!res.ok) {
       return NextResponse.json({ error: `Compass service returned ${res.status}` }, { status: res.status >= 400 && res.status < 500 ? res.status : 502 });
