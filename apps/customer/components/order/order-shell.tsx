@@ -5,15 +5,17 @@ import { Stepper } from "./stepper"
 export function OrderShell({
   current,
   footer = false,
+  hideSignIn,
   children,
 }: {
   current?: number
   footer?: boolean
+  hideSignIn?: boolean
   children: ReactNode
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-cream-soft">
-      <SiteHeader />
+      <SiteHeader hideSignIn={hideSignIn} />
       <div className="relative flex flex-1 flex-col overflow-hidden">
         <img
           alt=""

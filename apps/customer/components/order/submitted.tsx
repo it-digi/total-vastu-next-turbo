@@ -33,6 +33,7 @@ export type SubmittedOrder = {
   amountPaise: number | null
   expectedDeliveryAt: string | null
   events: { status: string; created_at: string }[]
+  addCompassHref: string | null
 }
 
 function buildTimeline(order: SubmittedOrder): TimelineStep[] {
@@ -124,6 +125,12 @@ export function SubmittedCard({ order }: { order: SubmittedOrder }) {
           View details
         </Link>
       </div>
+
+      {order.addCompassHref && (
+        <UIButton asChild variant="outline" className="mt-6 h-12 w-full rounded-xl border-orange-600 bg-white text-sm font-semibold text-orange-600">
+          <Link href={order.addCompassHref}>Add compass directions</Link>
+        </UIButton>
+      )}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <UIButton

@@ -37,6 +37,9 @@ export async function proxy(request: NextRequest) {
   // Every page except sign-in needs a session. Whether the user is a consultant is checked in the portal layout.
   if (!signedIn && isAuthRetryableFetchError(error)) return authUnavailable(response, !onSignIn)
 
+  // A redirect breaks a server action call (the client expects an action reply). Actions check auth themselves.
+  if (request.headers.has("next-action")) return response
+
   if (!signedIn && !onSignIn) return redirectTo(new URL(signInUrl(pathname + search), request.url))
 
   if (signedIn && onSignIn) {

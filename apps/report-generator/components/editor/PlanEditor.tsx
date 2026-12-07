@@ -168,7 +168,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
       onChangeGeometry(applyCentroid(geometry, data, imageWidth, imageHeight));
       if (data.requires_manual_review) alert('The service flagged this plan for manual review. Check the polygon and centre.');
     } catch (e) {
-      alert(`Auto centre failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+      alert(`Auto Centroid failed: ${e instanceof Error ? e.message : 'unknown error'}`);
     } finally {
       setCentroidBusy(false);
     }
@@ -759,6 +759,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
           >
             Plot Polygon
           </button>
+          {/* Plotting only for now: the other tools are kept here, commented out.
           <button
             onClick={() => {
               setActiveMode('scale');
@@ -813,6 +814,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
           >
             ✨ Mark Items
           </button>
+          */}
         </div>
 
         {/* Plot Confirmation & Candidate Selection (TP §6.2) */}
@@ -958,7 +960,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             className="text-xs px-2.5 py-1.5 bg-white hover:bg-[#FFFBF5] border border-[#A8A8A8]/30 rounded transition font-medium text-[#0F172A] shadow-sm cursor-pointer disabled:opacity-50"
             title="Detect plot polygon and centroid from the floor plan image (AI)"
           >
-            {centroidBusy ? 'Detecting…' : 'Auto Centre'}
+            {centroidBusy ? 'Detecting…' : 'Auto Centroid'}
           </button>
 
           <button

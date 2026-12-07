@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { UIButton } from "@repo/ui/ui-button"
+import { saveCustomerName } from "../../app/order/actions"
 import { CITIES, DEFAULT_CITY } from "../../lib/data"
 import { useOrder } from "./order-context"
 
@@ -11,14 +12,15 @@ const FIELD_BOX =
   "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.05)] outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20 lg:px-[17px]"
 
 // The saved draft loads asynchronously; remount the form once it is ready so its fields start from it.
-export function PropertyDetailsStep() {
+export function PropertyDetailsStep({ initialName }: { initialName: string }) {
   const { ready } = useOrder()
-  return <PropertyDetailsForm key={ready ? "ready" : "loading"} />
+  return <PropertyDetailsForm key={ready ? "ready" : "loading"} initialName={initialName} />
 }
 
-function PropertyDetailsForm() {
+function PropertyDetailsForm({ initialName }: { initialName: string }) {
   const router = useRouter()
   const order = useOrder()
+  const [customerName, setCustomerName] = useState(initialName)
   const [name, setName] = useState(order.propertyName)
   const [city, setCity] = useState(order.propertyName ? order.city : order.city || DEFAULT_CITY)
   const [saving, setSaving] = useState(false)
@@ -29,7 +31,8 @@ function PropertyDetailsForm() {
     if (saving) return
     setSaving(true)
     setError(null)
-    const { error } = await order.saveDetails({ propertyName: name.trim(), city })
+    let { error } = await saveCustomerName(customerName)
+    if (!error) ({ error } = await order.saveDetails({ propertyName: name.trim(), city }))
     if (error) {
       setError(error)
       setSaving(false)
@@ -49,6 +52,22 @@ function PropertyDetailsForm() {
             Property details
           </h1>
           <p className="text-sm leading-5 text-slate-500">Tell us about your property.</p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="customer-name" className={FIELD_LABEL}>
+            Your name
+          </label>
+          <input
+            id="customer-name"
+            required
+            maxLength={120}
+            autoComplete="name"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            placeholder="Full name"
+            className={`${FIELD_BOX} placeholder:text-slate-400`}
+          />
         </div>
 
         <div className="flex flex-col gap-5 lg:flex-row lg:gap-3">

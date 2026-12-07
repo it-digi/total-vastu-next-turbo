@@ -10,7 +10,7 @@ export function ReviewStep() {
   const router = useRouter()
   const order = useOrder()
   const compassCount = Object.values(order.compass).filter(Boolean).length
-  const complete = order.floorPlans.length > 0 && compassCount === 3
+  const complete = order.floorPlans.length > 0
   const title = order.propertyName || "Your property"
   const type = order.propertyType === "industrial" ? "Industrial" : "Residential"
   const image = order.propertyType === "industrial" ? "/photos/office.png" : "/photos/apartment.jpg"
@@ -71,7 +71,7 @@ export function ReviewStep() {
         />
         {!complete && order.ready && (
           <p role="alert" className="mt-3 text-center text-sm text-amber-700">
-            Please upload your floor plan and record all three compass directions to continue.{" "}
+            Please upload your floor plan to continue.{" "}
             <Link href="/order/floor-plan" className="font-medium underline">
               Go back
             </Link>

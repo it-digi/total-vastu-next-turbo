@@ -37,6 +37,7 @@ export type Report = {
   image: string
   listImage: string
   deliveredAt: string | null
+  canAddCompass: boolean
 }
 
 export type Consultant = {

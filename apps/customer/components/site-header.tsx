@@ -14,8 +14,11 @@ const NAV_LINKS = [
 export async function SiteHeader({
   bordered = true,
   active,
+  hideSignIn = false,
 }: {
   bordered?: boolean
+  /** on the sign-in pages themselves */
+  hideSignIn?: boolean
   active?: "Reports" | "Consultations"
 }) {
   const supabase = await createClient()
@@ -62,7 +65,7 @@ export async function SiteHeader({
               <AccountMenu phone={phone} />
             </div>
           </div>
-        ) : (
+        ) : hideSignIn ? null : (
           <Link
             href="/sign-in"
             className="hidden rounded-full border border-orange-600 px-5 py-2 text-sm font-semibold text-orange-600 lg:inline-block"
@@ -70,7 +73,7 @@ export async function SiteHeader({
             Sign in
           </Link>
         )}
-        <MobileMenu links={NAV_LINKS} signedIn={Boolean(userId)} />
+        <MobileMenu links={NAV_LINKS} signedIn={Boolean(userId)} hideSignIn={hideSignIn} />
       </div>
     </header>
   )

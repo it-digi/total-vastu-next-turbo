@@ -4,7 +4,7 @@ import { signOut } from "../app/actions/auth"
 type NavLink = { label: string; href: string }
 
 /** Small-screen navigation. Pure <details>, so it works without client JS. */
-export function MobileMenu({ links, signedIn }: { links: NavLink[]; signedIn: boolean }) {
+export function MobileMenu({ links, signedIn, hideSignIn }: { links: NavLink[]; signedIn: boolean; hideSignIn?: boolean }) {
   return (
     <details className="group relative lg:hidden">
       <summary
@@ -34,7 +34,7 @@ export function MobileMenu({ links, signedIn }: { links: NavLink[]; signedIn: bo
                 </button>
               </form>
             </>
-          ) : (
+          ) : hideSignIn ? null : (
             <Link href="/sign-in" className="block px-4 py-3 text-sm font-semibold text-orange-600 hover:bg-orange-50">
               Sign in
             </Link>

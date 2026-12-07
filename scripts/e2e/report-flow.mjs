@@ -160,12 +160,13 @@ async function planReady(page) {
   await page.getByText("Loading the floor plan…").waitFor({ state: "detached" }).catch(() => {})
 }
 
-/** Draw the minimum a floor needs: preset rooms, confirm the plot, north-up orientation. */
+/** Draw the minimum a floor needs: confirm the plot, north-up orientation. */
 async function completeFloor(page) {
   await page.getByRole("button", { name: "1. Geometry & Rooms" }).click()
   await planReady(page)
-  await page.getByRole("button", { name: /Mark Rooms/ }).click()
-  await page.getByRole("button", { name: /Preset Standard Rooms/ }).click()
+  // Room marking is commented out in the editor.
+  // await page.getByRole("button", { name: /Mark Rooms/ }).click()
+  // await page.getByRole("button", { name: /Preset Standard Rooms/ }).click()
   await page.getByTitle(/Proceed to Satellite/).first().click() // confirms the plot and moves on
   await page.getByRole("button", { name: "3. Zones & Balance" }).click()
   await page.getByRole("button", { name: /Use 0° true north/ }).click()
@@ -256,11 +257,11 @@ async function main() {
     {
       const { data } = await admin.from("report_workspaces").select("floor_key, geometry").eq("order_id", verma.id)
       assert.equal(data.length, 1)
-      assert.ok(data[0].geometry.rooms.length >= 4, "rooms saved")
+      // assert.ok(data[0].geometry.rooms.length >= 4, "rooms saved") // room marking commented out
       assert.equal(data[0].geometry.isPlotConfirmed, true)
       assert.equal(data[0].geometry.upBearing, 0)
     }
-    ok("report_workspaces row has rooms, confirmed plot and bearing")
+    ok("report_workspaces row has a confirmed plot and bearing")
 
     log("reload: the workspace comes back from the server")
     await g.reload()
@@ -363,6 +364,7 @@ async function main() {
       await c.goto(`${URLS.customer}/order/property-type`)
       await c.getByRole("link", { name: /Residential/ }).first().click()
       await c.waitForURL(/property-details/)
+      await c.locator("#customer-name").fill("Anil Gupta")
       await c.locator("#property-name").fill("Gupta Bungalow")
       await c.locator("#city").selectOption({ index: 1 })
       await c.getByRole("button", { name: "Continue" }).click()

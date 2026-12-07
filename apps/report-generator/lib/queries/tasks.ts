@@ -62,7 +62,7 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
   const [files, workspaces, client] = await Promise.all([
     supabase.from("order_files").select("id, kind, file_name, mime_type, storage_path, created_at").eq("order_id", orderId).order("created_at"),
     supabase.from("report_workspaces").select("floor_key, page, geometry, review").eq("order_id", orderId),
-    admin.from("profiles").select("full_name, phone").eq("id", o.user_id).maybeSingle(),
+    admin.from("profiles").select("full_name").eq("id", o.user_id).maybeSingle(),
   ])
   if (files.error) log.error("tasks", "order_files lookup failed", { orderId }, files.error)
   if (workspaces.error) log.error("tasks", "workspaces lookup failed", { orderId }, workspaces.error)
@@ -98,7 +98,7 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
     id: o.id,
     orderNumber: o.order_number,
     status: o.status as OrderStatus,
-    client: client.data?.full_name?.trim() || (client.data?.phone ? `+${client.data.phone}` : "Client"),
+    client: client.data?.full_name?.trim() || "Client",
     property: p?.name ?? "Property",
     propertyType: p?.property_type ?? "residential",
     address: join(p?.address_line, p?.city, p?.state),

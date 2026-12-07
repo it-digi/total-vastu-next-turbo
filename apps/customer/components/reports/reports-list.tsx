@@ -85,13 +85,24 @@ export function ReportsList({ reports }: { reports: Report[] }) {
                 </div>
               </div>
               {!done && (
-                <UIButton
-                  asChild
-                  variant="outline"
-                  className="h-[42px] rounded-xl border-[#2b2b2b] bg-white px-6 font-semibold text-slate-900 max-sm:w-full"
-                >
-                  <Link href={`/order/submitted?order=${r.id}`}>Track Status</Link>
-                </UIButton>
+                <div className="flex gap-2 max-sm:[&>*]:flex-1">
+                  {r.canAddCompass && (
+                    <UIButton
+                      asChild
+                      variant="outline"
+                      className="h-[42px] rounded-xl border-orange-600 bg-white px-6 font-semibold text-orange-600"
+                    >
+                      <Link href={`/reports/${r.id}/compass`}>Add Compass</Link>
+                    </UIButton>
+                  )}
+                  <UIButton
+                    asChild
+                    variant="outline"
+                    className="h-[42px] rounded-xl border-[#2b2b2b] bg-white px-6 font-semibold text-slate-900"
+                  >
+                    <Link href={`/order/submitted?order=${r.id}`}>Track Status</Link>
+                  </UIButton>
+                </div>
               )}
               {done && (
                 <div className="flex gap-2 max-sm:[&>*]:flex-1">

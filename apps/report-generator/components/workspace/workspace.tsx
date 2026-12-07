@@ -380,7 +380,8 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
       else {
         if (g.plot.length < 3 || !g.isPlotConfirmed) problems.push('Plot boundary not confirmed');
         if (g.upBearing === null) problems.push('Orientation not set');
-        if (!g.rooms || g.rooms.length === 0) problems.push('No rooms marked');
+        // Rooms are optional (plotting only).
+        // if (!g.rooms || g.rooms.length === 0) problems.push('No rooms marked');
       }
       return { id: f.id, label: f.label, problems };
     });
@@ -451,10 +452,11 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
       alert('Set the plan orientation before exporting.');
       return setStep('location');
     }
-    if (!geometry.rooms || geometry.rooms.length === 0) {
-      alert('Mark at least one room in the editor before exporting.');
-      return setStep('editor');
-    }
+    // Rooms are optional (plotting only).
+    // if (!geometry.rooms || geometry.rooms.length === 0) {
+    //   alert('Mark at least one room in the editor before exporting.');
+    //   return setStep('editor');
+    // }
     if (!analysis || !planImage) return;
     setBusy('Compositing the Shakti Chakra overlay and generating the PDF…');
     try {

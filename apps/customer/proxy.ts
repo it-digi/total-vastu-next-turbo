@@ -39,6 +39,9 @@ export async function proxy(request: NextRequest) {
   const needsSession = PROTECTED.some((re) => re.test(pathname))
   if (!signedIn && isAuthRetryableFetchError(error)) return authUnavailable(response, needsSession)
 
+  // A redirect breaks a server action call (the client expects an action reply). Actions check auth themselves.
+  if (request.headers.has("next-action")) return response
+
   if (!signedIn && needsSession) return redirectTo(new URL(signInUrl(pathname + search), request.url))
 
   if (signedIn && pathname.startsWith("/sign-in")) {

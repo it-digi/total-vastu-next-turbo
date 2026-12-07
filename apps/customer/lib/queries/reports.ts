@@ -1,5 +1,6 @@
 import "server-only"
 import { cache } from "react"
+import { canAddCompass } from "../compass"
 import { CITY_STATE, PROPERTY_PHOTO, type PropertyType, type Report } from "../data"
 import { fmtShortDate } from "../format"
 import { createClient } from "../supabase/server"
@@ -10,10 +11,13 @@ type OrderRow = {
   status: string
   expected_delivery_at: string | null
   delivered_at: string | null
+  compass_entrance_deg: number | null
+  compass_center_deg: number | null
+  compass_last_wall_deg: number | null
   properties: { property_type: PropertyType; name: string; city: string; state: string | null } | null
 }
 
-const COLUMNS = "id, order_number, status, expected_delivery_at, delivered_at, properties(property_type, name, city, state)"
+const COLUMNS = "id, order_number, status, expected_delivery_at, delivered_at, compass_entrance_deg, compass_center_deg, compass_last_wall_deg, properties(property_type, name, city, state)"
 
 export function toReport(o: OrderRow): Report {
   const done = o.status === "delivered"
@@ -37,6 +41,7 @@ export function toReport(o: OrderRow): Report {
     image: photo.image,
     listImage: photo.listImage,
     deliveredAt: o.delivered_at,
+    canAddCompass: canAddCompass(o),
   }
 }
 

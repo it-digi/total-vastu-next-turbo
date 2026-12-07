@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { saveOrderDetails } from "../../app/order/actions"
 import { DEFAULT_CITY, type PropertyType } from "../../lib/data"
 import { createClient } from "../../lib/supabase/client"
-import { EXTENSION, detectCompassHeading, parseCompassResponse, toCardinal, validateFile } from "./upload-utils"
+import { saveCompass } from "./save-compass"
+import { EXTENSION, validateFile } from "./upload-utils"
 
 export type UploadedFile = { id: string; name: string; size: number; url: string; path: string }
 
@@ -197,32 +198,14 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       const orderId = stateRef.current.orderId
       if (!orderId) return { error: "Please save your property details first." }
 
-      const detection =
-        typeof input === "number"
-          ? parseCompassResponse({ heading_deg: input, cardinal: toCardinal(input) })
-          : await detectCompassHeading(input)
-      if (detection.error || detection.deg === undefined) {
-        return { error: detection.error ?? "Failed to read compass direction." }
-      }
-
-      // Persist the degree and cardinal direction directly via Supabase RPC
-      const supabase = createClient()
-      const { error: rpcErr } = await supabase.rpc("save_compass_heading", {
-        p_order: orderId,
-        p_slot: slot,
-        p_deg: detection.deg,
-        p_cardinal: detection.cardinal ?? "",
-      })
-
-      if (rpcErr) {
-        return { error: "Failed to save compass reading to order. Please try again." }
-      }
+      const { reading, error } = await saveCompass(orderId, slot, input)
+      if (!reading) return { error }
 
       setState((s) => ({
         ...s,
         compass: {
           ...s.compass,
-          [slot]: { deg: detection.deg!, cardinal: detection.cardinal ?? "" },
+          [slot]: reading,
         },
       }))
       return {}

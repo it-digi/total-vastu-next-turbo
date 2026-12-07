@@ -509,6 +509,7 @@ export const STANDARD_ROOM_REMEDIES: Record<
       chips: [
         {
           label: '卐 Copper Swastik Installation',
+          
           short: 'Mount energized copper Swastik above altar.',
           detail: 'Install a sacred copper Swastik above the deity shelf to channel serene spiritual focus in the Air zone.',
         },

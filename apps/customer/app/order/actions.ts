@@ -1,6 +1,7 @@
 "use server"
 
 import { z } from "zod"
+import { getUserId } from "../../lib/auth/user"
 import { CITIES, CITY_STATE } from "../../lib/data"
 import { fail } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
@@ -30,4 +31,19 @@ export async function saveOrderDetails(raw: unknown): Promise<{ orderId?: string
   })
   if (error || !data) return { error: fail("saveOrderDetails", error ?? "no order returned") }
   return { orderId: data.id }
+}
+
+const customerName = z.string().trim().min(1, "Enter your name").max(120, "Name is too long")
+
+/** The name printed on the report. RLS limits the update to the customer's own profile. */
+export async function saveCustomerName(raw: unknown): Promise<{ error?: string }> {
+  const parsed = customerName.safeParse(raw)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check your name." }
+  const userId = await getUserId()
+  if (!userId) return { error: "Your session expired. Please sign in again." }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from("profiles").update({ full_name: parsed.data }).eq("id", userId).select("id").single()
+  if (error) return { error: fail("saveCustomerName", error) }
+  return {}
 }

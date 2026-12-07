@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import { PageShell } from "../../../components/page-shell"
 import { RealtimeRefresh } from "../../../components/realtime-refresh"
 import { SubmittedCard } from "../../../components/order/submitted"
+import { canAddCompass } from "../../../lib/compass"
 import { CITY_STATE } from "../../../lib/data"
 import { createClient } from "../../../lib/supabase/server"
 import { isUuid } from "../../../lib/uuid"
@@ -13,7 +14,7 @@ export default async function SubmittedPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient()
   const { data: order } = await supabase
     .from("orders")
-    .select("id, order_number, status, amount_paise, expected_delivery_at, properties(name, city, state)")
+    .select("id, order_number, status, amount_paise, expected_delivery_at, compass_entrance_deg, compass_center_deg, compass_last_wall_deg, properties(name, city, state)")
     .eq("id", orderId)
     .maybeSingle()
   if (!order) notFound()
@@ -57,6 +58,7 @@ export default async function SubmittedPage({ searchParams }: { searchParams: Pr
           amountPaise: order.amount_paise,
           expectedDeliveryAt: order.expected_delivery_at,
           events: events ?? [],
+          addCompassHref: canAddCompass(order) ? `/reports/${orderId}/compass` : null,
         }}
       />
     </PageShell>
