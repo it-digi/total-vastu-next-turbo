@@ -5,15 +5,20 @@ module.exports = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
     '^@repo/ui/(.*)$': '<rootDir>/../../packages/ui/src/$1',
+    '^server-only$': '<rootDir>/test-utils/empty.js',
+    '\\.(css)$': '<rootDir>/test-utils/empty.js',
   },
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  testPathIgnorePatterns: ['/node_modules/', '/.next', '/.next-e2e'],
   collectCoverageFrom: [
     'app/**/*.{ts,tsx}',
     'components/**/*.{ts,tsx}',
+    'lib/**/*.{ts,tsx}',
+    'proxy.ts',
     '!**/*.d.ts',
-    '!**/*.stories.tsx',
-    '!**/node_modules/**',
+    '!**/__tests__/**',
   ],
+  coverageThreshold: { global: { statements: 80, branches: 70, functions: 80, lines: 80 } },
   transform: {
     '^.+\\.(t|j)sx?$': ['@swc/jest', {
       jsc: {

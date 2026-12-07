@@ -63,6 +63,10 @@ async function completeOrder(u: { id: string; client: Db }, orderId: string) {
     })
     assert.ifError(ins.error)
   }
+  // Checkout needs the three AI-read headings on the order (the photos above are the legacy flow).
+  for (const [slot, deg, card] of [["entrance", 90, "E"], ["center", 180, "S"], ["lastWall", 270, "W"]] as const) {
+    assert.ifError((await u.client.rpc("save_compass_heading", { p_order: orderId, p_slot: slot, p_deg: deg, p_cardinal: card })).error)
+  }
 }
 
 type U = Awaited<ReturnType<typeof makeUser>>
@@ -733,5 +737,27 @@ describe("realtime", () => {
     await C.client.removeAllChannels()
 
     assert.deepEqual(got, [mine.data!.id])
+  })
+})
+
+describe("optional compass", () => {
+  it("pays with a floor plan only, then each direction can be added once", async () => {
+    const E = await makeUser("erin")
+    const draft = await E.client.rpc("save_order_draft", { p_property_type: "residential", p_name: "Flat", p_city: "Delhi" })
+    assert.ifError(draft.error)
+    const order = draft.data!.id
+    const path = `${E.id}/${order}/plan.pdf`
+    assert.ifError((await E.client.storage.from("order-files").upload(path, pdf, { contentType: "application/pdf" })).error)
+    assert.ifError((await E.client.from("order_files").insert({ order_id: order, kind: "floor_plan", storage_path: path, file_name: "plan.pdf", mime_type: "application/pdf", size_bytes: 10 })).error)
+
+    const payment = await E.client.rpc("create_payment", { p_purpose: "report_order", p_ref: order })
+    assert.ifError(payment.error)
+    assert.ifError((await admin.rpc("mark_payment_paid", { p_payment: payment.data!.id, p_provider_payment_id: `t-${run}`, p_method: "upi", p_raw: {} })).error)
+
+    const save = (p_deg: number | null) => E.client.rpc("save_compass_heading", { p_order: order, p_slot: "center", p_deg: p_deg as number, p_cardinal: "NE" })
+    assert.match((await save(400)).error?.message ?? "", /invalid_heading/)
+    assert.ifError((await save(45)).error)
+    assert.match((await save(50)).error?.message ?? "", /order_locked/)
+    assert.match((await save(null)).error?.message ?? "", /order_locked/)
   })
 })

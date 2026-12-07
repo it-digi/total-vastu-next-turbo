@@ -43,7 +43,14 @@ supabase link --project-ref <ref>        # once per environment; re-link to swit
 supabase db push                         # applies supabase/migrations/* (add --include-seed on staging only to load seed.sql)
 pnpm --filter @repo/db gen:types         # regenerates from the LOCAL db; keep local and remote migrations identical
 ```
-Per project, in the dashboard: set the API URL / publishable key / secret key in the host's env, enable Realtime for the tables in `20261103000006_storage_realtime.sql` (the migration adds them to the publication), and check that `release-expired-booking-holds` exists in `cron.job` (the migration creates `pg_cron` and schedules it; if the project can't, call `release_expired_holds()` from your own scheduler). Production additionally needs a real SMS provider under Auth > Phone. **Never point staging at the production project**: staging accepts a shared code for every phone number.
+Per project, in the dashboard: set the API URL / publishable key / secret key in the host's env, enable Realtime for the tables in `20261103000006_storage_realtime.sql` (the migration adds them to the publication), and check that `release-expired-booking-holds` exists in `cron.job` (the migration creates `pg_cron` and schedules it; if the project can't, call `release_expired_holds()` from your own scheduler). Production additionally needs login OTP delivery (below). **Never point staging at the production project**: staging accepts a shared code for every phone number.
+
+### Production login OTP (2Factor)
+Supabase generates and verifies the code; the customer app's `/api/auth/send-sms` delivers it for all four apps.
+1. Customer app host env: `TWOFACTOR_API_KEY`, `TWOFACTOR_TEMPLATE` (approved template name).
+2. Supabase dashboard > Authentication > Sign In / Providers > Phone: enable, OTP length 6, short expiry (e.g. 300s).
+3. Authentication > Hooks > Send SMS: HTTPS, `https://<customer-domain>/api/auth/send-sms`, generate the secret and set it as `SEND_SMS_HOOK_SECRET` in the same host env.
+4. Check the SMS rate limit under Authentication > Rate Limits, then sign in with a real phone.
 
 ### Staff roles
 Give someone a staff role (roles are additive; everyone is also a `customer`):

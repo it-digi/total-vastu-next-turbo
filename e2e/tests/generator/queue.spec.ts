@@ -1,0 +1,73 @@
+import { expect, test } from "../../fixtures"
+import { GeneratorQueuePage } from "../../pages/generator-queue.page"
+import { SignInPage } from "../../pages/sign-in.page"
+import { URLS } from "../../support/env"
+
+test.describe("report generator: sign-in and queue", () => {
+  test("a generator signs in with the code, lands on the queue and can sign out", async ({ factory, anonymous }) => {
+    const generator = await factory.createGenerator()
+    const page = await anonymous()
+    const signIn = new SignInPage(page, URLS.generator)
+    await signIn.open()
+    await signIn.requestCode(generator.phone)
+    await signIn.enterCode("000000")
+    await expect(signIn.wrongCodeMessage).toBeVisible()
+    await signIn.enterCode("123456")
+    await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible()
+    await page.getByRole("button", { name: /Sign out/ }).click()
+    await expect(page).toHaveURL(/sign-in/)
+    await page.goto(URLS.generator)
+    await expect(page).toHaveURL(/sign-in/)
+  })
+
+  test("the queue lists what is available and what is mine, and filters", async ({ factory, openAs }) => {
+    const generator = await factory.createGenerator()
+    const available = await factory.createOrder({ propertyName: "Open Villa" })
+    const mine = await factory.createOrder({ propertyName: "My Villa", status: "data_verification", generator })
+    const page = await openAs(generator)
+    const queue = new GeneratorQueuePage(page)
+    await queue.open()
+    await expect(queue.taskCard("Open Villa").getByRole("button", { name: /Claim/ })).toBeVisible()
+    await expect(queue.taskCard("My Villa").getByRole("link", { name: /Continue/ })).toBeVisible()
+
+    await page.getByRole("tab", { name: /In progress/ }).click()
+    await expect(queue.taskCard("Open Villa")).toHaveCount(0)
+    await expect(queue.taskCard("My Villa")).toBeVisible()
+    await page.getByRole("tab", { name: /Available/ }).click()
+    await expect(queue.taskCard("My Villa")).toHaveCount(0)
+    await expect(queue.taskCard("Open Villa")).toBeVisible()
+    await page.getByRole("tab", { name: /Delivered/ }).click()
+    await expect(queue.taskCard("Open Villa")).toHaveCount(0)
+    void available
+    void mine
+  })
+
+  test("claiming an order someone else just took says so and leaves the queue usable", async ({ factory, openAs, db }) => {
+    const order = await factory.createOrder({ propertyName: "Contested Villa" })
+    const [a, b] = [await factory.createGenerator(), await factory.createGenerator()]
+    const pageA = await openAs(a)
+    const pageB = await openAs(b)
+    const queueA = new GeneratorQueuePage(pageA)
+    const queueB = new GeneratorQueuePage(pageB)
+    await queueA.open()
+    await queueB.open() // B's page still lists the order as available
+    await queueA.claim("Contested Villa")
+    await queueB.taskCard("Contested Villa").getByRole("button", { name: /Claim/ }).click()
+    await expect(pageB.getByText("Another report generator already took this order.")).toBeVisible()
+    expect((await db.from("order_assignments").select("user_id").eq("order_id", order.id)).data).toEqual([{ user_id: a.id }])
+    await expect(queueB.taskCard("Contested Villa")).toHaveCount(0) // it left B's queue
+  })
+
+  test("a delivered order shows under Delivered with a View link", async ({ factory, openAs }) => {
+    const generator = await factory.createGenerator()
+    const order = await factory.createOrder({ propertyName: "Finished Villa" })
+    await factory.deliverReport(order, generator)
+    const page = await openAs(generator)
+    const queue = new GeneratorQueuePage(page)
+    await queue.open()
+    await page.getByRole("tab", { name: /Delivered/ }).click()
+    await queue.taskCard("Finished Villa").getByRole("link", { name: /View/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/tasks/${order.id}`))
+    await expect(page.getByText("This report has been delivered to the customer.").first()).toBeVisible()
+  })
+})

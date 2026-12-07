@@ -13,4 +13,9 @@ export default [
     files: ["components/landing/**"],
     rules: { "react-hooks/refs": "off", "react-hooks/static-components": "off" },
   },
+  {
+    // Jest helpers and CommonJS stubs live outside the shipped code.
+    files: ["test-utils/**", "jest.setup.js", "jest.config.js"],
+    languageOptions: { globals: { jest: "readonly", module: "readonly", require: "readonly", process: "readonly", global: "readonly" } },
+  },
 ];

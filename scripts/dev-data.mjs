@@ -56,7 +56,7 @@ function planPng(w, h) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(px)), chunk("IEND", Buffer.alloc(0))])
 }
-const HOUSE_PLAN = fs.readFileSync(path.join(root, "scripts/fixtures/house-plan.pdf"))
+const HOUSE_PLAN = fs.readFileSync(path.join(root, "e2e/fixtures/data/house-plan.pdf"))
 
 // Orders for the report-generator queue (phones TAG+06..08). `files` become the customer's uploads.
 const QUEUE = [

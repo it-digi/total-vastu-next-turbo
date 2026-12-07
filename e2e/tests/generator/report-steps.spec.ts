@@ -1,0 +1,55 @@
+import { expect, test } from "../../fixtures"
+import { WorkspacePage } from "../../pages/workspace.page"
+
+test.describe("report generator: from analysis to the report", () => {
+  test.setTimeout(180_000)
+
+  test("zones are analysed, findings reviewed and the report previewed and exported as a PDF", async ({ factory, openAs, db }) => {
+    const generator = await factory.createGenerator()
+    const order = await factory.createOrder({ status: "data_verification", generator })
+    const page = await openAs(generator)
+    const workspace = new WorkspacePage(page)
+    await workspace.open(order.id)
+    await workspace.completeFloor()
+
+    // 3. Zones & Balance
+    await expect(page.getByText("Total area")).toBeVisible()
+    await expect(page.getByText("16-zone energy table")).toBeVisible()
+    await expect(page.getByText("Resolved bearing")).toBeVisible()
+    await expect(page.getByText("180.0°")).toBeVisible() // the orientation the floor was completed with
+
+    // 4. Review & Remedies: edit a finding, it is autosaved
+    await page.getByRole("button", { name: /Next: review findings/ }).click()
+    await expect(page.getByRole("button", { name: "4. Review & Remedies" })).toHaveAttribute("aria-current", "step")
+    const note = page.getByRole("textbox").first()
+    await note.fill("Reviewed on site")
+    await workspace.expectSaved()
+    await expect.poll(async () => JSON.stringify((await db.from("report_workspaces").select("review").eq("order_id", order.id).single()).data?.review)).toContain("Reviewed on site")
+
+    // 5. Report preview and PDF export
+    await workspace.goTo("5. Report")
+    await expect(page.getByText(/Villa|Customer|report/i).first()).toBeVisible()
+    await workspace.goTo("3. Zones & Balance")
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), page.getByRole("button", { name: /Download PDF report/ }).click()])
+    const path = await download.path()
+    const bytes = (await import("node:fs")).readFileSync(path!)
+    expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+  })
+
+  test("the map step shows the plot location tools and returns to the editor", async ({ factory, openAs }) => {
+    const generator = await factory.createGenerator()
+    const order = await factory.createOrder({ status: "data_verification", generator, compass: { center: [56, "NE"] } })
+    const page = await openAs(generator)
+    const workspace = new WorkspacePage(page)
+    await workspace.open(order.id)
+    await workspace.goTo("2. Maps & Orientation")
+    await expect(page.getByText("Customer Compass (Center)")).toBeVisible()
+    await expect(page.getByText("124° (Top of plan)")).toBeVisible() // 56° NE -> North turned clockwise from the bottom
+    await expect(page.getByPlaceholder("Lat, Lng or URL")).toBeVisible()
+    await page.getByPlaceholder("Lat, Lng or URL").fill("nonsense")
+    page.once("dialog", (d) => void d.accept())
+    await page.getByRole("button", { name: /Locate$/ }).click()
+    await page.getByRole("button", { name: /Back: Geometry/ }).click()
+    await expect(page.getByRole("button", { name: /Mark Rooms/ })).toBeVisible()
+  })
+})

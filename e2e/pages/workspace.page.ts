@@ -1,0 +1,80 @@
+import type { Locator, Page } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { URLS } from "../support/env"
+
+export type Step = "1. Geometry & Rooms" | "2. Maps & Orientation" | "3. Zones & Balance" | "4. Review & Remedies" | "5. Report"
+
+/** The report generator's task workspace (/tasks/:id). */
+export class WorkspacePage {
+  /** editor: the orientation control (0 = North at the bottom of the plan, growing clockwise) */
+
+  readonly loading: Locator
+  readonly saved: Locator
+  readonly customerPanel: Locator
+  readonly orientationRequired: Locator
+  readonly applyCustomerCompass: Locator
+  readonly northRotation: Locator
+  readonly clockwise: Locator
+  readonly anticlockwise: Locator
+  readonly northAtBottom: Locator
+  readonly startReportButton: Locator
+  readonly deliverButton: Locator
+  readonly deliverDialog: Locator
+
+  constructor(readonly page: Page) {
+    this.loading = this.page.getByText("Loading the floor plan…")
+    this.saved = this.page.getByText("All changes saved")
+    this.customerPanel = this.page.getByRole("complementary", { name: "Customer submission" })
+    this.orientationRequired = this.page.getByRole("heading", { name: "Orientation required" })
+    this.applyCustomerCompass = this.page.getByRole("button", { name: /Apply Customer Compass/ })
+    this.northRotation = this.page.locator('input[type="number"]').first()
+    this.clockwise = this.page.getByRole("button", { name: "+1°" })
+    this.anticlockwise = this.page.getByRole("button", { name: "-1°" })
+    this.northAtBottom = this.page.getByRole("button", { name: /0° North \(Bottom\)/ })
+    this.startReportButton = this.page.getByRole("button", { name: "Data verified — start report" })
+    this.deliverButton = this.page.getByRole("button", { name: "Deliver report" })
+    this.deliverDialog = this.page.getByRole("dialog", { name: "Deliver report" })
+  }
+
+  async open(orderId: string) {
+    await this.page.goto(`${URLS.generator}/tasks/${orderId}`)
+    await this.planLoaded()
+  }
+
+  async planLoaded() {
+    await this.loading.waitFor({ state: "hidden" })
+  }
+
+  step(name: Step) {
+    return this.page.getByRole("button", { name })
+  }
+  async goTo(name: Step) {
+    await this.step(name).click()
+  }
+
+  async openCustomerPanel() {
+    await this.page.getByRole("button", { name: "Customer" }).click()
+    return this.customerPanel
+  }
+
+  /** Rooms from the preset, plot confirmed: the minimum the editor needs before orientation. */
+  async markPresetRoomsAndConfirmPlot() {
+    await this.goTo("1. Geometry & Rooms")
+    await this.planLoaded()
+    await this.page.getByRole("button", { name: /Mark Rooms/ }).click()
+    await this.page.getByRole("button", { name: /Preset Standard Rooms/ }).click()
+    await this.page.getByTitle(/Proceed to Satellite/).first().click()
+  }
+
+  /** A complete floor: rooms, confirmed plot, North at the bottom. */
+  async completeFloor() {
+    await this.markPresetRoomsAndConfirmPlot()
+    await this.goTo("3. Zones & Balance")
+    await this.page.getByRole("button", { name: /Use 0° North/ }).click()
+    await this.page.getByText("Total area").waitFor()
+  }
+
+  async expectSaved() {
+    await expect(this.saved).toBeVisible({ timeout: 20_000 })
+  }
+}

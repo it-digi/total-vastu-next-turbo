@@ -77,7 +77,9 @@ function ManualDirectionForm({ slot, label, onSave }: { slot: CompassSlot; label
           step={1}
           required
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          // `max` only complains on submit: refuse the keystroke so more than 360 can't be entered at all
+          onKeyDown={(e) => ["-", "+", "e", "E"].includes(e.key) && e.preventDefault()}
+          onChange={(e) => Number(e.target.value) <= 360 && setValue(e.target.value)}
           className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-center text-sm"
         />
       </label>
