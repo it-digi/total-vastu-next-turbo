@@ -76,7 +76,6 @@ export interface Geometry {
   northRef: 'magnetic' | 'true';
   declination?: number | null;
   orientationSource?: 'manual' | 'compass' | 'satellite' | 'auto_detected' | null;
-  isPlotConfirmed?: boolean;
   rooms?: RoomGeometry[];
   entrances?: Point[];
   items?: import('./report-v2.types').ItemMarker[];

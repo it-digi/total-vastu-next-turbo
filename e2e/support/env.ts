@@ -44,6 +44,7 @@ export function appEnv(stack: Stack): Record<string, string> {
     CRON_SECRET,
     COMPASS_API_URL: `${URLS.ai}/compass`,
     CENTROID_API_URL: `${URLS.ai}/centroid`,
+    EXTRACT_COORDINATES_API_URL: `${URLS.ai}/extract-coordinates`,
     NEXT_DIST_DIR: ".next-e2e",
   }
 }

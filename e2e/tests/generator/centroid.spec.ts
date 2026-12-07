@@ -5,7 +5,7 @@ import { WorkspacePage } from "../../pages/workspace.page"
 type Plot = { x: number; y: number }
 
 test.describe("report generator: AI floor-plan centroid", () => {
-  test("a good answer fills the plot (unconfirmed) and the panel says no compass was recorded", async ({ factory, openAs, db }) => {
+  test("a good answer fills the plot and the panel says no compass was recorded", async ({ factory, openAs, db }) => {
     const generator = await factory.createGenerator()
     const order = await factory.createOrder({ status: "data_verification", generator, plans: ["png"] })
     const workspace = new WorkspacePage(await openAs(generator))
@@ -15,7 +15,6 @@ test.describe("report generator: AI floor-plan centroid", () => {
     const { geometry } = (await db.from("report_workspaces").select("geometry").eq("order_id", order.id).single()).data!
     expect(geometry.plot).toHaveLength(4) // the closing vertex of the 5-point boundary is dropped
     expect(geometry.centreMode).toBe("builtup_centroid")
-    expect(geometry.isPlotConfirmed).toBe(false) // a person still confirms the plot
     for (const p of [...(geometry.plot as Plot[]), geometry.centre as Plot]) {
       expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true)
     }
@@ -36,7 +35,7 @@ test.describe("report generator: AI floor-plan centroid", () => {
       await workspace.open(order.id)
       await expect.poll(async () => (await ai.calls()).centroid).toBeGreaterThan(0)
       await workspace.goTo("1. Geometry & Rooms")
-      await expect(page.getByRole("button", { name: "Plot Polygon" })).toBeVisible() // the editor still works
+      await expect(page.getByRole("button", { name: "Auto Centroid" })).toBeVisible() // the editor still works
       await page.waitForTimeout(1500) // longer than the autosave delay
       const { data } = await db.from("report_workspaces").select("floor_key").eq("order_id", order.id)
       expect(data).toEqual([])

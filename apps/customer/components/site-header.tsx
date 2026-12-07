@@ -7,7 +7,7 @@ import { createClient } from "../lib/supabase/server"
 
 const NAV_LINKS = [
   { label: "Reports", href: "/reports" },
-  { label: "Consultations", href: "/consultants" },
+  // { label: "Consultations", href: "/consultants" },
   { label: "Learn", href: "/" },
 ]
 

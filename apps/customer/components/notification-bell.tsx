@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Bell } from "lucide-react"
+import { useDismiss } from "./dropdown-details"
 import { createClient } from "../lib/supabase/client"
 import { authorizeRealtime } from "../lib/supabase/realtime"
 
@@ -19,6 +20,9 @@ export function NotificationBell({ userId, initial }: { userId: string; initial:
   const router = useRouter()
   const [items, setItems] = useState(initial)
   const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const close = useCallback(() => setOpen(false), [])
+  useDismiss(rootRef, open, close)
   const unread = items.filter((n) => !n.read_at).length
 
   // Live feed: new rows for this user arrive over Realtime (RLS-filtered server-side).
@@ -50,7 +54,7 @@ export function NotificationBell({ userId, initial }: { userId: string; initial:
   }
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         aria-label={unread ? `${unread} unread notifications` : "Notifications"}

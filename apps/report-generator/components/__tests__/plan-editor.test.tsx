@@ -15,7 +15,7 @@ import { PlanEditor } from '../editor/PlanEditor';
 
 const square = (x: number, y: number, s = 400) => [{ x, y }, { x: x + s, y }, { x: x + s, y: y + s }, { x, y: y + s }];
 const plain = (over: Partial<Geometry> = {}): Geometry => ({
-  plot: square(100, 100, 600), centre: { x: 400, y: 400 }, centreMode: 'plot_centroid', ftPerPx: null, upBearing: null, northRef: 'true', declination: null, entrances: [], isPlotConfirmed: false, ...over,
+  plot: square(100, 100, 600), centre: { x: 400, y: 400 }, centreMode: 'plot_centroid', ftPerPx: null, upBearing: null, northRef: 'true', declination: null, entrances: [], ...over,
 });
 
 let latest: Geometry;
@@ -49,10 +49,9 @@ beforeEach(() => {
 const at = (x: number, y: number) => [x + 20, y + 20] as const;
 
 describe('plot polygon', () => {
-  it('is the only editor tool offered', () => {
+  it('offers no tool switcher, PNG export or boundary confirmation', () => {
     mount();
-    expect(screen.getByRole('button', { name: 'Plot Polygon' })).toBeInTheDocument();
-    for (const name of [/Scale Calibrate/, /Set Centre/, /Mark Entrance/, /Mark Rooms/, /Mark Items/]) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of [/Plot Polygon/, /Export PNG/, /Confirm Plot Boundary/, /Scale Calibrate/, /Set Centre/, /Mark Entrance/, /Mark Rooms/, /Mark Items/]) expect(screen.queryByRole('button', { name })).toBeNull();
   });
   it('dragging a corner moves it, and the centre follows while it is the plot centroid', () => {
     const { container } = mount();
@@ -95,21 +94,18 @@ describe('plot polygon', () => {
     expect(changes).toHaveLength(0); // panning never edits the plan
   });
   it('a selected corner can be deleted while more than three remain', async () => {
-    const { container } = mount(plain({ plot: [...square(100, 100, 300), { x: 250, y: 50 }], isPlotConfirmed: true }));
+    const { container } = mount(plain({ plot: [...square(100, 100, 300), { x: 250, y: 50 }] }));
     const s = stage(container);
     down(s, ...at(250, 50));
     up(s);
     await userEvent.click(await screen.findByRole('button', { name: /Delete/i }));
     expect(latest.plot).toHaveLength(4);
   });
-  it('confirming the boundary is one click; a candidate outline can be picked', async () => {
+  it('a candidate outline can be picked', async () => {
     const onSelectCandidate = vi.fn();
     mount(plain(), { cornerCandidates: [{ corners: square(0, 0, 100), area: 1, rectangularity: 1, score: 1, label: 'A' }, { corners: square(5, 5, 100), area: 1, rectangularity: 1, score: 1 }], onSelectCandidate });
     await userEvent.click(screen.getByRole('button', { name: 'Opt 2' }));
     expect(onSelectCandidate).toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: /Confirm Plot Boundary/ }));
-    expect(latest.isPlotConfirmed).toBe(true);
-    expect(screen.getByText(/Boundary Confirmed/)).toBeInTheDocument();
   });
   it('a candidate picked without a handler replaces the plot directly', async () => {
     mount(plain(), { cornerCandidates: [{ corners: square(0, 0, 100), area: 1, rectangularity: 1, score: 1 }, { corners: square(5, 5, 100), area: 1, rectangularity: 1, score: 1 }] });
@@ -334,29 +330,6 @@ describe('layers, zoom and the AI centre', () => {
     await userEvent.click(screen.getByRole('button', { name: /Auto/i }));
     await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Auto Centroid failed: unknown error'));
   });
-  it('exports the plan with the chakra as one PNG; an unloadable plan is reported', async () => {
-    let fail = false;
-    class FakeImage {
-      onload: () => void = () => undefined;
-      onerror: () => void = () => undefined;
-      crossOrigin = '';
-      set src(_v: string) {
-        queueMicrotask(() => (fail ? this.onerror() : this.onload()));
-      }
-    }
-    vi.stubGlobal('Image', FakeImage);
-    URL.createObjectURL = vi.fn(() => 'blob:x');
-    URL.revokeObjectURL = vi.fn();
-    vi.spyOn(CanvasRenderingContext2D.prototype, 'drawImage').mockImplementation(() => undefined);
-    const toPng = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL');
-    mount(plain({ upBearing: 180 }));
-    await userEvent.click(screen.getByRole('button', { name: /Export PNG/ }));
-    await waitFor(() => expect(toPng).toHaveBeenCalledWith('image/png')); // the download link is built from this
-    fail = true;
-    await userEvent.click(screen.getByRole('button', { name: /Export PNG/ }));
-    await waitFor(() => expect(window.alert).toHaveBeenCalled());
-    vi.unstubAllGlobals();
-  });
   it('back and next buttons call through', async () => {
     const onBack = vi.fn();
     const onNext = vi.fn();
@@ -367,7 +340,7 @@ describe('layers, zoom and the AI centre', () => {
     expect(onNext).toHaveBeenCalled();
   });
   it('a fully analysed plan renders the overlays without errors', () => {
-    const { container } = mount({ ...reference, isPlotConfirmed: true });
+    const { container } = mount({ ...reference });
     expect(container.querySelector('svg')).not.toBeNull();
     act(() => void 0);
   });

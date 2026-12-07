@@ -80,7 +80,7 @@ export function SubmitDialog({
             Cancel
           </SecondaryButton>
           <PrimaryButton onClick={() => onSubmit(notes)} disabled={!ready || Boolean(busy)}>
-            Deliver report
+            Generate report
           </PrimaryButton>
         </div>
       </div>

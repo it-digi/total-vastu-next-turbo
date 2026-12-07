@@ -67,6 +67,33 @@ describe("menus", () => {
     render(<AccountMenu phone={null} />)
     expect(screen.queryByText(/•/)).toBeNull()
   })
+  it("AccountMenu closes on outside click, Escape, and link click, but stays open on inside click", async () => {
+    const { container } = render(
+      <div onClick={(e) => { if (e.target instanceof Element && e.target.closest("a")) e.preventDefault() }}>
+        <AccountMenu phone="+919876543210" />
+        <button type="button">Outside</button>
+      </div>,
+    )
+    const details = container.querySelector("details")!
+    await userEvent.click(details.querySelector("summary")!)
+    expect(details.open).toBe(true)
+
+    await userEvent.click(screen.getByText("+91 •••••-••210"))
+    expect(details.open).toBe(true)
+
+    await userEvent.click(screen.getByRole("button", { name: "Outside" }))
+    expect(details.open).toBe(false)
+
+    await userEvent.click(details.querySelector("summary")!)
+    expect(details.open).toBe(true)
+    await userEvent.keyboard("{Escape}")
+    expect(details.open).toBe(false)
+
+    await userEvent.click(details.querySelector("summary")!)
+    expect(details.open).toBe(true)
+    await userEvent.click(screen.getByRole("link", { name: "Account" }))
+    expect(details.open).toBe(false)
+  })
   const links = [{ label: "Reports", href: "/reports" }]
   it("MobileMenu offers sign-in to visitors", () => {
     render(<MobileMenu links={links} signedIn={false} />)
@@ -78,6 +105,25 @@ describe("menus", () => {
     expect(screen.getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports")
     expect(screen.getByRole("link", { name: "Account" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument()
+  })
+  it("MobileMenu closes on outside click and Escape", async () => {
+    const { container } = render(
+      <div>
+        <MobileMenu links={links} signedIn />
+        <button type="button">Outside</button>
+      </div>,
+    )
+    const details = container.querySelector("details")!
+    await userEvent.click(details.querySelector("summary")!)
+    expect(details.open).toBe(true)
+
+    await userEvent.click(screen.getByRole("button", { name: "Outside" }))
+    expect(details.open).toBe(false)
+
+    await userEvent.click(details.querySelector("summary")!)
+    expect(details.open).toBe(true)
+    await userEvent.keyboard("{Escape}")
+    expect(details.open).toBe(false)
   })
 })
 
@@ -91,6 +137,7 @@ describe("SiteHeader", () => {
     await header({ userId: null })
     expect(screen.getAllByRole("link", { name: "Sign in" }).length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: /notifications/i })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Consultations" })).toBeNull()
   })
   it("customers see their notifications, and the active tab is highlighted", async () => {
     await header({ userId: "u1", tables: { notifications: { data: [{ id: "n1", title: "Report ready", body: null, link: null, read_at: null, created_at: "x" }] } } }, "Reports")
@@ -149,6 +196,29 @@ describe("NotificationBell", () => {
     await userEvent.click(screen.getByRole("button", { name: "1 unread notifications" }))
     await userEvent.click(screen.getByRole("button", { name: /T1/ }))
     expect(nav().__router.push).not.toHaveBeenCalled()
+  })
+  it("closes when clicking outside or pressing Escape, and stays open when clicking inside", async () => {
+    render(
+      <div>
+        <NotificationBell userId="u" initial={[item("1")]} />
+        <button type="button">Outside</button>
+      </div>,
+    )
+    const trigger = screen.getByRole("button", { name: "1 unread notifications" })
+    await userEvent.click(trigger)
+    expect(screen.getByText("Notifications")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText("Notifications"))
+    expect(screen.getByText("Notifications")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "Outside" }))
+    expect(screen.queryByText("Notifications")).toBeNull()
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
+
+    await userEvent.click(trigger)
+    expect(screen.getByText("Notifications")).toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    expect(screen.queryByText("Notifications")).toBeNull()
   })
   it("joins the realtime channel only after the signed-in token is attached (otherwise the server sees an anonymous socket)", async () => {
     render(<NotificationBell userId="u" initial={[]} />)

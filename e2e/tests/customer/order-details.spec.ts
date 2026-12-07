@@ -28,6 +28,17 @@ test.describe("order: property details", () => {
     expect(data).toMatchObject({ status: "draft", properties: { name: "Edge House" } })
   })
 
+  test("a Google Maps link stores the property's coordinates", async ({ factory, openAs, db }) => {
+    const customer = await factory.createUser()
+    const page = await openAs(customer)
+    const wizard = new OrderWizardPage(page)
+    await wizard.startResidential()
+    await wizard.mapsUrl.fill("https://maps.app.goo.gl/e2e")
+    await wizard.submitDetails("Mapped House")
+    const { data } = await db.from("orders").select("properties(latitude, longitude)").eq("user_id", customer.id).single()
+    expect(data).toMatchObject({ properties: { latitude: 30.647995, longitude: 76.738643 } })
+  })
+
   test("the floor-plan step without a saved draft goes back to details", async ({ factory, openAs }) => {
     const page = await openAs(await factory.createUser())
     await page.goto(`${URLS.customer}/order/floor-plan`)

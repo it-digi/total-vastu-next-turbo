@@ -378,7 +378,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
       const problems: string[] = [];
       if (!g) problems.push('Not started');
       else {
-        if (g.plot.length < 3 || !g.isPlotConfirmed) problems.push('Plot boundary not confirmed');
+        if (g.plot.length < 3) problems.push('Plot boundary not set');
         if (g.upBearing === null) problems.push('Orientation not set');
         // Rooms are optional (plotting only).
         // if (!g.rooms || g.rooms.length === 0) problems.push('No rooms marked');
@@ -444,8 +444,8 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
 
   // ---- exports ----------------------------------------------------------------------------------------
   async function exportPdf() {
-    if (!geometry.isPlotConfirmed) {
-      alert('Confirm the plot boundary in the editor before exporting.');
+    if (geometry.plot.length < 3) {
+      alert('Set the plot boundary in the editor before exporting.');
       return setStep('editor');
     }
     if (geometry.upBearing === null) {
@@ -536,7 +536,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
         disabled={flowBusy || loading}
         className="!rounded-lg !px-3.5 !py-2"
       >
-        Deliver report
+        Generate report
       </PrimaryButton>
     ) : (
       <span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700">
@@ -618,12 +618,9 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
             customerCompassCenterDeg={task.compassCenterDeg}
             onChangeGeometry={handleGeometryChange}
             onSelectCandidate={(cand) =>
-              handleGeometryChange({ ...geometry, plot: cand.corners, centre: polygonCentroid(cand.corners), isPlotConfirmed: false })
+              handleGeometryChange({ ...geometry, plot: cand.corners, centre: polygonCentroid(cand.corners) })
             }
-            onNext={() => {
-              if (geometry.plot.length >= 3 && !geometry.isPlotConfirmed) handleGeometryChange({ ...geometry, isPlotConfirmed: true });
-              setStep('location');
-            }}
+            onNext={() => setStep('location')}
           />
         )}
 
@@ -663,22 +660,6 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
         {step === 'analysis' &&
           (analysis ? (
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 pb-32">
-              {!geometry.isPlotConfirmed && (
-                <Alert
-                  tone="error"
-                  action={
-                    <button
-                      onClick={() => setStep('editor')}
-                      className="ml-3 shrink-0 cursor-pointer rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800"
-                    >
-                      Confirm in editor
-                    </button>
-                  }
-                >
-                  <strong>Plot boundary unconfirmed.</strong> Review the vertices and confirm the boundary in the editor before exporting.
-                </Alert>
-              )}
-
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#ebe5df] bg-white p-5">
                 <div>
                   <div className="flex items-center gap-2">

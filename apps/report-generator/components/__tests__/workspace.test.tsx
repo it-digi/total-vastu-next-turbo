@@ -35,8 +35,7 @@ vi.mock('../editor/PlanEditor', () => ({
     return (
       <div>
         <p>plan editor</p>
-        <button onClick={() => p.onChangeGeometry({ ...p.geometry, rooms: [{ id: 'r', label: 'Room', type: 'bedroom', polygon: p.geometry.plot }], isPlotConfirmed: true, upBearing: 180 })}>draw</button>
-        <button onClick={() => p.onChangeGeometry({ ...p.geometry, isPlotConfirmed: false, rooms: [] })}>unconfirm</button>
+        <button onClick={() => p.onChangeGeometry({ ...p.geometry, rooms: [{ id: 'r', label: 'Room', type: 'bedroom', polygon: p.geometry.plot }], upBearing: 180 })}>draw</button>
         <button onClick={() => p.onSelectCandidate({ corners: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }] })}>candidate</button>
         <button onClick={p.onNext}>editor next</button>
       </div>
@@ -89,7 +88,7 @@ const actions = (): WorkspaceActions => ({
   startPreparation: vi.fn(async () => ({ ok: true as const })),
   submitReport: vi.fn(async () => ({ ok: true as const })),
 });
-const goodGeometry = (): Geometry => ({ ...refGeometry, isPlotConfirmed: true });
+const goodGeometry = (): Geometry => ({ ...refGeometry });
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -134,7 +133,7 @@ describe('Workspace: loading', () => {
   it('resumes a floor with saved geometry without detecting the centroid again', async () => {
     await mount(task({ floors: [floor('1', { geometry: goodGeometry() })] }));
     expect(mockCentroid).not.toHaveBeenCalled();
-    expect(editorProps.geometry.isPlotConfirmed).toBe(true);
+    expect(editorProps.geometry.plot).toHaveLength(4);
   });
   it('a floor plan that cannot be fetched or has no link shows a way back', async () => {
     globalThis.fetch = vi.fn(async () => new Response('x', { status: 403 })) as never;
@@ -157,12 +156,12 @@ describe('Workspace: loading', () => {
 });
 
 describe('Workspace: centroid detection and autosave', () => {
-  it('a good AI answer becomes the plot and is saved unconfirmed', async () => {
+  it('a good AI answer becomes the plot and is saved', async () => {
     mockCentroid.mockResolvedValue({ centroid: { x: 500, y: 400 }, coordinate_system: { image_width: 1000, image_height: 800 }, boundary: [[100, 100], [900, 100], [900, 700], [100, 700], [100, 100]] });
     const { a } = await mount();
     await waitFor(() => expect(editorProps.geometry.plot).toHaveLength(4));
     await autosave();
-    expect(a.saveWorkspace).toHaveBeenCalledWith(expect.objectContaining({ orderId: 'o1', floorKey: '1', geometry: expect.objectContaining({ isPlotConfirmed: false, centreMode: 'builtup_centroid' }) }));
+    expect(a.saveWorkspace).toHaveBeenCalledWith(expect.objectContaining({ orderId: 'o1', floorKey: '1', geometry: expect.objectContaining({ centreMode: 'builtup_centroid' }) }));
     expect(await screen.findByText('All changes saved')).toBeInTheDocument();
   });
   it('an edit is saved after a pause, once, with the page and review', async () => {
@@ -194,12 +193,11 @@ describe('Workspace: centroid detection and autosave', () => {
     await mount();
     await click('candidate');
     expect(editorProps.geometry.plot).toHaveLength(3);
-    expect(editorProps.geometry.isPlotConfirmed).toBe(false);
   });
 });
 
 describe('Workspace: steps', () => {
-  it('Next in the editor confirms the plot and opens the map step; the map sets the orientation and coordinates', async () => {
+  it('Next in the editor opens the map step; the map sets the orientation and coordinates', async () => {
     await mount();
     await click('editor next');
     expect(screen.getByText('satellite tool')).toBeInTheDocument();
@@ -230,14 +228,10 @@ describe('Workspace: steps', () => {
     await click(/Use 0° North/);
     expect(await screen.findByText('zonal chart')).toBeInTheDocument();
   });
-  it('analysis shows the stats; an unconfirmed plot is flagged, and the downstream steps work', async () => {
-    await mount(task({ floors: [floor('1', { geometry: { ...goodGeometry(), isPlotConfirmed: false, declination: -2.5, ftPerPx: 0.1 } })] }));
+  it('analysis shows the stats, and the downstream steps work', async () => {
+    await mount(task({ floors: [floor('1', { geometry: { ...goodGeometry(), declination: -2.5, ftPerPx: 0.1 } })] }));
     await click('3. Zones & Balance');
-    expect(screen.getByText('Plot boundary unconfirmed.')).toBeInTheDocument();
     expect(screen.getByText('-2.5° W')).toBeInTheDocument();
-    await click('Confirm in editor');
-    expect(screen.getByText('plan editor')).toBeInTheDocument();
-    await click('3. Zones & Balance');
     await click(/Back: maps/);
     await click('3. Zones & Balance');
     await click(/Next: review findings/);
@@ -255,7 +249,7 @@ describe('Workspace: steps', () => {
     expect(screen.getByText('Not set', { selector: 'div.text-xl' })).toBeInTheDocument();
   });
   it('review and report need a plot first', async () => {
-    await mount(task({ floors: [floor('1', { geometry: { ...refGeometry, plot: [], rooms: [], isPlotConfirmed: false } })] }));
+    await mount(task({ floors: [floor('1', { geometry: { ...refGeometry, plot: [], rooms: [] } })] }));
     await click('4. Review & Remedies');
     expect(screen.getByText('Analysis and orientation required')).toBeInTheDocument();
     await click('5. Report');
@@ -280,13 +274,6 @@ describe('Workspace: exports', () => {
     await click(/Download PDF report/);
     await waitFor(() => expect(mockDownload).toHaveBeenCalled());
     expect(mockOverlay).toHaveBeenCalled();
-  });
-  it('explains what is missing before it will export', async () => {
-    await mount(task({ floors: [floor('1', { geometry: { ...goodGeometry(), isPlotConfirmed: false } })] }));
-    await click('3. Zones & Balance');
-    await click(/Download PDF report/);
-    expect(window.alert).toHaveBeenCalledWith('Confirm the plot boundary in the editor before exporting.');
-    expect(screen.getByText('plan editor')).toBeInTheDocument();
   });
   it('exports without any rooms, and reports a failing generator', async () => {
     await mount(task({ floors: [floor('1', { geometry: { ...goodGeometry(), rooms: [] } })] }));
@@ -344,7 +331,7 @@ describe('Workspace: workflow', () => {
   it('a delivered order is read-only with its status shown', async () => {
     await mount(task({ status: 'delivered', floors: [floor('1', { geometry: goodGeometry() })] }));
     expect(screen.getByText('This report has been delivered to the customer.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Deliver report' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Generate report' })).toBeNull();
     await click('1. Geometry & Rooms');
     expect(screen.getByText('Editing is locked')).toBeInTheDocument();
     await click('2. Maps & Orientation');
@@ -366,7 +353,7 @@ describe('Workspace: delivery', () => {
 
   it('lists what each floor still needs and can open it', async () => {
     await mount(preparing([complete('1'), floor('2')]));
-    await click('Deliver report');
+    await click('Generate report');
     expect(screen.getByText('Not started')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Deliver report' }).querySelector('button:disabled')).not.toBeNull();
     await click('Open');
@@ -374,15 +361,15 @@ describe('Workspace: delivery', () => {
     await waitFor(() => expect(screen.getByText('Floor 2')).toBeInTheDocument());
   });
   it('flags each missing prerequisite on a started floor', async () => {
-    await mount(preparing([floor('1', { geometry: { ...refGeometry, plot: [], isPlotConfirmed: false, upBearing: null, rooms: [] } })]));
-    await click('Deliver report');
-    expect(screen.getByText('Plot boundary not confirmed · Orientation not set')).toBeInTheDocument();
+    await mount(preparing([floor('1', { geometry: { ...refGeometry, plot: [], upBearing: null, rooms: [] } })]));
+    await click('Generate report');
+    expect(screen.getByText('Plot boundary not set · Orientation not set')).toBeInTheDocument();
   });
   it('builds, uploads and delivers the report, then refreshes', async () => {
     const { a } = await mount(preparing([complete('1')]));
-    await click('Deliver report');
+    await click('Generate report');
     await userEvent.type(screen.getByRole('textbox'), ' Looks fine ');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deliver report' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Generate report' }));
     await waitFor(() => expect(a.submitReport).toHaveBeenCalled());
     const sent = vi.mocked(a.submitReport).mock.calls[0]![0];
     expect(sent).toMatchObject({ orderId: 'o1', pages: 6, notes: 'Looks fine' });
@@ -393,8 +380,8 @@ describe('Workspace: delivery', () => {
   });
   it('two floors become one merged upload', async () => {
     const { a } = await mount(preparing([complete('1'), complete('2')]));
-    await click('Deliver report');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deliver report' }));
+    await click('Generate report');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Generate report' }));
     await waitFor(() => expect(a.submitReport).toHaveBeenCalled());
     expect(mockBuildPdf).toHaveBeenCalledTimes(2);
     expect(mockMerge.mock.calls[0]![0]).toHaveLength(2);
@@ -410,8 +397,8 @@ describe('Workspace: delivery', () => {
     arrange(a);
     await mount(preparing([complete('1')]), a);
     if (dirty) await click('draw'); // unsaved work forces a save before the build
-    await click('Deliver report');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deliver report' }));
+    await click('Generate report');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Generate report' }));
     expect(await within(screen.getByRole('dialog')).findByText(message)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -72,6 +72,73 @@ describe("saveOrderDetails", () => {
   })
 })
 
+describe("saveOrderDetails with a Google Maps link", () => {
+  const input = { propertyType: "residential", propertyName: "Villa", city: "Mohali", mapsUrl: "https://maps.app.goo.gl/abc?g_st=ic" }
+  const db = () => {
+    const sb = fakeSupabase({ rpc: { save_order_draft: { data: { id: "ord-1", property_id: "prop-1" } } } })
+    mockServer.mockResolvedValue(sb)
+    return sb
+  }
+  const api = (body: unknown, status = 200) => jest.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status }))
+  afterEach(() => jest.restoreAllMocks())
+
+  it("stores the coordinates the service returns on the property", async () => {
+    const sb = db()
+    const fetched = api({ success: true, latitude: 30.647995, longitude: 76.738643 })
+    expect(await saveOrderDetails(input)).toEqual({ orderId: "ord-1" })
+    expect(JSON.parse(fetched.mock.calls[0]![1]!.body as string)).toEqual({ url: input.mapsUrl })
+    expect(sb.from).toHaveBeenCalledWith("properties")
+    const { calls } = sb.from.mock.results[0]!.value
+    expect(calls).toContainEqual(["update", [{ latitude: 30.647995, longitude: 76.738643 }]])
+    expect(calls).toContainEqual(["eq", ["id", "prop-1"]])
+  })
+  it("does not call the service without a link", async () => {
+    const sb = db()
+    const fetched = api({})
+    expect(await saveOrderDetails({ ...input, mapsUrl: "  " })).toEqual({ orderId: "ord-1" })
+    expect(fetched).not.toHaveBeenCalled()
+    expect(sb.from).not.toHaveBeenCalled()
+  })
+  it.each(["not a url", "http://maps.app.goo.gl/abc", "https://evil.example/maps", "https://google.com.evil.example/maps"])(
+    "refuses %s without calling the service",
+    async (mapsUrl) => {
+      const fetched = api({})
+      expect((await saveOrderDetails({ ...input, mapsUrl })).error).toMatch(/Google Maps/)
+      expect(fetched).not.toHaveBeenCalled()
+    },
+  )
+  it.each([
+    [{ success: false }, 200],
+    [{ success: true, latitude: 200, longitude: 0 }, 200],
+    [{ detail: "boom" }, 500],
+  ])("saves nothing when the service gives no usable location %#", async (body, status) => {
+    const sb = db()
+    api(body, status)
+    expect((await saveOrderDetails(input)).error).toMatch(/location/)
+    expect(sb.rpc).not.toHaveBeenCalled()
+  })
+  it.each(["https://www.google.com/maps/place/x", "https://maps.google.co.in/?q=1,2", "https://goo.gl/maps/abc"])("accepts %s", async (mapsUrl) => {
+    db()
+    api({ success: true, latitude: 1, longitude: 2 })
+    expect(await saveOrderDetails({ ...input, mapsUrl })).toEqual({ orderId: "ord-1" })
+  })
+  it("reports a failure to store the coordinates", async () => {
+    mockServer.mockResolvedValue(
+      fakeSupabase({ rpc: { save_order_draft: { data: { id: "ord-1", property_id: "prop-1" } } }, tables: { properties: { error: { message: "boom" } } } }),
+    )
+    api({ success: true, latitude: 1, longitude: 2 })
+    const r = await saveOrderDetails(input)
+    expect(r.orderId).toBeUndefined()
+    expect(r.error).toBeTruthy()
+  })
+  it("needs a session before spending the service", async () => {
+    mockServer.mockResolvedValue(fakeSupabase({ userId: null }))
+    const fetched = api({})
+    expect((await saveOrderDetails(input)).error).toMatch(/sign in/)
+    expect(fetched).not.toHaveBeenCalled()
+  })
+})
+
 describe("payments", () => {
   it("quoteCheckout rejects malformed requests before touching the database", async () => {
     expect(await quoteCheckout({ purpose: "report_order", ref: "nope" })).toEqual({ error: "Invalid request." })

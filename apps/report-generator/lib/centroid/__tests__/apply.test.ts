@@ -10,7 +10,6 @@ describe('applyCentroid', () => {
     expect(g.plot).toHaveLength(DUMMY_CENTROID_RESPONSE.boundary.length - 1);
     expect(g.plot[0]).toEqual({ x: 25, y: 25 });
     expect(g.centreMode).toBe('builtup_centroid');
-    expect(g.isPlotConfirmed).toBe(false);
   });
 
   it('rescales when the plan is a different size than the analysed image', () => {

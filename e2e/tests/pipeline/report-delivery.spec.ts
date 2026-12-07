@@ -58,8 +58,7 @@ test.describe.serial("report pipeline: claim → deliver → download → consul
 
     const { data } = await db.from("report_workspaces").select("floor_key, geometry").eq("order_id", ctx.order.id)
     expect(data).toHaveLength(1)
-    expect(data![0]!.geometry.isPlotConfirmed).toBe(true)
-    expect(data![0]!.geometry.isPlotConfirmed).toBe(true)
+    expect(data![0]!.geometry.plot.length).toBeGreaterThanOrEqual(3)
     expect(data![0]!.geometry.upBearing).toBe(180)
 
     await page.reload()
@@ -81,7 +80,7 @@ test.describe.serial("report pipeline: claim → deliver → download → consul
     await workspace.deliverButton.click()
     await expect(workspace.deliverDialog.getByText("Floor 1")).toBeVisible()
     await workspace.deliverDialog.getByRole("textbox").fill("Entrance faces east, plot is regular.")
-    await workspace.deliverDialog.getByRole("button", { name: "Deliver report" }).click()
+    await workspace.deliverDialog.getByRole("button", { name: "Generate report" }).click()
     await expect(workspace.deliverDialog).toBeHidden({ timeout: 180_000 })
     await expect(page.getByText("This report has been delivered to the customer.").first()).toBeVisible()
 

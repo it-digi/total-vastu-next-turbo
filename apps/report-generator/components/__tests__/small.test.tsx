@@ -235,8 +235,7 @@ describe('WorkspaceHeader', () => {
     expect(p.onStep).toHaveBeenCalledWith('analysis');
     await userEvent.click(screen.getByRole('button', { name: /Customer/ }));
     expect(p.onToggleCustomer).toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: /Export PDF/ }));
-    expect(p.onExport).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Export PDF/ })).toBeNull();
   });
   it('floor and page pickers appear only when there is more than one', async () => {
     const two = { ...task().floors[0]!, id: 'f2', label: 'Floor 2' };
@@ -246,11 +245,10 @@ describe('WorkspaceHeader', () => {
     await userEvent.selectOptions(screen.getByRole('combobox'), '3');
     expect(p.onPage).toHaveBeenCalledWith(3);
   });
-  it('single floor, single page: no pickers; export can be disabled', () => {
-    header({ canExport: false });
+  it('single floor, single page: no pickers', () => {
+    header();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Floor 1' })).toBeNull();
-    expect(screen.getByRole('button', { name: /Export PDF/ })).toBeDisabled();
   });
   it.each([
     ['dirty', 'Unsaved changes'],
@@ -308,13 +306,13 @@ describe('SubmitDialog', () => {
   it('delivers with the note once every floor is ready', async () => {
     const p = dialog([{ id: 'f1', label: 'Floor 1', problems: [] }]);
     await userEvent.type(screen.getByRole('textbox'), 'All good');
-    await userEvent.click(screen.getByRole('button', { name: 'Deliver report' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Generate report' }));
     expect(p.onSubmit).toHaveBeenCalledWith('All good');
   });
   it('blocks delivery while a floor has problems and offers to open it', async () => {
     const p = dialog([{ id: 'f1', label: 'Floor 1', problems: [] }, { id: 'f2', label: 'Floor 2', problems: ['Not started', 'No rooms marked'] }]);
     expect(screen.getByText('Not started · No rooms marked')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Deliver report' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Generate report' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(p.onOpenFloor).toHaveBeenCalledWith('f2');
   });
@@ -323,7 +321,7 @@ describe('SubmitDialog', () => {
     expect(screen.getByText('Building the report PDF (1 of 1)…')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Could not upload');
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Deliver report' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Generate report' })).toBeDisabled();
   });
   it('Cancel closes', async () => {
     const p = dialog([{ id: 'f1', label: 'Floor 1', problems: [] }]);

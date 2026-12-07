@@ -271,6 +271,15 @@ describe("PropertyDetailsStep", () => {
     expect(mockSave).toHaveBeenCalledWith({ propertyType: "residential", propertyName: "My Villa", city: "Delhi" })
     expect(mockName).toHaveBeenCalledWith("Asha")
   })
+  it("sends the Google Maps link with the details", async () => {
+    mockSave.mockResolvedValue({ orderId: "o1" })
+    withOrder(<PropertyDetailsStep initialName="Asha" />)
+    await waitFor(() => expect(order.ready).toBe(true))
+    await userEvent.type(screen.getByLabelText("Property name"), "x")
+    await userEvent.type(screen.getByLabelText(/Google Maps link/), "https://maps.app.goo.gl/abc")
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }))
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ mapsUrl: "https://maps.app.goo.gl/abc" })))
+  })
   it("does not save the property when the name is refused", async () => {
     mockName.mockResolvedValue({ error: "Enter your name" })
     withOrder(<PropertyDetailsStep initialName=" " />)

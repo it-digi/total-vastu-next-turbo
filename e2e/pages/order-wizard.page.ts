@@ -9,6 +9,7 @@ export class OrderWizardPage {
   readonly customerName: Locator
   readonly propertyName: Locator
   readonly city: Locator
+  readonly mapsUrl: Locator
   readonly continueButton: Locator
   readonly floorPlanButton: Locator
   readonly planUploaded: Locator
@@ -21,6 +22,7 @@ export class OrderWizardPage {
     this.customerName = this.page.locator("#customer-name")
     this.propertyName = this.page.locator("#property-name")
     this.city = this.page.locator("#city")
+    this.mapsUrl = this.page.locator("#maps-url")
     this.continueButton = this.page.getByRole("button", { name: "Continue" })
     this.floorPlanButton = this.page.getByRole("button", { name: /Upload Floor Plan|Upload Another Plan/ })
     this.planUploaded = this.page.getByText("Upload Successful")

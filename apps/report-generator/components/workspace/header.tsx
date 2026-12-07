@@ -138,13 +138,13 @@ export function WorkspaceHeader({
         >
           <Users className="size-3.5" aria-hidden /> Customer
         </button>
-        <button
+        {/* <button
           onClick={onExport}
           disabled={!canExport}
           className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#ebe5df] px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-[#fffbf5] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <FileDown className="size-3.5" aria-hidden /> Export PDF
-        </button>
+        </button> */}
         {workflow}
         <form action={signOutAction}>
           <button

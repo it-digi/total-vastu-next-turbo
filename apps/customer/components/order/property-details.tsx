@@ -23,6 +23,7 @@ function PropertyDetailsForm({ initialName }: { initialName: string }) {
   const [customerName, setCustomerName] = useState(initialName)
   const [name, setName] = useState(order.propertyName)
   const [city, setCity] = useState(order.propertyName ? order.city : order.city || DEFAULT_CITY)
+  const [mapsUrl, setMapsUrl] = useState("")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +33,7 @@ function PropertyDetailsForm({ initialName }: { initialName: string }) {
     setSaving(true)
     setError(null)
     let { error } = await saveCustomerName(customerName)
-    if (!error) ({ error } = await order.saveDetails({ propertyName: name.trim(), city }))
+    if (!error) ({ error } = await order.saveDetails({ propertyName: name.trim(), city, mapsUrl: mapsUrl.trim() || undefined }))
     if (error) {
       setError(error)
       setSaving(false)
@@ -112,6 +113,25 @@ function PropertyDetailsForm({ initialName }: { initialName: string }) {
               />
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="maps-url" className={FIELD_LABEL}>
+            Google Maps link (optional)
+          </label>
+          <input
+            id="maps-url"
+            type="url"
+            maxLength={2048}
+            value={mapsUrl}
+            onChange={(e) => setMapsUrl(e.target.value)}
+            placeholder="https://maps.app.goo.gl/…"
+            aria-describedby="maps-url-hint"
+            className={`${FIELD_BOX} placeholder:text-slate-400`}
+          />
+          <p id="maps-url-hint" className="text-xs leading-4 text-slate-500">
+            In Google Maps, open your property, tap Share and paste the link here.
+          </p>
         </div>
 
         {error && (

@@ -1,12 +1,13 @@
 import Link from "next/link"
 import { signOut } from "../app/actions/auth"
+import { DropdownDetails } from "./dropdown-details"
 
 type NavLink = { label: string; href: string }
 
-/** Small-screen navigation. Pure <details>, so it works without client JS. */
+/** Small-screen navigation. `<details>` works without JS; client wrapper adds click-outside/Escape dismissal. */
 export function MobileMenu({ links, signedIn, hideSignIn }: { links: NavLink[]; signedIn: boolean; hideSignIn?: boolean }) {
   return (
-    <details className="group relative lg:hidden">
+    <DropdownDetails className="group relative lg:hidden">
       <summary
         aria-label="Open menu"
         className="flex cursor-pointer list-none rounded-xl border border-slate-200 p-2.5 [&::-webkit-details-marker]:hidden"
@@ -41,6 +42,6 @@ export function MobileMenu({ links, signedIn, hideSignIn }: { links: NavLink[]; 
           )}
         </div>
       </nav>
-    </details>
+    </DropdownDetails>
   )
 }

@@ -17,7 +17,7 @@ test("a two-floor order cannot be delivered until both floors are complete, then
     await expect(page.getByText("Preparing report").first()).toBeVisible()
     await workspace.deliverButton.click()
     await expect(workspace.deliverDialog.getByText("Not started")).toBeVisible()
-    await expect(workspace.deliverDialog.getByRole("button", { name: "Deliver report" })).toBeDisabled()
+    await expect(workspace.deliverDialog.getByRole("button", { name: "Generate report" })).toBeDisabled()
     await workspace.deliverDialog.getByRole("button", { name: "Open" }).click()
     await workspace.planLoaded()
     await expect(page.locator("header")).toContainText("Floor 2")
@@ -29,7 +29,7 @@ test("a two-floor order cannot be delivered until both floors are complete, then
     expect((await db.from("report_workspaces").select("floor_key").eq("order_id", order.id)).data).toHaveLength(2)
     await workspace.deliverButton.click()
     await expect(workspace.deliverDialog.getByText("Floor 2")).toBeVisible()
-    await workspace.deliverDialog.getByRole("button", { name: "Deliver report" }).click()
+    await workspace.deliverDialog.getByRole("button", { name: "Generate report" }).click()
     await expect(workspace.deliverDialog).toBeHidden({ timeout: 240_000 })
 
     expect((await db.from("orders").select("status").eq("id", order.id).single()).data?.status).toBe("delivered")

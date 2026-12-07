@@ -28,7 +28,7 @@ type OrderContextValue = OrderState & {
   ready: boolean
   update: (patch: Partial<Pick<OrderState, "propertyType" | "propertyName" | "city">>) => void
   /** Persist type/name/city (creates the draft on first call). */
-  saveDetails: (patch?: Partial<Pick<OrderState, "propertyType" | "propertyName" | "city">>) => Promise<{ error?: string }>
+  saveDetails: (patch?: Partial<Pick<OrderState, "propertyType" | "propertyName" | "city">> & { mapsUrl?: string }) => Promise<{ error?: string }>
   addFloorPlan: (file: File) => Promise<{ error?: string }>
   /** A compass photo to read, or a heading in degrees typed by the customer. */
   setCompass: (slot: CompassSlot, input: File | number) => Promise<{ error?: string }>
@@ -125,12 +125,13 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
 
   const update = useCallback<OrderContextValue["update"]>((patch) => setState((s) => ({ ...s, ...patch })), [])
 
-  const saveDetails = useCallback<OrderContextValue["saveDetails"]>(async (patch) => {
+  const saveDetails = useCallback<OrderContextValue["saveDetails"]>(async ({ mapsUrl, ...patch } = {}) => {
     const merged = { ...stateRef.current, ...patch }
     const res = await saveOrderDetails({
       propertyType: merged.propertyType,
       propertyName: merged.propertyName,
       city: merged.city,
+      mapsUrl,
     })
     if (res.error || !res.orderId) return { error: res.error ?? "Couldn't save your details." }
     setState((s) => ({ ...s, ...patch, orderId: res.orderId! }))

@@ -33,7 +33,6 @@ describe('PDF Report Generation with PRD §13 Remedies', () => {
       upBearing: 0,
       northRef: 'true',
       ftPerPx: 1.0,
-      isPlotConfirmed: true,
       rooms: [
         {
           id: 'mandir_nw',

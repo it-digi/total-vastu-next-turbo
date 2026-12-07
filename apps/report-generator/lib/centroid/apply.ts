@@ -18,6 +18,5 @@ export function applyCentroid(geometry: Geometry, res: CentroidResponse, planW: 
     plot: pts,
     centre: { x: res.centroid.x * sx, y: res.centroid.y * sy },
     centreMode: 'builtup_centroid', // keeps the centre fixed when the plot is edited later
-    isPlotConfirmed: false,
   };
 }

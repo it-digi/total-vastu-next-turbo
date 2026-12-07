@@ -32,7 +32,7 @@ export class WorkspacePage {
     this.anticlockwise = this.page.getByRole("button", { name: "-1°" })
     this.northAtBottom = this.page.getByRole("button", { name: /0° North \(Bottom\)/ })
     this.startReportButton = this.page.getByRole("button", { name: "Data verified — start report" })
-    this.deliverButton = this.page.getByRole("button", { name: "Deliver report" })
+    this.deliverButton = this.page.getByRole("button", { name: "Generate report" })
     this.deliverDialog = this.page.getByRole("dialog", { name: "Deliver report" })
   }
 
@@ -57,14 +57,14 @@ export class WorkspacePage {
     return this.customerPanel
   }
 
-  /** Plot confirmed: the minimum the editor needs before orientation (room marking is switched off). */
+  /** Plot accepted (Next): the minimum the editor needs before orientation (room marking is switched off). */
   async confirmPlot() {
     await this.goTo("1. Geometry & Rooms")
     await this.planLoaded()
-    await this.page.getByTitle(/Proceed to Satellite/).first().click()
+    await this.page.getByTitle(/Satellite & Orientation/).click()
   }
 
-  /** A complete floor: confirmed plot, North at the bottom. */
+  /** A complete floor: a plot, North at the bottom. */
   async completeFloor() {
     await this.confirmPlot()
     await this.goTo("3. Zones & Balance")

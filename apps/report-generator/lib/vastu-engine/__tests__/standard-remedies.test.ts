@@ -21,7 +21,6 @@ describe('Standard Classical Remedies Library & Review Auto-Fill', () => {
     ftPerPx: 0.1,
     upBearing: 0,
     northRef: 'true',
-    isPlotConfirmed: true,
     rooms: [
       {
         id: 'r_kitchen',

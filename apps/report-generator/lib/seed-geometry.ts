@@ -9,10 +9,9 @@ export const EMPTY_GEOMETRY: Geometry = {
   northRef: "true",
   declination: null,
   entrances: [],
-  isPlotConfirmed: false,
 }
 
-/** An unconfirmed rectangle inset from the page edges: the starting point the editor refines. */
+/** A rectangle inset from the page edges: the starting point the editor refines. */
 export function defaultPlot(w: number, h: number): Geometry {
   const mx = w * 0.12
   const my = h * 0.12
@@ -99,6 +98,5 @@ export function referenceGeometry(w: number, h: number): Geometry {
     entrances: [{ x: w / 2, y: h - my }],
     rooms,
     items,
-    isPlotConfirmed: true,
   }
 }

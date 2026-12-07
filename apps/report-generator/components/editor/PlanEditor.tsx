@@ -749,7 +749,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
       <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-white border-b border-[#A8A8A8]/25 gap-2 z-10 shadow-sm">
         {/* Editor Modes */}
         <div className="flex items-center gap-1 bg-[#FFFBF5] p-1 rounded-lg border border-[#A8A8A8]/30">
-          <button
+          {/* <button
             onClick={() => setActiveMode('polygon')}
             className={`px-3 py-1.5 rounded text-xs font-bold transition cursor-pointer ${
               activeMode === 'polygon'
@@ -758,7 +758,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             }`}
           >
             Plot Polygon
-          </button>
+          </button> */}
           {/* Plotting only for now: the other tools are kept here, commented out.
           <button
             onClick={() => {
@@ -817,48 +817,29 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
           */}
         </div>
 
-        {/* Plot Confirmation & Candidate Selection (TP §6.2) */}
-        {geometry.plot.length >= 3 && (
-          <div className="flex items-center gap-2">
-            {geometry.isPlotConfirmed ? (
-              <span className="flex items-center gap-1 px-2.5 py-1 bg-[#EA580C]/15 border border-[#EA580C]/40 text-[#EA580C] rounded text-xs font-bold">
-                <span>✓</span> Boundary Confirmed
-              </span>
-            ) : (
+        {/* Plot Candidate Selection (TP §6.2) */}
+        {geometry.plot.length >= 3 && cornerCandidates && cornerCandidates.length > 1 && (
+          <div className="flex items-center gap-1 bg-[#FFFBF5] px-2 py-1 rounded-lg border border-[#A8A8A8]/30">
+            <span className="text-xs text-[#717889]">Boundary:</span>
+            {cornerCandidates.map((cand, i) => (
               <button
-                onClick={() => onChangeGeometry({ ...geometry, isPlotConfirmed: true })}
-                className="flex items-center gap-1 px-3 py-1 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded text-xs font-bold shadow-sm transition animate-pulse cursor-pointer"
-                title="Confirm plot boundary polygon (Required for PDF Report)"
+                key={i}
+                onClick={() => {
+                  if (onSelectCandidate) {
+                    onSelectCandidate(cand);
+                  } else {
+                    onChangeGeometry({
+                      ...geometry,
+                      plot: cand.corners,
+                    });
+                  }
+                }}
+                className="px-2 py-0.5 rounded text-xs font-medium bg-white hover:bg-[#FFFBF5] text-[#0F172A] border border-[#A8A8A8]/25 transition cursor-pointer"
+                title={cand.label}
               >
-                <span>✓</span> Confirm Plot Boundary
+                Opt {i + 1}
               </button>
-            )}
-
-            {cornerCandidates && cornerCandidates.length > 1 && (
-              <div className="flex items-center gap-1 bg-[#FFFBF5] px-2 py-1 rounded-lg border border-[#A8A8A8]/30">
-                <span className="text-xs text-[#717889]">Boundary:</span>
-                {cornerCandidates.map((cand, i) => (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      if (onSelectCandidate) {
-                        onSelectCandidate(cand);
-                      } else {
-                        onChangeGeometry({
-                          ...geometry,
-                          plot: cand.corners,
-                          isPlotConfirmed: false,
-                        });
-                      }
-                    }}
-                    className="px-2 py-0.5 rounded text-xs font-medium bg-white hover:bg-[#FFFBF5] text-[#0F172A] border border-[#A8A8A8]/25 transition cursor-pointer"
-                    title={cand.label}
-                  >
-                    Opt {i + 1}
-                  </button>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         )}
 
@@ -936,7 +917,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
 
         {/* Scale & Export Actions */}
         <div className="flex items-center gap-2">
-          {geometry.ftPerPx ? (
+          {/* {geometry.ftPerPx ? (
             <span className="text-xs px-2.5 py-1 bg-[#0F172A]/10 border border-[#0F172A]/30 text-[#0F172A] rounded font-bold">
               Scale: {(1 / geometry.ftPerPx).toFixed(1)} px/ft
             </span>
@@ -944,7 +925,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             <span className="text-xs px-2.5 py-1 bg-[#EA580C]/15 border border-[#EA580C]/30 text-[#EA580C] rounded font-medium">
               Scale: Percent Mode
             </span>
-          )}
+          )} */}
 
           <button
             onClick={handleResetCentroid}
@@ -963,12 +944,12 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             {centroidBusy ? 'Detecting…' : 'Auto Centroid'}
           </button>
 
-          <button
+          {/* <button
             onClick={handleExportHighResPng}
             className="text-xs px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded font-bold shadow-sm transition cursor-pointer"
           >
             Export PNG (3000px)
-          </button>
+          </button> */}
 
           {onNext && (
             <div className="flex items-center gap-1.5 border-l border-[#A8A8A8]/20 pl-2">
@@ -981,14 +962,14 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
                   ← Back
                 </button>
               )}
-              <button
+              {/* <button
                 onClick={onNext}
                 className="text-xs px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded font-bold shadow-sm transition flex items-center gap-1 cursor-pointer"
                 title="Proceed to Satellite & Heading"
               >
                 <span>Next: Satellite</span>
                 <span>→</span>
-              </button>
+              </button> */}
             </div>
           )}
         </div>

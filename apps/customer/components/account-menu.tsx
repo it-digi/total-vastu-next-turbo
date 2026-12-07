@@ -1,16 +1,18 @@
 import Link from "next/link"
+import { User } from "lucide-react"
 import { signOut } from "../app/actions/auth"
 import { maskPhone } from "../lib/auth/phone"
+import { DropdownDetails } from "./dropdown-details"
 
 export function AccountMenu({ phone }: { phone: string | null }) {
   return (
-    <details className="group relative">
+    <DropdownDetails className="group relative">
       <summary
         aria-label="Account"
-        className="flex cursor-pointer list-none rounded-full border border-slate-200 p-[5px] [&::-webkit-details-marker]:hidden"
+        className="flex cursor-pointer list-none rounded-full border border-slate-200 bg-white p-[5px] [&::-webkit-details-marker]:hidden"
       >
-        <span className="relative block size-9 overflow-hidden rounded-full border border-amber-200">
-          <img alt="" src="/landing/profile.jpg" className="size-full object-cover" />
+        <span className="flex size-9 items-center justify-center rounded-full border border-amber-200 bg-orange-50 text-orange-600">
+          <User className="size-5" aria-hidden />
         </span>
       </summary>
       <div className="absolute right-0 z-30 mt-2 w-56 overflow-hidden rounded-2xl border border-[#ebe5df] bg-white shadow-xl">
@@ -24,6 +26,6 @@ export function AccountMenu({ phone }: { phone: string | null }) {
           </button>
         </form>
       </div>
-    </details>
+    </DropdownDetails>
   )
 }
