@@ -62,6 +62,13 @@ export async function detectCompassHeading(
   return parseCompassResponse(data)
 }
 
+const CARDINALS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+
+/** 16-point direction for a heading in [0, 360]. */
+export function toCardinal(deg: number) {
+  return CARDINALS[Math.round(deg / 22.5) % 16]
+}
+
 /** The AI service is external: accept only a finite heading in [0, 360]; anything else is a failed read, not data we store. */
 export function parseCompassResponse(data: Record<string, unknown>): { deg?: number; cardinal?: string; error?: string } {
   const deg = typeof data.heading_deg === "number" ? data.heading_deg : typeof data.heading_rounded === "number" ? data.heading_rounded : null

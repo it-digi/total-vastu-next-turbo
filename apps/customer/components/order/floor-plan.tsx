@@ -185,7 +185,64 @@ function MiniConnector({ done }: { done: boolean }) {
 
 const COMPASS_ACCEPT = "image/jpeg,image/png,image/webp"
 
-function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) {
+type CompassMode = "photo" | "manual"
+
+const COMPASS_MODES: { mode: CompassMode; label: string }[] = [
+  { mode: "photo", label: "Upload Photo" },
+  { mode: "manual", label: "Enter Manually" },
+]
+
+function ManualDirectionForm({ slot, label }: { slot: CompassSlot; label: string }) {
+  const { setCompass } = useOrder()
+  const [value, setValue] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        setError(null)
+        const res = await setCompass(slot, Number(value))
+        setError(res.error ?? null)
+        setBusy(false)
+      }}
+      className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-3 py-[22px]"
+    >
+      <label className="flex w-full flex-col items-center gap-2 text-xs font-semibold text-stone-900">
+        {label} direction (0–360°)
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={360}
+          step={1}
+          required
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-center text-sm"
+        />
+      </label>
+      <UIButton
+        type="submit"
+        variant="outline"
+        disabled={busy}
+        aria-label={`Save ${label} direction`}
+        className="h-auto w-full rounded-lg py-2 text-xs font-semibold"
+      >
+        {busy ? "Saving…" : "Save"}
+      </UIButton>
+      {error && (
+        <span role="alert" className="px-1 text-center text-xs text-red-600">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}
+
+function CompassSlotCard({ slot, label, mode }: { slot: CompassSlot; label: string; mode: CompassMode }) {
   const { compass, setCompass, clearCompass } = useOrder()
   const [error, setError] = useState<string | null>(null)
   const picker = useFilePicker((file) => setCompass(slot, file), setError, COMPASS_ACCEPT)
@@ -199,7 +256,7 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
             <img alt="" src="/order/step-check.svg" className="size-6" />
           </span>
           <div className="flex w-full flex-col items-center px-1">
-            <p className="text-xs font-semibold leading-5 text-[#116400]">Direction Detected</p>
+            <p className="text-xs font-semibold leading-5 text-[#116400]">Direction Saved</p>
             <p className="text-sm font-bold text-stone-800">
               {reading.deg}° {reading.cardinal}
             </p>
@@ -216,6 +273,8 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
             <img alt="" src="/order/cross.svg" className="size-3" />
           </button>
         </div>
+      ) : mode === "manual" ? (
+        <ManualDirectionForm slot={slot} label={label} />
       ) : (
         <button
           type="button"
@@ -250,6 +309,7 @@ function CompassSlotCard({ slot, label }: { slot: CompassSlot; label: string }) 
 export function FloorPlanStep() {
   const router = useRouter()
   const { floorPlans, compass, orderId, ready } = useOrder()
+  const [mode, setMode] = useState<CompassMode>("photo")
   const doneCount = COMPASS_SLOTS.filter(({ slot }) => compass[slot]).length
   const complete = floorPlans.length > 0 && doneCount === COMPASS_SLOTS.length
   const nextSlot = COMPASS_SLOTS.find(({ slot }) => !compass[slot])
@@ -273,8 +333,22 @@ export function FloorPlanStep() {
       <div className="flex flex-col gap-2">
         <h2 className="text-2xl font-semibold leading-8 tracking-[-0.6px] text-slate-900">Compass details</h2>
         <p className="text-sm leading-5 text-slate-500">
-          Capture and Upload locations and Compass Screens of your Property
+          Upload compass screenshots of your property, or enter the directions yourself.
         </p>
+      </div>
+
+      <div role="group" aria-label="How to provide directions" className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+        {COMPASS_MODES.map((m) => (
+          <button
+            key={m.mode}
+            type="button"
+            aria-pressed={mode === m.mode}
+            onClick={() => setMode(m.mode)}
+            className={`rounded-lg py-2 text-sm font-semibold ${mode === m.mode ? "bg-white text-orange-600 shadow-sm" : "text-stone-500"}`}
+          >
+            {m.label}
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-col items-center gap-2">
@@ -292,7 +366,7 @@ export function FloorPlanStep() {
 
         <div className="grid w-full gap-2 sm:grid-cols-3">
           {COMPASS_SLOTS.map(({ slot, label }) => (
-            <CompassSlotCard key={slot} slot={slot} label={label} />
+            <CompassSlotCard key={slot} slot={slot} label={label} mode={mode} />
           ))}
         </div>
 

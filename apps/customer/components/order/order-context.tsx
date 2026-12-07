@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { saveOrderDetails } from "../../app/order/actions"
 import { DEFAULT_CITY, type PropertyType } from "../../lib/data"
 import { createClient } from "../../lib/supabase/client"
-import { EXTENSION, detectCompassHeading, validateFile } from "./upload-utils"
+import { EXTENSION, detectCompassHeading, parseCompassResponse, toCardinal, validateFile } from "./upload-utils"
 
 export type UploadedFile = { id: string; name: string; size: number; url: string; path: string }
 
@@ -29,7 +29,8 @@ type OrderContextValue = OrderState & {
   /** Persist type/name/city (creates the draft on first call). */
   saveDetails: (patch?: Partial<Pick<OrderState, "propertyType" | "propertyName" | "city">>) => Promise<{ error?: string }>
   addFloorPlan: (file: File) => Promise<{ error?: string }>
-  setCompass: (slot: CompassSlot, file: File) => Promise<{ error?: string }>
+  /** A compass photo to read, or a heading in degrees typed by the customer. */
+  setCompass: (slot: CompassSlot, input: File | number) => Promise<{ error?: string }>
   removeFloorPlan: (file: UploadedFile) => Promise<void>
   clearCompass: (slot: CompassSlot) => Promise<void>
   reset: () => void
@@ -192,17 +193,19 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   )
 
   const setCompass = useCallback<OrderContextValue["setCompass"]>(
-    async (slot, file) => {
+    async (slot, input) => {
       const orderId = stateRef.current.orderId
       if (!orderId) return { error: "Please save your property details first." }
 
-      // Call AI API directly from browser (CORS enabled)
-      const detection = await detectCompassHeading(file)
+      const detection =
+        typeof input === "number"
+          ? parseCompassResponse({ heading_deg: input, cardinal: toCardinal(input) })
+          : await detectCompassHeading(input)
       if (detection.error || detection.deg === undefined) {
         return { error: detection.error ?? "Failed to read compass direction." }
       }
 
-      // Persist the detected degree and cardinal direction directly via Supabase RPC
+      // Persist the degree and cardinal direction directly via Supabase RPC
       const supabase = createClient()
       const { error: rpcErr } = await supabase.rpc("save_compass_heading", {
         p_order: orderId,
