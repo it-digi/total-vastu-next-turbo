@@ -70,7 +70,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
 
   // Active chakra layers
   const [activeLayers, setActiveLayers] = useState<Set<ChakraLayer>>(
-    new Set<ChakraLayer>(['sectors', 'padas', 'rings', 'ticks', 'labels', 'centre', 'rooms'])
+    new Set<ChakraLayer>(['labels', 'centre', 'rooms'])
   );
 
   // Editor mode
@@ -998,11 +998,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
         <span className="text-[#717889] font-medium mr-1">Chakra Layers:</span>
         {(
           [
-            { id: 'sectors', label: '16 Zones' },
-            { id: 'padas', label: '32 Entrance Padas' },
-            { id: 'rings', label: 'Concentric Rings' },
-            { id: 'ticks', label: '360° Degrees' },
-            { id: 'labels', label: 'Attributes & Labels' },
+            { id: 'labels', label: 'Shakti Chakra' },
             { id: 'centre', label: 'Centre Point' },
           ] as const
         ).map(layer => (

@@ -11,6 +11,10 @@ export interface ChakraModelOptions {
   avoidZones?: string[];
 }
 
+export function chakraRadius(g: Geometry): number {
+  return Math.max((g.plot.length > 0 ? maxDistance(g.plot, g.centre) : 150) * 1.15, 200);
+}
+
 /**
  * Builds renderer-agnostic drawing primitives for the 16-zone Shakti Chakra.
  * Implements TP §5.7 & PRD §6.6 (FR-6.1, FR-6.2).
@@ -65,8 +69,7 @@ export function buildChakraModel(
   const avZones = (options?.avoidZones ?? []).map(z => z.toUpperCase());
 
   // Determine standard chakra radius
-  const maxPlotDist = g.plot.length > 0 ? maxDistance(g.plot, c) : 150;
-  const R = options?.radius ?? Math.max(maxPlotDist * 1.15, 200);
+  const R = options?.radius ?? chakraRadius(g);
 
   // Radial band thresholds
   const rCentre = 10;

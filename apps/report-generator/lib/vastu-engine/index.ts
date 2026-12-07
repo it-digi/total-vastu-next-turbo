@@ -39,6 +39,7 @@ export * from './padas';
 export * from './rooms';
 export * from './analysis';
 export * from './chakra-model';
+export * from './chakra-art';
 export * from './methodology.schema';
 export * from './knowledge-base.schema';
 export * from './csv-tools';

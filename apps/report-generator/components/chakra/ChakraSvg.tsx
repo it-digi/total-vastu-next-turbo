@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   buildChakraModel,
+  chakraArtSvg,
+  chakraRadius,
+  loadChakraArt,
   norm,
   pointAt,
   type ChakraLayer,
@@ -32,6 +35,12 @@ export const ChakraSvg: React.FC<ChakraSvgProps> = ({
   const primitives = buildChakraModel(geometry, methodology, { radius, ...chakraModelOptions });
   const c = geometry.centre;
   const up = geometry.upBearing;
+  // 'labels' means the full chakra was asked for; the artwork replaces the drawn one.
+  const showArt = activeLayers.has('labels') && up !== null && up !== undefined;
+  const [art, setArt] = useState('');
+  useEffect(() => {
+    if (showArt) loadChakraArt().then(setArt, err => console.error(err));
+  }, [showArt]);
 
   return (
     <g className="chakra-overlay">
@@ -49,6 +58,9 @@ export const ChakraSvg: React.FC<ChakraSvgProps> = ({
       {/* 2. Primitives filtered by active layers */}
       {primitives.map((prim, index) => {
         if (!activeLayers.has(prim.layer)) return null;
+        // Under the artwork only the centre point and room highlights are still drawn.
+        const highlighted = prim.type === 'sector' && (prim.strokeWidth ?? 0) >= 2;
+        if (showArt && prim.layer !== 'centre' && !highlighted) return null;
 
         if (prim.type === 'circle') {
           return (
@@ -146,6 +158,15 @@ export const ChakraSvg: React.FC<ChakraSvgProps> = ({
 
         return null;
       })}
+
+      {showArt && art && (
+        <g
+          data-testid="chakra-art"
+          pointerEvents="none"
+          opacity={chakraModelOptions?.dimChakra ? 0.35 : 1}
+          dangerouslySetInnerHTML={{ __html: chakraArtSvg(art, c, radius ?? chakraRadius(geometry), up) }}
+        />
+      )}
     </g>
   );
 };

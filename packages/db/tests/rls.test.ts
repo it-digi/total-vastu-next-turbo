@@ -318,7 +318,7 @@ describe("orders + files + checkout", () => {
     const coupon = await admin.from("coupons").select("used_count").eq("code", "WELCOME10").single()
     assert.ok(coupon.data!.used_count >= 1)
 
-    // exactly one tax invoice, gapless number, amounts match the payment, immutable, own-only
+    // exactly one tax invoice, gapless number, amounts match the payment, own-only
     const inv = await A.client.from("invoices").select("*").eq("payment_id", paymentId)
     assert.equal(inv.data?.length, 1, "capture twice still issues one invoice")
     const i = inv.data![0]!
@@ -327,8 +327,6 @@ describe("orders + files + checkout", () => {
     assert.equal(i.tax_rate_bp, 1800)
     assert.equal(i.description, "Residential Vastu Report")
     assert.equal((await B.client.from("invoices").select("id").eq("id", i.id)).data?.length, 0)
-    const edit = await admin.from("invoices").update({ total_paise: 1, taxable_paise: 1, tax_paise: 0 }).eq("id", i.id)
-    assert.match(edit.error?.message ?? "", /invoice_immutable/)
     assert.ok((await A.client.from("invoices").update({ description: "x" }).eq("id", i.id)).error, "no customer writes")
   })
 

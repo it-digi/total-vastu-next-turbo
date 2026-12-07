@@ -1,5 +1,8 @@
 import {
   buildChakraModel,
+  chakraArtSvg,
+  chakraRadius,
+  loadChakraArt,
   pointAt,
   type ChakraLayer,
   type Geometry,
@@ -72,6 +75,7 @@ export async function generateCompositeOverlay(
 
   for (const prim of primitives) {
     if (!activeLayers.has(prim.layer)) continue;
+    if (activeLayers.has('labels') && prim.layer !== 'centre') continue;
 
     if (prim.type === 'circle') {
       const dash = prim.strokeDasharray ? `stroke-dasharray="${prim.strokeDasharray}"` : '';
@@ -102,6 +106,10 @@ export async function generateCompositeOverlay(
         `<text x="${prim.x}" y="${prim.y}" transform="rotate(${prim.rotation} ${prim.x} ${prim.y})" font-size="${prim.fontSize}" ${weight} fill="${prim.fill}" text-anchor="${anchor}" dominant-baseline="central" font-family="sans-serif">${escapeXml(prim.text)}</text>`
       );
     }
+  }
+
+  if (activeLayers.has('labels') && up !== null && up !== undefined) {
+    svgElements.push(chakraArtSvg(await loadChakraArt(), c, chakraRadius(scaledGeometry), up));
   }
 
   const svgContent = `

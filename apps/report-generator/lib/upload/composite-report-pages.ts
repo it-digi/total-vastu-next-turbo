@@ -1,5 +1,8 @@
 import {
   buildChakraModel,
+  chakraArtSvg,
+  chakraRadius,
+  loadChakraArt,
   pointAt,
   polygonCentroid,
   type ChakraLayer,
@@ -310,34 +313,9 @@ export async function compositeAllReportPages(
   // 2. Shakti Chakra Overlay
   {
     const { canvas, ctx } = createBaseCanvas();
-    const chakraPrimitives = buildChakraModel(scaledGeometry, methodology);
-    const svg: string[] = [boundarySvg];
-    const activeLayers: Set<ChakraLayer> = new Set(['sectors', 'padas', 'rings', 'ticks', 'labels', 'centre']);
-
-    for (const prim of chakraPrimitives) {
-      if (!activeLayers.has(prim.layer)) continue;
-      if (prim.type === 'circle') {
-        const dash = prim.strokeDasharray ? `stroke-dasharray="${prim.strokeDasharray}"` : '';
-        svg.push(`<circle cx="${prim.cx}" cy="${prim.cy}" r="${prim.r}" stroke="${prim.stroke}" stroke-width="${prim.strokeWidth}" ${dash} fill="${prim.fill ?? 'none'}" />`);
-      } else if (prim.type === 'line') {
-        const dash = prim.strokeDasharray ? `stroke-dasharray="${prim.strokeDasharray}"` : '';
-        svg.push(`<line x1="${prim.x1}" y1="${prim.y1}" x2="${prim.x2}" y2="${prim.y2}" stroke="${prim.stroke}" stroke-width="${prim.strokeWidth}" ${dash} />`);
-      } else if (prim.type === 'sector') {
-        let span = (prim.endDeg - prim.startDeg + 360) % 360;
-        if (span === 0) span = 360;
-        const largeArc = span > 180 ? 1 : 0;
-        const pStart = pointAt(prim.startDeg, prim.r, c, up);
-        const pEnd = pointAt(prim.endDeg, prim.r, c, up);
-        const d = `M ${c.x} ${c.y} L ${pStart.x} ${pStart.y} A ${prim.r} ${prim.r} 0 ${largeArc} 1 ${pEnd.x} ${pEnd.y} Z`;
-        svg.push(`<path d="${d}" fill="${prim.fill}" fill-opacity="${prim.opacity ?? 0.2}" stroke="${prim.stroke ?? 'none'}" stroke-width="${prim.strokeWidth ?? 0}" />`);
-      } else if (prim.type === 'text') {
-        const anchor = prim.align === 'center' ? 'middle' : prim.align === 'right' ? 'end' : 'start';
-        const weight = prim.fontWeight ? `font-weight="${prim.fontWeight}"` : '';
-        svg.push(`<text x="${prim.x}" y="${prim.y}" transform="rotate(${prim.rotation} ${prim.x} ${prim.y})" font-size="${prim.fontSize}" ${weight} fill="${prim.fill}" text-anchor="${anchor}" dominant-baseline="central" font-family="sans-serif">${escapeXml(prim.text)}</text>`);
-      }
-    }
-
-    await compositeSvgOnCanvas(ctx, svg);
+    // No orientation, no chakra: it would point the wrong way.
+    const art = geometry.upBearing == null ? '' : chakraArtSvg(await loadChakraArt(), c, chakraRadius(scaledGeometry), up);
+    await compositeSvgOnCanvas(ctx, [boundarySvg, art]);
     results.shaktiChakra = canvas.toDataURL('image/png');
   }
 
