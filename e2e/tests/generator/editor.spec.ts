@@ -11,7 +11,8 @@ async function stagePoint(page: Page, fx: number, fy: number) {
 test.describe("report generator: editing the plan with the mouse", () => {
   test.setTimeout(150_000)
 
-  test("entrance, scale and a fixture are drawn and saved; the inspector does not drop a stray marker", async ({ factory, openAs, db }) => {
+  // these tools are commented out in PlanEditor: re-enable with them
+  test.skip("entrance, scale and a fixture are drawn and saved; the inspector does not drop a stray marker", async ({ factory, openAs, db }) => {
     const generator = await factory.createGenerator()
     const order = await factory.createOrder({ status: "data_verification", generator, plans: ["png"] })
     const page = await openAs(generator)
@@ -62,13 +63,19 @@ test.describe("report generator: editing the plan with the mouse", () => {
     const centre = async () => (await geometry()).centre as { x: number; y: number }
     const before = await centre()
 
-    await page.getByRole("button", { name: "Set Centre" }).click()
+    // drag the centre marker itself (the plan layer is scaled, so map plan pixels to screen pixels)
+    const layer = page.locator("div.cursor-crosshair > div").first()
+    const box = (await layer.boundingBox())!
+    const scale = box.width / (await layer.evaluate((el) => (el as HTMLElement).offsetWidth))
     const target = await stagePoint(page, 0.3, 0.3)
-    await page.mouse.click(target.x, target.y)
+    await page.mouse.move(box.x + before.x * scale, box.y + before.y * scale)
+    await page.mouse.down()
+    await page.mouse.move(target.x, target.y, { steps: 5 })
+    await page.mouse.up()
     await expect.poll(async () => (await centre()).x).not.toBe(before.x)
 
     expect((await geometry()).centreMode).toBe("builtup_centroid") // a hand-placed centre stays put when the plot is edited
-    await page.getByRole("button", { name: /Centroid|Reset/i }).first().click()
+    await page.getByRole("button", { name: "Centroid", exact: true }).click()
     await expect.poll(async () => (await geometry()).centreMode).toBe("plot_centroid")
   })
 })

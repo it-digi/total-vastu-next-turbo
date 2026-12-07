@@ -13,7 +13,7 @@ test.describe("order: floor plan upload", () => {
     const page = await openAs(await factory.createUser())
     const wizard = new OrderWizardPage(page)
     await wizard.begin("Plan House")
-    await expect(wizard.nextStep).toBeDisabled()
+    await expect(wizard.toReview).toBeDisabled()
   })
 
   for (const { why, file, message } of REJECTED) {

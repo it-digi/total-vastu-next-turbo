@@ -36,7 +36,7 @@ test.describe("report generator: AI floor-plan centroid", () => {
       await workspace.open(order.id)
       await expect.poll(async () => (await ai.calls()).centroid).toBeGreaterThan(0)
       await workspace.goTo("1. Geometry & Rooms")
-      await expect(page.getByRole("button", { name: /Mark Rooms/ })).toBeVisible() // the editor still works
+      await expect(page.getByRole("button", { name: "Plot Polygon" })).toBeVisible() // the editor still works
       await page.waitForTimeout(1500) // longer than the autosave delay
       const { data } = await db.from("report_workspaces").select("floor_key").eq("order_id", order.id)
       expect(data).toEqual([])

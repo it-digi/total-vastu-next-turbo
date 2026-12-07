@@ -6,15 +6,31 @@ import { URLS } from "../../support/env"
 const FULL_COMPASS: Record<"entrance" | "center" | "last_wall", [number, string]> = { entrance: [100, "E"], center: [200, "S"], last_wall: [300, "NW"] }
 
 test.describe("order: review & payment", () => {
-  test("payment is blocked while a compass reading is missing", async ({ factory, openAs }) => {
+  test("pays without compass directions, then each can be added once", async ({ factory, openAs, db }) => {
     const customer = await factory.createUser()
-    await factory.createOrder({ customer, status: "draft", compass: { entrance: [100, "E"], center: [200, "S"] } })
+    const order = await factory.createOrder({ customer, status: "draft", compass: { entrance: [100, "E"] } })
     const page = await openAs(customer)
     const wizard = new OrderWizardPage(page)
     await wizard.gotoReview()
-    await expect(page.getByText("2 directions recorded")).toBeVisible()
-    await expect(wizard.pay).toBeDisabled()
-    await expect(page.getByRole("alert").getByText("Please upload your floor plan and record all three compass directions")).toBeVisible()
+    await expect(page.getByText("1 direction recorded")).toBeVisible()
+    await wizard.pay.click()
+    await page.waitForURL(/submitted/)
+
+    await page.goto(`${URLS.customer}/reports`)
+    await page.getByRole("link", { name: "Add Compass" }).click()
+    await expect(page.getByText("100° E")).toBeVisible()
+    await expect(wizard.removeCompass("Entrance")).toHaveCount(0) // saved before payment: locked
+
+    page.on("dialog", (d) => void d.accept())
+    await wizard.typeCompass("Center", "45")
+    await expect(page.getByText("45° NE")).toBeVisible()
+    await wizard.typeCompass("Last Wall", "300")
+    await expect(page.getByText("300° WNW")).toBeVisible()
+    expect((await db.from("orders").select("compass_center_deg, compass_last_wall_deg").eq("id", order.id).single()).data).toEqual({ compass_center_deg: 45, compass_last_wall_deg: 300 })
+
+    await page.goto(`${URLS.customer}/reports`)
+    await expect(page.getByRole("link", { name: "Track Status" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Add Compass" })).toHaveCount(0)
   })
 
   test("review without any order cannot be paid", async ({ factory, openAs }) => {

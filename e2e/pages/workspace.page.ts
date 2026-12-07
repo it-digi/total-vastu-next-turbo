@@ -57,18 +57,16 @@ export class WorkspacePage {
     return this.customerPanel
   }
 
-  /** Rooms from the preset, plot confirmed: the minimum the editor needs before orientation. */
-  async markPresetRoomsAndConfirmPlot() {
+  /** Plot confirmed: the minimum the editor needs before orientation (room marking is switched off). */
+  async confirmPlot() {
     await this.goTo("1. Geometry & Rooms")
     await this.planLoaded()
-    await this.page.getByRole("button", { name: /Mark Rooms/ }).click()
-    await this.page.getByRole("button", { name: /Preset Standard Rooms/ }).click()
     await this.page.getByTitle(/Proceed to Satellite/).first().click()
   }
 
-  /** A complete floor: rooms, confirmed plot, North at the bottom. */
+  /** A complete floor: confirmed plot, North at the bottom. */
   async completeFloor() {
-    await this.markPresetRoomsAndConfirmPlot()
+    await this.confirmPlot()
     await this.goTo("3. Zones & Balance")
     await this.page.getByRole("button", { name: /Use 0° North/ }).click()
     await this.page.getByText("Total area").waitFor()

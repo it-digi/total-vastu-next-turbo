@@ -50,6 +50,6 @@ test.describe("report generator: from analysis to the report", () => {
     page.once("dialog", (d) => void d.accept())
     await page.getByRole("button", { name: /Locate$/ }).click()
     await page.getByRole("button", { name: /Back: Geometry/ }).click()
-    await expect(page.getByRole("button", { name: /Mark Rooms/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Plot Polygon" })).toBeVisible()
   })
 })

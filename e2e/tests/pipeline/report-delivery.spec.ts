@@ -58,7 +58,7 @@ test.describe.serial("report pipeline: claim → deliver → download → consul
 
     const { data } = await db.from("report_workspaces").select("floor_key, geometry").eq("order_id", ctx.order.id)
     expect(data).toHaveLength(1)
-    expect(data![0]!.geometry.rooms.length).toBeGreaterThanOrEqual(4)
+    expect(data![0]!.geometry.isPlotConfirmed).toBe(true)
     expect(data![0]!.geometry.isPlotConfirmed).toBe(true)
     expect(data![0]!.geometry.upBearing).toBe(180)
 

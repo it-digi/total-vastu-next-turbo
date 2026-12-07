@@ -48,16 +48,28 @@ test.describe("order: compass readings", () => {
     expect((await ai.calls()).compass).toBe(0)
   })
 
-  test("readings survive a reload, and all three are needed to continue", async ({ step }) => {
+  test("readings survive a reload, and missing ones do not block a floor plan", async ({ step }) => {
     const { page, wizard } = step
     await wizard.uploadCompass("Entrance", image("compass-100-E.png"))
     await wizard.uploadCompass("Center", image("compass-200.png"))
     await expect(page.getByText("200°")).toBeVisible()
-    await expect(wizard.nextStep).toHaveText(/Last Wall/)
-    await expect(wizard.nextStep).toBeDisabled() // two of three is not enough
+    await expect(wizard.toReview).toBeDisabled() // no floor plan yet
+    await wizard.uploadFloorPlan(image("plan.png"))
+    await expect(wizard.toReview).toBeEnabled() // Last Wall is still empty
     await page.reload()
     await expect(page.getByText("100° E")).toBeVisible()
     await expect(page.getByText("200°")).toBeVisible()
+  })
+
+  test("a typed heading is stored with its direction letters, and nothing above 360 can be typed", async ({ step }) => {
+    const { page, wizard, storedEntrance } = step
+    await page.getByRole("button", { name: "Enter Manually" }).click()
+    await wizard.degreesInput("Center").pressSequentially("361")
+    await expect(wizard.degreesInput("Center")).toHaveValue("36")
+
+    await wizard.typeCompass("Entrance", "225")
+    await expect(page.getByText("225° SW")).toBeVisible()
+    expect(await storedEntrance()).toEqual({ compass_entrance_deg: 225, compass_entrance_cardinal: "SW" })
   })
 
   test("a remove that fails to save keeps the reading visible; a successful one clears the database", async ({ step }) => {

@@ -6,27 +6,27 @@ export type CompassSlot = "Entrance" | "Center" | "Last Wall"
 
 /** The customer's order screens: property details -> floor plan + compass -> review & payment. */
 export class OrderWizardPage {
+  readonly customerName: Locator
   readonly propertyName: Locator
   readonly city: Locator
   readonly continueButton: Locator
   readonly floorPlanButton: Locator
   readonly planUploaded: Locator
-  readonly nextStep: Locator
   readonly toReview: Locator
   readonly pay: Locator
   readonly readings: Locator
   readonly alerts: Locator
 
   constructor(readonly page: Page) {
+    this.customerName = this.page.locator("#customer-name")
     this.propertyName = this.page.locator("#property-name")
     this.city = this.page.locator("#city")
     this.continueButton = this.page.getByRole("button", { name: "Continue" })
     this.floorPlanButton = this.page.getByRole("button", { name: /Upload Floor Plan|Upload Another Plan/ })
     this.planUploaded = this.page.getByText("Upload Successful")
-    this.nextStep = this.page.getByRole("button", { name: /Proceed to|Continue to Review/ })
     this.toReview = this.page.getByRole("button", { name: "Continue to Review & Payment" })
     this.pay = this.page.getByRole("button", { name: /^Pay/ })
-    this.readings = this.page.getByText("Direction Detected")
+    this.readings = this.page.getByText("Direction Saved")
     this.alerts = this.page.getByRole("alert").filter({ hasText: /\w/ }) // Next's route announcer is an empty alert too
   }
 
@@ -43,6 +43,7 @@ export class OrderWizardPage {
   }
 
   async submitDetails(name: string) {
+    if (!(await this.customerName.inputValue())) await this.customerName.fill("E2E Customer")
     await this.propertyName.fill(name)
     await this.city.selectOption({ index: 1 })
     await this.continueButton.click()
@@ -70,6 +71,16 @@ export class OrderWizardPage {
   }
   removeCompass(slot: CompassSlot) {
     return this.page.getByRole("button", { name: `Remove ${slot} direction` })
+  }
+
+  /** "Enter Manually" toggle, then type degrees into a slot and save. */
+  async typeCompass(slot: CompassSlot, degrees: string) {
+    await this.page.getByRole("button", { name: "Enter Manually" }).click()
+    await this.degreesInput(slot).pressSequentially(degrees)
+    await this.page.getByRole("button", { name: `Save ${slot} direction` }).click()
+  }
+  degreesInput(slot: CompassSlot) {
+    return this.page.getByLabel(`${slot} direction (`)
   }
 
   async gotoReview() {

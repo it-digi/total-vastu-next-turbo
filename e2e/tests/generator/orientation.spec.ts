@@ -19,7 +19,7 @@ test.describe("report generator: plan orientation from the customer's compass", 
     }
 
     await workspace.open(order.id)
-    await workspace.markPresetRoomsAndConfirmPlot()
+    await workspace.confirmPlot()
     await workspace.goTo("3. Zones & Balance")
     await workspace.applyCustomerCompass.click()
     await workspace.goTo("1. Geometry & Rooms")

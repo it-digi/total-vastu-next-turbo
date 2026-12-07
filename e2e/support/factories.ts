@@ -10,7 +10,7 @@ export type Role = "admin" | "consultant" | "report_generator"
 export type TestUser = { id: string; phone: string; email: string; password: string; name: string }
 
 export const uniquePhone = () => `${PHONE_PREFIX}${String(randomInt(0, 10_000_000)).padStart(7, "0")}`
-const unique = (label: string) => `${label} ${randomUUID().slice(0, 6)}`
+export const unique = (label: string) => `${label} ${randomUUID().slice(0, 6)}`
 
 function must<T>(label: string, r: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (r.error) throw new Error(`${label}: ${r.error.message}`)
