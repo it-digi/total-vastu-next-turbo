@@ -1,10 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { sendEnquiry } from "../../../app/actions/contact"
 import { CLEAN, FIELDS, RULES, TOPICS, type Field } from "./contact-rules"
-
-// Free email relay (formsubmit.co), no key needed. The first message sends an activation link to this inbox.
-const ENDPOINT = "https://formsubmit.co/ajax/contact@totalvastu.com"
 
 const EMPTY: Record<Field, string> = { name: "", phone: "", email: "", topic: "", message: "" }
 
@@ -81,27 +79,12 @@ export function ContactForm() {
       return
     }
 
-    const name = values.name.trim().replace(/\s+/g, " ")
     setSending(true)
     try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({
-          _subject: `New enquiry from ${name} | Total Vastu`,
-          _template: "table",
-          _captcha: "false",
-          _honey: (form.elements.namedItem("website") as HTMLInputElement).value, // spam trap, must stay empty
-          name,
-          email: values.email,
-          phone: `+91 ${values.phone}`,
-          topic: values.topic,
-          message: values.message.trim(),
-        }),
-      })
-      const data: { success?: boolean | string } = await res.json().catch(() => ({}))
-      if (res.ok && String(data.success) === "true") setSent(true)
-      else setStatus("Sorry, we could not send your message. Please try again or call us.")
+      const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
+      const result = await sendEnquiry({ ...values, website })
+      if (result.ok) setSent(true)
+      else setStatus(result.error)
     } catch {
       setStatus("Could not reach the server. Check your internet and try again, or call us.")
     } finally {

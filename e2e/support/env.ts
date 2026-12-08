@@ -45,6 +45,11 @@ export function appEnv(stack: Stack): Record<string, string> {
     COMPASS_API_URL: `${URLS.ai}/compass`,
     CENTROID_API_URL: `${URLS.ai}/centroid`,
     EXTRACT_COORDINATES_API_URL: `${URLS.ai}/extract-coordinates`,
+    // Never the real mail service: these override whatever key is in the repo-root .env.
+    RESEND_API_URL: `${URLS.ai}/resend`,
+    RESEND_API_KEY: "e2e-resend-key",
+    CONTACT_FROM_EMAIL: "e2e@totalvastu.test",
+    CONTACT_TO_EMAIL: "inbox@totalvastu.test",
     NEXT_DIST_DIR: ".next-e2e",
   }
 }

@@ -26,14 +26,29 @@ test.describe("report generator: from analysis to the report", () => {
     await workspace.expectSaved()
     await expect.poll(async () => JSON.stringify((await db.from("report_workspaces").select("review").eq("order_id", order.id).single()).data?.review)).toContain("Reviewed on site")
 
-    // 5. Report preview and PDF export
+    // 5. Report preview: the review is on the remedies page, and no items are invented
     await workspace.goTo("5. Report")
-    await expect(page.getByText(/Villa|Customer|report/i).first()).toBeVisible()
+    await workspace.openReportPage("Remedies")
+    await expect(page.getByText("Reviewed on site")).toBeVisible()
+    await expect(page.getByText("PLACEHOLDER")).toHaveCount(0)
+    await workspace.openReportPage("Deep Residential Vastu")
+    await expect(page.getByText("No items were marked on this plan.")).toBeVisible()
     await workspace.goTo("3. Zones & Balance")
     const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), page.getByRole("button", { name: /Download PDF report/ }).click()])
     const path = await download.path()
     const bytes = (await import("node:fs")).readFileSync(path!)
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+  })
+
+  test("a delivered task has no Delivered button in the top bar", async ({ factory, openAs }) => {
+    const generator = await factory.createGenerator()
+    const order = await factory.createOrder()
+    await factory.deliverReport(order, generator)
+    const page = await openAs(generator)
+    const workspace = new WorkspacePage(page)
+    await workspace.open(order.id)
+    await expect(page.getByText("This report has been delivered to the customer.").first()).toBeVisible()
+    await expect(workspace.header.getByText("Delivered", { exact: true })).toHaveCount(0)
   })
 
   test("the map step shows the plot location tools and returns to the editor", async ({ factory, openAs }) => {

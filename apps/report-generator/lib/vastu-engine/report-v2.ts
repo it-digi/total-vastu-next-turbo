@@ -1,3 +1,4 @@
+import type { ConsultantReviewState } from './review.types';
 import type { Geometry, MethodologyConfig, Point, ZoneResult } from './types';
 import type {
   ChartBarData,
@@ -58,160 +59,14 @@ export const SEEDED_MARMA_POINTS: Array<{
   { pointId: '17', bodyPart: 'Toe (Angutha)', zones: 'SW', u: 0.08, v: 0.50 },
 ];
 
-/** Generates default fixtures matching sample report if none provided. */
-export function generateDefaultItemsForGeometry(geometry: Geometry): ItemMarker[] {
-  const xs = geometry.plot.map(p => p.x);
-  const ys = geometry.plot.map(p => p.y);
-  const minX = Math.min(...xs, 0);
-  const maxX = Math.max(...xs, 100);
-  const minY = Math.min(...ys, 0);
-  const maxY = Math.max(...ys, 100);
-  const width = Math.max(maxX - minX, 50);
-  const height = Math.max(maxY - minY, 50);
-
-  // If geometry has rooms, infer items from rooms
-  if (geometry.rooms && geometry.rooms.length > 0) {
-    const inferred: ItemMarker[] = [];
-    let toiletCount = 0;
-    let bedroomCount = 0;
-
-    // Entrance
-    if (geometry.entrances && geometry.entrances.length > 0) {
-      const ent = geometry.entrances[0];
-      inferred.push({
-        id: 'auto_ent',
-        itemType: 'entrance',
-        badge: 'E',
-        label: 'Entrance (E)',
-        geometry: {
-          type: 'line',
-          start: { x: ent.x - 15, y: ent.y },
-          end: { x: ent.x + 15, y: ent.y },
-        },
-      });
-    }
-
-    geometry.rooms.forEach(r => {
-      const c = polygonCentroid(r.polygon);
-      if (r.type === 'kitchen') {
-        inferred.push({
-          id: `auto_${r.id}`,
-          itemType: 'kitchen',
-          badge: 'K',
-          label: 'Kitchen (K)',
-          geometry: { type: 'point', point: c },
-          colors: { wall: 'Grey', ceiling: 'White', floor: 'Off-white', counterTop: 'White' },
-        });
-      } else if (r.type === 'mandir') {
-        inferred.push({
-          id: `auto_${r.id}`,
-          itemType: 'mandir',
-          badge: 'M',
-          label: 'Mandir (M)',
-          geometry: { type: 'point', point: c },
-        });
-      } else if (r.type === 'toilet') {
-        toiletCount++;
-        inferred.push({
-          id: `auto_${r.id}`,
-          itemType: 'toilet',
-          badge: `T${toiletCount}`,
-          label: `Toilet ${toiletCount} (T${toiletCount})`,
-          geometry: { type: 'point', point: c },
-          colors: { wall: 'Off-white' },
-        });
-      } else if (r.type === 'bedroom') {
-        bedroomCount++;
-        inferred.push({
-          id: `auto_${r.id}`,
-          itemType: 'bedroom',
-          badge: `OB${bedroomCount > 1 ? bedroomCount : ''}`,
-          label: `Other Bedroom (OB${bedroomCount > 1 ? bedroomCount : ''})`,
-          geometry: { type: 'area', polygon: r.polygon },
-          colors: { wall: 'Off-white', ceiling: 'White', floor: 'Off-white' },
-        });
-      }
-    });
-
-    if (inferred.length > 0) return inferred;
-  }
-
-  // Fallback standard fixtures matching sample report placements
-  const entX = minX + width * 0.68;
-  const entY = minY + height * 0.92;
-
-  return [
-    {
-      id: 'default_entrance',
-      itemType: 'entrance',
-      badge: 'E',
-      label: 'Entrance (E)',
-      geometry: {
-        type: 'line',
-        start: { x: entX - 16, y: entY },
-        end: { x: entX + 16, y: entY },
-      },
-    },
-    {
-      id: 'default_bedroom',
-      itemType: 'bedroom',
-      badge: 'OB',
-      label: 'Other Bedroom (OB)',
-      geometry: {
-        type: 'area',
-        polygon: [
-          { x: minX + width * 0.1, y: minY + height * 0.15 },
-          { x: minX + width * 0.35, y: minY + height * 0.15 },
-          { x: minX + width * 0.35, y: minY + height * 0.45 },
-          { x: minX + width * 0.1, y: minY + height * 0.45 },
-        ],
-      },
-      colors: { wall: 'Off-white', ceiling: 'White', floor: 'Off-white' },
-    },
-    {
-      id: 'default_kitchen',
-      itemType: 'kitchen',
-      badge: 'K',
-      label: 'Kitchen (K)',
-      geometry: {
-        type: 'point',
-        point: { x: minX + width * 0.52, y: minY + height * 0.78 },
-      },
-      colors: { wall: 'Grey', ceiling: 'White', floor: 'Off-white', counterTop: 'White' },
-    },
-    {
-      id: 'default_mandir',
-      itemType: 'mandir',
-      badge: 'M',
-      label: 'Mandir (M)',
-      geometry: {
-        type: 'point',
-        point: { x: minX + width * 0.42, y: minY + height * 0.28 },
-      },
-    },
-    {
-      id: 'default_toilet_1',
-      itemType: 'toilet',
-      badge: 'T1',
-      label: 'Toilet 1 (T1)',
-      geometry: {
-        type: 'point',
-        point: { x: minX + width * 0.38, y: minY + height * 0.35 },
-      },
-      colors: { wall: 'Off-white' },
-    },
-    {
-      id: 'default_toilet_2',
-      itemType: 'toilet',
-      badge: 'T2',
-      label: 'Toilet 2 (T2)',
-      geometry: {
-        type: 'point',
-        point: { x: minX + width * 0.42, y: minY + height * 0.48 },
-      },
-      colors: { wall: 'Off-white' },
-    },
-  ];
+/** Included findings that have something to say; unwritten placeholder texts never reach the customer. */
+function remediesFrom(review?: ConsultantReviewState): ReportModelV2['pages']['remedies'] {
+  const written = (text: string) => (text.includes('PLACEHOLDER') ? '' : text.trim());
+  const entries = Object.values(review?.findings ?? {})
+    .filter(f => f.included)
+    .map(f => ({ id: f.id, title: f.targetLabel, status: f.status, short: written(f.shortText), detail: written(f.detailText), note: f.consultantNotes.trim() }))
+    .filter(e => e.short || e.detail || e.note);
+  return { entries, generalNotes: review?.generalNotes?.trim() ?? '' };
 }
 
 export interface BuildReportModelOptions {
@@ -225,11 +80,13 @@ export interface BuildReportModelOptions {
   methodology: MethodologyConfig;
   items?: ItemMarker[];
   reviewOverrides?: Record<string, ItemReviewOverride>;
+  /** The consultant's reviewed findings, printed on the remedies page. */
+  review?: ConsultantReviewState;
 }
 
 /**
  * Builds the canonical ReportModelV2 JSON document.
- * Consumed identically by WebReportView and ReportPdfDocument.
+ * Consumed identically by WebReportViewV2 and ReportPdfDocumentV2.
  */
 export function buildReportModel(options: BuildReportModelOptions): ReportModelV2 {
   const {
@@ -243,6 +100,7 @@ export function buildReportModel(options: BuildReportModelOptions): ReportModelV
     methodology,
     items,
     reviewOverrides = {},
+    review,
   } = options;
 
   const centroid = polygonCentroid(geometry.plot);
@@ -373,8 +231,8 @@ export function buildReportModel(options: BuildReportModelOptions): ReportModelV
   };
 
   // 4. Item Placement Evaluation
-  const activeItems = (items && items.length > 0) ? items : generateDefaultItemsForGeometry(geometry);
-  const evaluatedItems: ItemEvaluationResult[] = activeItems.map(item => {
+  // Only items the consultant marked on the plan: a report must never grade things the home may not have.
+  const evaluatedItems: ItemEvaluationResult[] = (items ?? []).map(item => {
     const mapping = mapItemToSectors(item, geometry, methodology);
     const evaluated = evaluateItemPlacement(item, mapping.mappedCodes, methodology);
 
@@ -471,6 +329,7 @@ export function buildReportModel(options: BuildReportModelOptions): ReportModelV
       brahmBindu: centroid,
     },
     pages: {
+      remedies: remediesFrom(review),
       cover: {
         customerName,
         reportType: 'Deep Residential Vastu',

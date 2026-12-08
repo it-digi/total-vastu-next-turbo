@@ -321,23 +321,31 @@ describe('Report v2 Engine (Phase B)', () => {
       expect(model.pages.marma.points[0].bodyPart).toBe('Head Top (Sir)');
     });
 
-    it('synthesizes default fixtures when items list is omitted', () => {
+    it('never invents items when none were marked, even with rooms drawn', () => {
+      const model = buildReportModel({ propertyId: 'p', propertyName: 'Plan', geometry: testPlan30x50Geometry, methodology });
+
+      expect(model.pages.itemPlacement.items).toEqual([]);
+    });
+
+    it('lists only included, written remedies and never prints placeholder text', () => {
+      const finding = (id: string, over: object) => ({ id, type: 'zone' as const, targetCode: id, targetLabel: id, status: 'Deficit', summary: '', shortText: 'Add plants', detailText: 'Keep two plants here.', included: true, consultantNotes: '', ...over });
+      const placeholder = 'PLACEHOLDER — consultant to supply';
       const model = buildReportModel({
-        propertyId: 'prop-empty',
-        propertyName: 'Empty Items Test Plan',
-        customerName: 'Tushar Jhamb',
-        consultantName: 'Amit Jhamb',
-        geometry: testPlan30x50Geometry,
-        methodology,
+        propertyId: 'p', propertyName: 'Plan', geometry: testPlan30x50Geometry, methodology,
+        review: {
+          generalNotes: ' Revisit in a month ',
+          findings: {
+            kept: finding('kept', {}),
+            excluded: finding('excluded', { included: false }),
+            unwritten: finding('unwritten', { shortText: placeholder, detailText: placeholder }),
+            noteOnly: finding('noteOnly', { shortText: placeholder, detailText: placeholder, consultantNotes: 'Move the sink' }),
+          },
+        },
       });
 
-      expect(model.pages.itemPlacement.items.length).toBeGreaterThanOrEqual(4);
-      const badges = model.pages.itemPlacement.items.map(it => it.badge);
-      expect(badges).toContain('E');
-      expect(badges).toContain('OB');
-      expect(badges).toContain('K');
-      expect(badges).toContain('M');
-      expect(badges).toContain('T1');
+      expect(model.pages.remedies.entries.map(e => e.id)).toEqual(['kept', 'noteOnly']);
+      expect(model.pages.remedies.entries[1]).toMatchObject({ short: '', detail: '', note: 'Move the sink' });
+      expect(model.pages.remedies.generalNotes).toBe('Revisit in a month');
     });
 
     it('successfully renders ReportPdfDocumentV2 into a multi-page PDF blob', async () => {

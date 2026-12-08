@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { sendEnquiry } from "../../app/actions/contact"
 import { CTASection } from "../cta-section"
 import { ContactForm } from "../landing/home/contact-form"
 import { CLEAN, RULES } from "../landing/home/contact-rules"
 import { LandingPage } from "../landing/landing-page"
 
+jest.mock("../../app/actions/contact", () => ({ sendEnquiry: jest.fn() }))
 jest.mock("next/font/google", () => ({ Poppins: () => ({ variable: "poppins" }) }))
 
 let reducedMotion = false
@@ -13,6 +15,7 @@ let observers: { cb: (entries: { isIntersecting: boolean; target: Element }[]) =
 afterEach(() => jest.useRealTimers())
 
 beforeEach(() => {
+  jest.mocked(sendEnquiry).mockReset()
   reducedMotion = false
   observers = []
   class IO {
@@ -103,29 +106,28 @@ describe("contact form", () => {
   })
 
   it("blocks an empty form and focuses the first bad field", async () => {
-    global.fetch = jest.fn()
     render(<ContactForm />)
     await send()
     expect(screen.getByLabelText(/Full name/)).toHaveFocus()
     expect(screen.getByText("Please choose one option.")).toBeInTheDocument()
-    expect(fetch).not.toHaveBeenCalled()
+    expect(sendEnquiry).not.toHaveBeenCalled()
   })
 
-  it("posts a valid enquiry and shows the thank-you box", async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: "true" }) })
+  it("sends a valid enquiry and shows the thank-you box", async () => {
+    jest.mocked(sendEnquiry).mockResolvedValue({ ok: true })
     render(<ContactForm />)
     await fill()
     await send()
-    expect(JSON.parse((fetch as jest.Mock).mock.calls[0][1].body)).toMatchObject({ name: "Asha Rao", phone: "+91 9876543210" })
+    expect(sendEnquiry).toHaveBeenCalledWith(expect.objectContaining({ name: "Asha Rao", phone: "9876543210", website: "" }))
     await userEvent.click(screen.getByRole("button", { name: "Send another message" }))
     expect(screen.getByLabelText(/Full name/)).toHaveValue("")
   })
 
   it.each([
-    ["a rejected request", () => Promise.resolve({ ok: false, json: async () => ({}) }), /could not send/],
+    ["a rejected request", () => Promise.resolve({ ok: false as const, error: "Please wait a minute." }), /wait a minute/],
     ["a network failure", () => Promise.reject(new Error("offline")), /Could not reach/],
   ])("keeps the input after %s", async (_, response, message) => {
-    global.fetch = jest.fn(response) as never
+    jest.mocked(sendEnquiry).mockImplementation(response)
     render(<ContactForm />)
     await fill()
     await send()

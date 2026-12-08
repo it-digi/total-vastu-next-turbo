@@ -138,7 +138,7 @@ export function SubmittedCard({ order }: { order: SubmittedOrder }) {
           variant="outline"
           className="h-12 rounded-xl border-[#ebe5df] bg-white px-6 text-sm font-semibold text-slate-900"
         >
-          <a href="mailto:support@totalvastu.com">Contact Support</a>
+          <a href="mailto:contact@totalvastu.com">Contact Support</a>
         </UIButton>
         <UIButton asChild className="h-12 flex-1 rounded-xl bg-orange-600 text-sm font-semibold text-white hover:bg-orange-600/90">
           <Link href="/reports">Go to My Reports</Link>

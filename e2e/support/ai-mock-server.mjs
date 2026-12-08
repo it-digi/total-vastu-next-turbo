@@ -9,10 +9,13 @@
 //   POST /centroid  answers by the mode set with POST /__control {"centroid": ...}:
 //       ok | zero-size | empty-boundary | nan | 500 | garbage
 //   POST /extract-coordinates  always answers the same latitude/longitude
+//   POST /resend/emails  the mail service: stores the email; a message containing "e2e-mail-down" gets a 500
+//   GET /__emails -> every email accepted so far
 //   GET /__calls -> { compass, centroid } call counters       POST /__reset -> counters 0, centroid "ok"
 import http from "node:http"
 
 const state = { compass: 0, centroid: 0, mode: "ok" }
+const emails = []
 const GOOD = {
   centroid: { x: 500, y: 400 },
   coordinate_system: { origin: "top_left", image_width: 1000, image_height: 800 },
@@ -33,7 +36,14 @@ http
 
       if (req.url === "/__health") return json(200, {})
       if (req.url === "/__calls") return json(200, { compass: state.compass, centroid: state.centroid })
+      if (req.url === "/__emails") return json(200, emails)
+      if (req.url === "/resend/emails") {
+        if (raw.includes("e2e-mail-down")) return json(500, { message: "down" })
+        emails.push(JSON.parse(Buffer.concat(chunks).toString("utf8")))
+        return json(200, { id: `email-${emails.length}` })
+      }
       if (req.url === "/__reset") {
+        emails.length = 0
         Object.assign(state, { compass: 0, centroid: 0, mode: "ok" })
         return json(200, {})
       }

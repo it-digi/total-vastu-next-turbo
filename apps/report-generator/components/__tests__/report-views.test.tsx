@@ -83,6 +83,19 @@ describe('WebReportViewV2', () => {
     expect(onDownloadPdf).toHaveBeenCalled();
     expect(onBackToEditor).toHaveBeenCalled();
   });
+  it('has a remedies page only when there is something to say, and says so when no items were marked', async () => {
+    const entry = { id: 'n', title: 'North (N)', status: 'Excess', short: 'Add plants', detail: 'Keep two plants here.', note: 'Seen on plan' };
+    const model = { ...reportModel, pages: { ...reportModel.pages, remedies: { entries: [entry], generalNotes: 'Revisit in a month' }, itemPlacement: { items: [], paginatedPages: [{ pageIndex: 0, items: [] }] } } };
+    const { unmount } = render(<WebReportViewV2 reportModel={model} geometry={geometry} methodology={methodology} />);
+    await userEvent.click(screen.getByRole('button', { name: /\. Remedies$/ }));
+    for (const text of ['North (N)', 'Add plants', 'Keep two plants here.', /Seen on plan/, 'Revisit in a month']) expect(screen.getByText(text)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Deep Residential Vastu/ }));
+    expect(screen.getByText('No items were marked on this plan.')).toBeInTheDocument();
+    unmount();
+
+    render(<WebReportViewV2 reportModel={{ ...model, pages: { ...model.pages, remedies: { entries: [], generalNotes: '' } } }} geometry={geometry} methodology={methodology} />);
+    expect(screen.queryByRole('button', { name: /\. Remedies$/ })).toBeNull();
+  });
   it('renders without the optional props', () => {
     render(<WebReportViewV2 reportModel={reportModel} geometry={geometry} methodology={methodology} />);
     expect(document.body.textContent).toContain(reportModel.metadata.customerName);

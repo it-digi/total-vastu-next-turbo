@@ -18,9 +18,9 @@ import {
   type MethodologyConfig,
 } from '../../lib/vastu-engine';
 import { buildReportModel } from '../../lib/vastu-engine/report-v2';
+import type { ReportModelV2 } from '../../lib/vastu-engine/report-v2.types';
 import type { Floor, Property } from '../../lib/repo/types';
 import { loadPlanImage, type ProcessedPlanImage } from '../../lib/upload/process-file';
-import { generateCompositeOverlay } from '../../lib/upload/composite-overlay';
 import { compositeAllReportPages } from '../../lib/upload/composite-report-pages';
 import { applyCentroid } from '../../lib/centroid/apply';
 import { detectCentroid } from '../../lib/centroid/client';
@@ -35,8 +35,7 @@ import { ZonalBarChart } from '../chart/ZonalBarChart';
 import { ConsultantReviewScreen } from '../review/ConsultantReviewScreen';
 import { WebReportView } from '../report/WebReportView';
 import { WebReportViewV2 } from '../report/WebReportViewV2';
-import { buildReportPdfBlob, downloadReportPdf } from '../report-pdf/ReportPdfDocument';
-import { downloadReportPdfV2 } from '../report-pdf/ReportPdfDocumentV2';
+import { buildReportPdfV2Blob, downloadReportPdfV2 } from '../report-pdf/ReportPdfDocumentV2';
 import { Alert, EmptyState, PrimaryButton, SecondaryButton } from './parts';
 import { WorkspaceHeader, type SaveState, type StepId } from './header';
 import { CustomerPanel } from './customer-panel';
@@ -340,24 +339,39 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
     }
   }
 
-  const reportModelV2 = useMemo(() => {
-    if (!geometry.plot || geometry.plot.length < 3) return null;
-    try {
-      return buildReportModel({
+  const modelFor = useCallback(
+    (g: Geometry, review?: ConsultantReviewState) =>
+      buildReportModel({
+        review,
         propertyId: property.id,
         propertyName: property.name,
         customerName: task.client,
         consultantName: 'Total Vastu',
         consultantTitle: 'VASTU ANALYSIS',
-        geometry,
+        geometry: g,
         methodology,
-        items: geometry.items ?? [],
-      });
+        items: g.items ?? [],
+      }),
+    [property, methodology, task],
+  );
+
+  const reportModelV2 = useMemo(() => {
+    if (!geometry.plot || geometry.plot.length < 3) return null;
+    try {
+      return modelFor(geometry, reviewState ?? undefined);
     } catch (e) {
       console.warn('buildReportModel error:', e);
       return null;
     }
-  }, [property, geometry, methodology, task]);
+  }, [geometry, reviewState, modelFor]);
+
+  /** Everything the report PDF needs, for the download buttons and for delivery. */
+  async function pdfPropsFor(reportModel: ReportModelV2, g: Geometry, plan: { dataUrl: string; width: number; height: number } | null) {
+    const overlays = plan
+      ? await compositeAllReportPages({ planImageSrc: plan.dataUrl, imageWidth: plan.width, imageHeight: plan.height, geometry: g, methodology, reportModel })
+      : undefined;
+    return { reportModel, planImageSrc: plan?.dataUrl, overlays };
+  }
 
   // ---- workflow: verify -> prepare -> deliver ----------------------------------------------------
   async function startReport() {
@@ -402,19 +416,10 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
         const floorAnalysis = analyzeGeometry(entry.geometry, methodology, knowledgeBase);
         const review = (f.id === activeFloorId ? reviewState : entry.review) ?? buildInitialReviewState(floorAnalysis);
         summaries.push({ label: f.label, analysis: floorAnalysis, review });
-        const overlay = await generateCompositeOverlay(plan.dataUrl, plan.width, plan.height, entry.geometry, methodology);
-        parts.push(
-          await buildReportPdfBlob({
-            property,
-            floor: floors.find((x) => x.id === f.id)!,
-            geometry: entry.geometry,
-            analysis: floorAnalysis,
-            methodology,
-            overlayImageSrc: overlay || plan.dataUrl,
-            planImageSrc: plan.dataUrl,
-            reviewState: review,
-          }),
-        );
+        const model = modelFor(entry.geometry, review);
+        // The cover is the only place that can say which floor a merged report section belongs to.
+        if (many) model.metadata.reportType = `${model.metadata.reportType} · ${f.label}`;
+        parts.push(await buildReportPdfV2Blob(await pdfPropsFor(model, entry.geometry, plan)));
       }
       const { blob, pages: pageTotal } = await mergePdfs(parts);
 
@@ -457,46 +462,14 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
     //   alert('Mark at least one room in the editor before exporting.');
     //   return setStep('editor');
     // }
-    if (!analysis || !planImage) return;
-    setBusy('Compositing the Shakti Chakra overlay and generating the PDF…');
-    try {
-      const overlay = await generateCompositeOverlay(planImage.dataUrl, planImage.width, planImage.height, geometry, methodology);
-      await downloadReportPdf({
-        property,
-        floor,
-        geometry,
-        analysis,
-        methodology,
-        overlayImageSrc: overlay || planImage.dataUrl,
-        planImageSrc: planImage.dataUrl,
-        reviewState: reviewState ?? undefined,
-      });
-    } catch (err) {
-      console.error('PDF export error:', err);
-      alert('PDF generation error: ' + (err instanceof Error ? err.message : String(err)));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function exportPdfV2() {
-    if (!reportModelV2) return alert('Set up the plot polygon in the editor first.');
+    if (!reportModelV2) return;
     setBusy('Compositing floor plan overlays and charts…');
     try {
-      const overlays = planImage
-        ? await compositeAllReportPages({
-            planImageSrc: planImage.dataUrl,
-            imageWidth: planImage.width,
-            imageHeight: planImage.height,
-            geometry,
-            methodology,
-            reportModel: reportModelV2,
-          })
-        : undefined;
+      const props = await pdfPropsFor(reportModelV2, geometry, planImage);
       setBusy('Rendering the client report PDF…');
-      await downloadReportPdfV2({ reportModel: reportModelV2, planImageSrc: planImage?.dataUrl, overlays });
+      await downloadReportPdfV2(props);
     } catch (err) {
-      console.error('Report v2 PDF export error:', err);
+      console.error('PDF export error:', err);
       alert('PDF generation error: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setBusy(null);
@@ -538,7 +511,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
       >
         Generate report
       </PrimaryButton>
-    ) : (
+    ) : task.status === 'delivered' ? null : (
       <span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700">
         {STATUS_LABEL[task.status] ?? task.status}
       </span>
@@ -835,7 +808,7 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
                 planImageSrc={planImage?.dataUrl}
                 imageWidth={planImage?.width || 800}
                 imageHeight={planImage?.height || 600}
-                onDownloadPdf={exportPdfV2}
+                onDownloadPdf={exportPdf}
                 onBackToEditor={() => setStep('editor')}
               />
             </div>

@@ -14,6 +14,7 @@ module.exports = {
     'app/**/*.{ts,tsx}',
     'components/**/*.{ts,tsx}',
     'lib/**/*.{ts,tsx}',
+    'emails/**/*.{ts,tsx}',
     'proxy.ts',
     '!**/*.d.ts',
     '!**/__tests__/**',

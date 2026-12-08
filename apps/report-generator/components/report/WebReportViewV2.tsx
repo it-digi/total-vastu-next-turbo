@@ -35,6 +35,7 @@ export const WebReportViewV2: React.FC<WebReportViewV2Props> = ({
     { id: 'shaktiChakra', title: 'Shakti Chakra' },
     { id: 'zones16', title: '16 Zones Area Analysis' },
     { id: 'items', title: 'Deep Residential Vastu' },
+    ...(pages.remedies.entries.length > 0 || pages.remedies.generalNotes ? [{ id: 'remedies', title: 'Remedies' }] : []),
     { id: 'marma', title: 'Marma Report' },
     { id: 'devta4', title: '4-Devta' },
     { id: 'devta8', title: '8-Devta' },
@@ -225,6 +226,28 @@ export const WebReportViewV2: React.FC<WebReportViewV2Props> = ({
             </div>
           )}
 
+          {currentPage.id === 'remedies' && (
+            <div className="w-full flex-1 space-y-4 text-xs">
+              {pages.remedies.entries.map(entry => (
+                <div key={entry.id} className="border-b border-[#A8A8A8]/20 pb-3 space-y-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-sm font-bold text-[#0F172A]">{entry.title}</h3>
+                    <span className="font-bold text-orange-600">{entry.status}</span>
+                  </div>
+                  {entry.short && <p className="font-semibold text-[#334155]">{entry.short}</p>}
+                  {entry.detail && entry.detail !== entry.short && <p className="text-[#4B5563]">{entry.detail}</p>}
+                  {entry.note && <p className="text-[#717889]">Consultant note: {entry.note}</p>}
+                </div>
+              ))}
+              {pages.remedies.generalNotes && (
+                <div>
+                  <h3 className="text-sm font-bold text-[#0F172A]">General notes</h3>
+                  <p className="text-[#4B5563] whitespace-pre-wrap">{pages.remedies.generalNotes}</p>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Page 5: Deep Residential Vastu (Items & Table) */}
           {currentPage.id === 'items' && (
             <div className="space-y-5 flex-1">
@@ -251,6 +274,11 @@ export const WebReportViewV2: React.FC<WebReportViewV2Props> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#A8A8A8]/20 bg-white">
+                    {pages.itemPlacement.items.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="py-4 px-3 text-[#717889]">No items were marked on this plan.</td>
+                      </tr>
+                    )}
                     {pages.itemPlacement.items.map(item => (
                       <tr key={item.itemId} className="hover:bg-[#FFFBF5]">
                         <td className="py-3 px-3 align-top font-bold text-[#0F172A]">

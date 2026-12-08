@@ -12,7 +12,6 @@ const mockCentroid = vi.fn();
 const mockUpload = vi.fn();
 const mockMerge = vi.fn();
 const mockBuildPdf = vi.fn();
-const mockDownload = vi.fn();
 const mockDownloadV2 = vi.fn();
 const mockOverlay = vi.fn();
 const mockAllPages = vi.fn();
@@ -24,8 +23,7 @@ vi.mock('../../lib/upload/composite-report-pages', () => ({ compositeAllReportPa
 vi.mock('../../lib/centroid/client', () => ({ detectCentroid: (...a: unknown[]) => mockCentroid(...a) }));
 vi.mock('../../lib/supabase/client', () => ({ createClient: () => ({ storage: { from: () => ({ upload: (...a: unknown[]) => mockUpload(...a) }) } }) }));
 vi.mock('../../lib/report-submission', async (orig) => ({ ...(await orig<typeof import('../../lib/report-submission')>()), mergePdfs: (...a: unknown[]) => mockMerge(...a) }));
-vi.mock('../report-pdf/ReportPdfDocument', () => ({ buildReportPdfBlob: (...a: unknown[]) => mockBuildPdf(...a), downloadReportPdf: (...a: unknown[]) => mockDownload(...a) }));
-vi.mock('../report-pdf/ReportPdfDocumentV2', () => ({ downloadReportPdfV2: (...a: unknown[]) => mockDownloadV2(...a) }));
+vi.mock('../report-pdf/ReportPdfDocumentV2', () => ({ buildReportPdfV2Blob: (...a: unknown[]) => mockBuildPdf(...a), downloadReportPdfV2: (...a: unknown[]) => mockDownloadV2(...a) }));
 
 // Stand-ins for the heavy children: each exposes the callbacks the workspace gave it as buttons.
 let editorProps: Record<string, any> = {};
@@ -272,15 +270,15 @@ describe('Workspace: exports', () => {
     await mount(ready());
     await click('3. Zones & Balance');
     await click(/Download PDF report/);
-    await waitFor(() => expect(mockDownload).toHaveBeenCalled());
-    expect(mockOverlay).toHaveBeenCalled();
+    await waitFor(() => expect(mockDownloadV2).toHaveBeenCalled());
+    expect(mockAllPages).toHaveBeenCalled();
   });
   it('exports without any rooms, and reports a failing generator', async () => {
     await mount(task({ floors: [floor('1', { geometry: { ...goodGeometry(), rooms: [] } })] }));
     await click('3. Zones & Balance');
     await click(/Download PDF report/);
-    await waitFor(() => expect(mockDownload).toHaveBeenCalled());
-    mockDownload.mockRejectedValue(new Error('pdf boom'));
+    await waitFor(() => expect(mockDownloadV2).toHaveBeenCalled());
+    mockDownloadV2.mockRejectedValue(new Error('pdf boom'));
     cleanupAll();
     await mount(ready());
     await click('3. Zones & Balance');
@@ -332,6 +330,7 @@ describe('Workspace: workflow', () => {
     await mount(task({ status: 'delivered', floors: [floor('1', { geometry: goodGeometry() })] }));
     expect(screen.getByText('This report has been delivered to the customer.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Generate report' })).toBeNull();
+    expect(screen.queryByText('Delivered', { exact: true })).toBeNull(); // no status pill in the top bar
     await click('1. Geometry & Rooms');
     expect(screen.getByText('Editing is locked')).toBeInTheDocument();
     await click('2. Maps & Orientation');
@@ -375,6 +374,8 @@ describe('Workspace: delivery', () => {
     expect(sent).toMatchObject({ orderId: 'o1', pages: 6, notes: 'Looks fine' });
     expect(sent.path).toMatch(/^o1\/.+\.pdf$/);
     expect(mockUpload).toHaveBeenCalled();
+    // the delivered PDF carries the review, not just the plan
+    expect(mockBuildPdf.mock.calls[0]![0].reportModel.pages.remedies).toBeDefined();
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     expect(await screen.findByText('Report delivered. The customer can download it now.')).toBeInTheDocument();
   });
@@ -384,6 +385,8 @@ describe('Workspace: delivery', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Generate report' }));
     await waitFor(() => expect(a.submitReport).toHaveBeenCalled());
     expect(mockBuildPdf).toHaveBeenCalledTimes(2);
+    // Each floor's cover names its floor, otherwise the merged sections look identical.
+    expect(mockBuildPdf.mock.calls.map(([p]) => p.reportModel.metadata.reportType)).toEqual([expect.stringContaining('Floor 1'), expect.stringContaining('Floor 2')]);
     expect(mockMerge.mock.calls[0]![0]).toHaveLength(2);
   });
   it.each([

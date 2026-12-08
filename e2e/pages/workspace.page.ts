@@ -8,6 +8,7 @@ export type Step = "1. Geometry & Rooms" | "2. Maps & Orientation" | "3. Zones &
 export class WorkspacePage {
   /** editor: the orientation control (0 = North at the bottom of the plan, growing clockwise) */
 
+  readonly header: Locator
   readonly loading: Locator
   readonly saved: Locator
   readonly customerPanel: Locator
@@ -22,6 +23,7 @@ export class WorkspacePage {
   readonly deliverDialog: Locator
 
   constructor(readonly page: Page) {
+    this.header = this.page.locator("header").first()
     this.loading = this.page.getByText("Loading the floor plan…")
     this.saved = this.page.getByText("All changes saved")
     this.customerPanel = this.page.getByRole("complementary", { name: "Customer submission" })
@@ -50,6 +52,11 @@ export class WorkspacePage {
   }
   async goTo(name: Step) {
     await this.step(name).click()
+  }
+
+  /** A page of the on-screen report preview, picked from its tab bar. */
+  async openReportPage(title: string) {
+    await this.page.getByRole("button", { name: new RegExp(`^\\d+\\. ${title}$`) }).click()
   }
 
   async openCustomerPanel() {

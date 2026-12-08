@@ -15,7 +15,7 @@ export function Footer() {
               <h3>Services</h3>
               <ul>
                 <li><Link href="/order/property-type">Home Vastu report</Link></li>
-                <li><Link href="# consultants">Consultants</Link></li>
+                <li><Link href="#consultants">Consultants</Link></li>
                 <li><a href="#property-types">Industrial Vastu</a></li>
                 <li><a href="#pricing">Pricing</a></li>
               </ul>

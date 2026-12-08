@@ -1,142 +1,70 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
 import { pdf } from '@react-pdf/renderer';
-import {
-  analyzeGeometry,
-  getDefaultMethodology,
-  getDefaultKnowledgeBase,
-  buildInitialReviewState,
-  type Geometry,
-} from '../index';
-import { ReportPdfDocument } from '../../../components/report-pdf/ReportPdfDocument';
+import { PDFDocument } from 'pdf-lib';
+import { getDefaultMethodology, type Geometry, type ItemMarker } from '../index';
+import { buildReportModel } from '../report-v2';
+import type { ConsultantReviewState } from '../review.types';
+import { ReportPdfDocumentV2 } from '../../../components/report-pdf/ReportPdfDocumentV2';
 
-describe('PDF Report Generation with PRD §13 Remedies', () => {
-  it('generates multi-page report containing Zone Remedies and Wrong Placement Room pages', async () => {
-    const methodology = getDefaultMethodology();
-    const kb = getDefaultKnowledgeBase();
+const geometry: Geometry = {
+  plot: [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 50 }, { x: 0, y: 50 }],
+  centre: { x: 15, y: 25 },
+  upBearing: 0,
+  northRef: 'true',
+  ftPerPx: 1,
+  rooms: [],
+};
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==';
+const OVERLAYS = ['brahmBindu', 'shaktiChakra', 'zones16', 'zones16Chart', 'items', 'marma', 'devta4', 'devta4Chart', 'devta8', 'devta8Chart', 'devta32', 'devta32Chart', 'allDevtas'];
 
-    // 30x50 ft test plan with deliberate defects to test remedy pages:
-    // 1. Mandir in NW (Wrong placement)
-    // 2. Kitchen in NE (Wrong placement)
-    // 3. Stairs in SW (Acceptable)
-    // 4. Bedroom in ESE (Wrong placement)
-    const testGeometry: Geometry = {
-      plot: [
-        { x: 0, y: 0 },
-        { x: 30, y: 0 },
-        { x: 30, y: 50 },
-        { x: 0, y: 50 },
-      ],
-      centre: { x: 15, y: 25 },
-      upBearing: 0,
-      northRef: 'true',
-      ftPerPx: 1.0,
-      rooms: [
-        {
-          id: 'mandir_nw',
-          label: 'Puja Mandir',
-          type: 'mandir',
-          polygon: [
-            { x: 1, y: 14 },
-            { x: 9, y: 14 },
-            { x: 9, y: 20 },
-            { x: 1, y: 20 },
-          ],
-        },
-        {
-          id: 'kitchen_ne',
-          label: 'Kitchen',
-          type: 'kitchen',
-          polygon: [
-            { x: 20, y: 13 },
-            { x: 27, y: 13 },
-            { x: 27, y: 19 },
-            { x: 20, y: 19 },
-          ],
-        },
-        {
-          id: 'stairs_sw',
-          label: 'Staircase',
-          type: 'stairs',
-          polygon: [
-            { x: 1, y: 30 },
-            { x: 9, y: 30 },
-            { x: 9, y: 36 },
-            { x: 1, y: 36 },
-          ],
-        },
-        {
-          id: 'bed_ese',
-          label: 'Master Bedroom',
-          type: 'bedroom',
-          polygon: [
-            { x: 20, y: 24 },
-            { x: 29, y: 24 },
-            { x: 29, y: 32 },
-            { x: 20, y: 32 },
-          ],
-        },
-      ],
-    };
+const items: ItemMarker[] = (['entrance', 'kitchen', 'mandir', 'toilet', 'bedroom'] as const).map((itemType, i) => ({
+  id: itemType,
+  itemType,
+  badge: itemType[0]!.toUpperCase(),
+  label: itemType,
+  geometry: { type: 'point', point: { x: 5 + i * 5, y: 10 + i * 7 } },
+  colors: { wall: 'Grey' },
+}));
 
-    const analysis = analyzeGeometry(testGeometry, methodology, kb);
-    expect(analysis.roomPlacements).toBeDefined();
-    expect(analysis.zoneRemedies).toBeDefined();
+const review = (count: number): ConsultantReviewState => ({
+  generalNotes: 'Revisit in a month',
+  findings: Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `z${i}`,
+      { id: `z${i}`, type: 'zone' as const, targetCode: 'N', targetLabel: `Zone ${i}`, status: 'Excess', summary: '', shortText: 'Add plants', detailText: 'Keep this corner light. '.repeat(15), included: true, consultantNotes: 'Seen' },
+    ]),
+  ),
+});
 
-    const reviewState = buildInitialReviewState(analysis);
-    expect(Object.keys(reviewState.findings).length).toBeGreaterThan(0);
+async function pages(options: { items?: ItemMarker[]; review?: ConsultantReviewState }, images = false) {
+  const reportModel = buildReportModel({ propertyId: 'p', propertyName: 'Test Plan', geometry, methodology: getDefaultMethodology(), ...options });
+  const blob = await pdf(
+    <ReportPdfDocumentV2
+      reportModel={reportModel}
+      planImageSrc={images ? PNG : undefined}
+      overlays={images ? Object.fromEntries(OVERLAYS.map((k) => [k, PNG])) : undefined}
+    />,
+  ).toBlob();
+  return (await PDFDocument.load(await blob.arrayBuffer())).getPageCount();
+}
 
-    // Verify room findings are flagged
-    const wrongRooms = Object.values(reviewState.findings).filter(
-      f => f.type === 'room' && f.status === 'Wrong placement'
-    );
-    expect(wrongRooms.length).toBeGreaterThanOrEqual(3);
+describe('Report PDF', () => {
+  it('adds remedy pages only for a review, flowing onto more pages as it grows', async () => {
+    const without = await pages({});
+    const short = await pages({ review: review(1) });
+    const long = await pages({ review: review(30) });
+    expect(short).toBe(without + 1);
+    expect(long).toBeGreaterThan(short);
+  }, 60_000);
 
-    // Render PDF Document to Buffer
-    const doc = (
-      <ReportPdfDocument
-        property={{
-          id: 'prop-test-plan',
-          name: 'Test Floor Plan 30x50',
-          address: 'Plot 30x50, Test Colony',
-          lat: 28.6139,
-          lng: 77.209,
-          created_at: new Date().toISOString(),
-        }}
-        floor={{
-          id: 'floor-ground',
-          property_id: 'prop-test-plan',
-          level: 0,
-          label: 'Ground Floor',
-          created_at: new Date().toISOString(),
-        }}
-        geometry={testGeometry}
-        analysis={analysis}
-        methodology={methodology}
-        reviewState={reviewState}
-      />
-    );
+  it('renders marked items, with a continuation page, and the plan images', async () => {
+    expect(await pages({ items }, true)).toBeGreaterThan(await pages({}));
+  }, 60_000);
 
-    const blob = await pdf(doc).toBlob();
-    expect(blob).toBeDefined();
+  it('falls back to the plan image where there is no overlay', async () => {
+    const reportModel = buildReportModel({ propertyId: 'p', propertyName: 'Test Plan', geometry, methodology: getDefaultMethodology() });
+    const blob = await pdf(<ReportPdfDocumentV2 reportModel={reportModel} planImageSrc={PNG} />).toBlob();
     expect(blob.size).toBeGreaterThan(1000);
-
-    const arrayBuf = await blob.arrayBuffer();
-    const pdfBuffer = Buffer.from(arrayBuf);
-
-    // Valid PDF signature check
-    const headerStr = pdfBuffer.subarray(0, 5).toString('ascii');
-    expect(headerStr).toBe('%PDF-');
-
-    // Save sample PDF for inspection / artifacts
-    const outDir = path.resolve(process.cwd(), 'public');
-    if (!fs.existsSync(outDir)) {
-      fs.mkdirSync(outDir, { recursive: true });
-    }
-    const outPath = path.join(outDir, 'sample_test_plan_report.pdf');
-    fs.writeFileSync(outPath, pdfBuffer);
-    expect(fs.existsSync(outPath)).toBe(true);
-  });
+  }, 60_000);
 });

@@ -33,6 +33,18 @@ test.describe("order: review & payment", () => {
     await expect(page.getByRole("link", { name: "Add Compass" })).toHaveCount(0)
   })
 
+  test("a report costs Rs 1,499: shown on the button and charged", async ({ factory, openAs, db }) => {
+    const customer = await factory.createUser()
+    const order = await factory.createOrder({ customer, status: "draft", compass: FULL_COMPASS })
+    const page = await openAs(customer)
+    const wizard = new OrderWizardPage(page)
+    await wizard.gotoReview()
+    await expect(wizard.pay).toHaveText(/₹1,499/)
+    await wizard.pay.click()
+    await page.waitForURL(/submitted/)
+    expect((await db.from("payments").select("amount_paise").eq("order_id", order.id).single()).data).toEqual({ amount_paise: 149900 })
+  })
+
   test("review without any order cannot be paid", async ({ factory, openAs }) => {
     const page = await openAs(await factory.createUser())
     const wizard = new OrderWizardPage(page)

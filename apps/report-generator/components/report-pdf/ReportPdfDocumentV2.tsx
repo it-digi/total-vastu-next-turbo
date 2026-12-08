@@ -247,7 +247,7 @@ export const ReportPdfDocumentV2: React.FC<ReportPdfDocumentV2Props> = ({
 
   // Render Footer for standard content pages
   const renderFooter = () => (
-    <View style={styles.footer}>
+    <View style={styles.footer} fixed>
       <Text style={styles.footerText}>Client Name: {metadata.customerName}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Svg width={10} height={11}>
@@ -491,6 +491,7 @@ export const ReportPdfDocumentV2: React.FC<ReportPdfDocumentV2Props> = ({
             <Text style={{ width: '50%' }}>Remedy</Text>
           </View>
           {firstPageItems.map(renderItemRow)}
+          {firstPageItems.length === 0 && <Text style={{ padding: 8, color: '#64748B' }}>No items were marked on this plan.</Text>}
         </View>
         {renderFooter()}
       </Page>
@@ -508,6 +509,31 @@ export const ReportPdfDocumentV2: React.FC<ReportPdfDocumentV2Props> = ({
             </View>
             {remainingPageItems.map(renderItemRow)}
           </View>
+          {renderFooter()}
+        </Page>
+      )}
+
+      {/* Remedies: flows onto as many pages as it needs */}
+      {(pages.remedies.entries.length > 0 || pages.remedies.generalNotes !== '') && (
+        <Page size="A4" style={styles.page}>
+          <View fixed>{renderHeader('Remedies')}</View>
+          {pages.remedies.entries.map(entry => (
+            <View key={entry.id} style={{ marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }} minPresenceAhead={30}>
+                <Text style={{ fontSize: 10, fontWeight: 'bold', color: '#0F172A' }}>{entry.title}</Text>
+                <Text style={{ fontSize: 8, fontWeight: 'bold', color: '#EA580C' }}>{entry.status}</Text>
+              </View>
+              {entry.short !== '' && <Text style={{ fontWeight: 'bold', color: '#334155', marginBottom: 2 }}>{entry.short}</Text>}
+              {entry.detail !== '' && entry.detail !== entry.short && <Text style={{ fontSize: 8.5, color: '#334155', lineHeight: 1.4 }}>{entry.detail}</Text>}
+              {entry.note !== '' && <Text style={{ color: '#64748B', marginTop: 3 }}>Consultant note: {entry.note}</Text>}
+            </View>
+          ))}
+          {pages.remedies.generalNotes !== '' && (
+            <View>
+              <Text style={{ fontSize: 10, fontWeight: 'bold', color: '#0F172A', marginBottom: 3 }}>General notes</Text>
+              <Text style={{ fontSize: 8.5, color: '#334155', lineHeight: 1.4 }}>{pages.remedies.generalNotes}</Text>
+            </View>
+          )}
           {renderFooter()}
         </Page>
       )}

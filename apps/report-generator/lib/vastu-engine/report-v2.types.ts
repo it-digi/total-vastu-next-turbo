@@ -180,6 +180,10 @@ export interface ReportModelV2 {
     zonesAreaAnalysis16: {
       chart: ChartModel;
     };
+    remedies: {
+      entries: Array<{ id: string; title: string; status: string; short: string; detail: string; note: string }>;
+      generalNotes: string;
+    };
     itemPlacement: {
       items: ItemEvaluationResult[];
       paginatedPages: Array<{
