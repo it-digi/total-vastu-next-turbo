@@ -18,7 +18,7 @@ Ports are shifted +100 from defaults so this can run beside another local Supaba
 Set `APP_ENV` on every deployment (`apps/customer/lib/app-env.ts`).
 
 **Where variables live**
-- **Root `.env.local`** (templates: `.env.example`, `.env.staging.example`, `.env.production.example`): shared by every app: `APP_ENV`, `DEV_OTP`, Supabase URL/keys, `PAYMENTS_PROVIDER`, `SMS_PROVIDER`.
+- **Root `.env.local`** (templates: `.env.example`, `.env.staging.example`, `.env.production.example`): shared by every app: `APP_ENV`, `DEV_OTP`, Supabase URL/keys, `RAZORPAY_KEY_ID`, `SMS_PROVIDER`.
 - **`apps/<app>/.env.local`** (template: that app's `.env.example`): that app only, e.g. the customer app's `CRON_SECRET` and `SELLER_*`. A value here overrides the root one for that app.
 - **Host environment** (CI, Vercel, ...): staging/production values go here, not in files. It beats both files.
 - Loading: each app's `next.config.js` calls `loadRootEnv()` from `packages/env` (precedence: host env > app files > root files; within a directory `.env.<mode>.local` > `.env.local` > `.env.<mode>` > `.env`, same as Next.js).
@@ -29,7 +29,7 @@ Set `APP_ENV` on every deployment (`apps/customer/lib/app-env.ts`).
 | Runs on | your machine | deployed server | deployed server |
 | Supabase | hosted project (dev), **its own** | hosted project, **its own** | hosted project, separate from staging |
 | Login | any phone + `DEV_OTP` (default `123456`) | any phone + `DEV_OTP` (**must be set**, no default) | real SMS OTP via Supabase Auth |
-| Payments | stub, auto-capture | stub, auto-capture | real gateway (not built yet; throws until configured) |
+| Payments | stub, auto-capture | stub, auto-capture | free while `RAZORPAY_KEY_ID` is empty; with a key it throws (gateway not built yet) |
 | SMS notifications | logged | logged | real provider (not built yet; throws until configured) |
 
 Fail-safe: an unset or unknown `APP_ENV` on a production build means `production`; an explicit `APP_ENV` always wins, so `APP_ENV=development` on a production build (`next build`/`start`) keeps services stubbed, so never set it on a public server; `DEV_OTP` is ignored in production, so the dev login is unreachable there. The rules are pinned in `lib/__tests__/app-env.test.ts`.

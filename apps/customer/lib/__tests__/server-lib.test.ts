@@ -48,15 +48,23 @@ describe("payments provider", () => {
     expect(p.name).toBe("stub")
     await expect(p.capture({ id: "p1", amountPaise: 100, method: "upi" })).resolves.toEqual({ providerPaymentId: "stub_p1", raw: { stub: true } })
   })
-  it("refuses to run in production without a gateway", async () => {
+  it("checks out for free in production while there is no Razorpay key", async () => {
     process.env.APP_ENV = "production"
-    for (const configured of [undefined, "stub", "razorpay"]) {
+    for (const key of [undefined, "", "  "]) {
       jest.resetModules()
-      if (configured) process.env.PAYMENTS_PROVIDER = configured
-      else delete process.env.PAYMENTS_PROVIDER
+      if (key === undefined) delete process.env.RAZORPAY_KEY_ID
+      else process.env.RAZORPAY_KEY_ID = key
       const { getPaymentProvider } = await import("../payments/provider")
-      expect(() => getPaymentProvider()).toThrow("payments_not_configured")
+      expect(getPaymentProvider().name).toBe("stub")
     }
+  })
+  it("does not give anything away once a Razorpay key is set (adapter not built yet)", async () => {
+    process.env.APP_ENV = "production"
+    process.env.RAZORPAY_KEY_ID = "rzp_test_x"
+    jest.resetModules()
+    const { getPaymentProvider } = await import("../payments/provider")
+    expect(() => getPaymentProvider()).toThrow("payments_not_configured")
+    delete process.env.RAZORPAY_KEY_ID
   })
 })
 
