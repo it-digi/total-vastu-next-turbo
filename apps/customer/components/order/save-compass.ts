@@ -1,3 +1,4 @@
+import { goToSignIn } from "../../lib/auth/expired"
 import { createClient } from "../../lib/supabase/client"
 import type { CompassReading, CompassSlot } from "./order-context"
 import { detectCompassHeading, parseCompassResponse, toCardinal } from "./upload-utils"
@@ -21,5 +22,6 @@ export async function storeCompass(orderId: string, slot: CompassSlot, reading: 
     p_deg: reading.deg,
     p_cardinal: reading.cardinal,
   })
+  if (error?.code === "42501") await goToSignIn() // anonymous callers may not run it
   return error ? { error: "Failed to save compass reading to order. Please try again." } : {}
 }

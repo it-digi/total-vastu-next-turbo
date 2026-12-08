@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ChevronRight, Clock, Paperclip, Settings, Zap } 
 import { UIButton } from "@repo/ui/ui-button"
 import { askQuestion } from "../../app/reports/actions"
 import type { Report } from "../../lib/data"
+import { goToSignIn } from "../../lib/auth/expired"
 import { createClient } from "../../lib/supabase/client"
 import { EXTENSION } from "../order/upload-utils"
 
@@ -40,8 +41,7 @@ export function AskQuestion({ report, freeLeft }: { report: Report; freeLeft: nu
       const supabase = createClient()
       const { data: userData } = await supabase.auth.getUser()
       if (!userData.user) {
-        setError("Your session expired. Please sign in again.")
-        setSending(false)
+        await goToSignIn()
         return
       }
       const path = `${userData.user.id}/${crypto.randomUUID()}.${EXTENSION[file.type]}`

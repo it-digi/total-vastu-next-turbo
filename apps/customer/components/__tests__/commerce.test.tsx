@@ -1,3 +1,4 @@
+import { goToSignIn } from "../../lib/auth/expired"
 import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { fakeSupabase, nav, query } from "../../test-utils/supabase"
@@ -9,6 +10,7 @@ const mockQuote = jest.fn()
 const mockPay = jest.fn()
 const mockHold = jest.fn()
 const mockAsk = jest.fn()
+jest.mock("../../lib/auth/expired", () => ({ goToSignIn: jest.fn() }))
 jest.mock("../../lib/supabase/client", () => ({ createClient: (...a: unknown[]) => mockBrowser(...a) }))
 jest.mock("../../app/payments/actions", () => ({ quoteCheckout: (...a: unknown[]) => mockQuote(...a), payNow: (...a: unknown[]) => mockPay(...a) }))
 jest.mock("../../app/consultants/actions", () => ({ holdSlot: (...a: unknown[]) => mockHold(...a) }))
@@ -242,7 +244,7 @@ describe("AskQuestion", () => {
     await type("x")
     await userEvent.upload(container.querySelector('input[type="file"]')!, file("plan.png", "image/png"))
     await userEvent.click(screen.getByRole("button", { name: /Send/ }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your session expired. Please sign in again.")
+    await waitFor(() => expect(goToSignIn).toHaveBeenCalled())
     expect(mockAsk).not.toHaveBeenCalled()
   })
 })

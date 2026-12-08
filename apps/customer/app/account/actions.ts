@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { z } from "zod"
-import { friendlyError } from "../../lib/errors"
+import { requireSession } from "../../lib/auth/user"
 import { log, fail } from "../../lib/logger"
 import { createAdminClient } from "../../lib/supabase/admin"
 import { createClient } from "../../lib/supabase/server"
@@ -17,9 +17,7 @@ export async function deleteAccount(_prev: { error?: string } | undefined, formD
   if (!input.safeParse({ confirm: formData.get("confirm") }).success) return { error: 'Type DELETE to confirm.' }
 
   const supabase = await createClient()
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
-  if (!userId) return { error: friendlyError("not_authenticated") }
+  const userId = await requireSession()
 
   const admin = createAdminClient()
   const { data: paths, error } = await admin.rpc("anonymise_user", { p_user: userId })

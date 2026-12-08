@@ -1,3 +1,4 @@
+import { goToSignIn } from "../../lib/auth/expired"
 export const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
 export const MAX_BYTES = 10 * 1024 * 1024
 
@@ -46,6 +47,7 @@ export async function detectCompassHeading(
   }
 
   if (!response.ok) {
+    if (response.status === 401) await goToSignIn()
     if (response.status >= 400 && response.status < 500) {
       return { error: "Could not process compass image. Please ensure the compass reading is clearly visible." }
     }

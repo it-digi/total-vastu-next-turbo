@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { requireSession } from "../../lib/auth/user"
 import { fail } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
 
@@ -15,6 +16,7 @@ const hold = z.object({ consultantId: z.uuid(), startsAt: z.iso.datetime({ offse
 export async function holdSlot(raw: unknown): Promise<{ bookingId?: string; error?: string }> {
   const parsed = hold.safeParse(raw)
   if (!parsed.success) return { error: "Invalid slot." }
+  await requireSession()
 
   const supabase = await createClient()
   // Attach the customer's most recent DELIVERED report: the consultant only ever sees a report through a paid booking.
@@ -37,6 +39,7 @@ export async function holdSlot(raw: unknown): Promise<{ bookingId?: string; erro
 
 export async function cancelBooking(bookingId: string): Promise<{ ok?: true; error?: string }> {
   if (!z.uuid().safeParse(bookingId).success) return { error: "Invalid booking." }
+  await requireSession()
   const supabase = await createClient()
   const { error } = await supabase.rpc("cancel_booking", { p_booking: bookingId })
   if (error) return { error: fail("cancelBooking", error) }

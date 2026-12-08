@@ -1,7 +1,7 @@
 "use server"
 
 import { z } from "zod"
-import { getUserId } from "../../lib/auth/user"
+import { requireSession } from "../../lib/auth/user"
 import { CITIES, CITY_STATE } from "../../lib/data"
 import { fail, log } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
@@ -60,10 +60,11 @@ export async function saveOrderDetails(raw: unknown): Promise<{ orderId?: string
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details." }
   const { propertyType, propertyName, city, mapsUrl } = parsed.data
 
+  await requireSession()
+
   // Resolve the link before saving anything, so a bad link leaves the draft untouched.
   let location: { latitude: number; longitude: number } | null = null
   if (mapsUrl) {
-    if (!(await getUserId())) return { error: "Your session expired. Please sign in again." }
     location = await extractCoordinates(mapsUrl)
     if (!location) return { error: "Couldn't read a location from that link. Check it, or leave the field empty." }
   }
@@ -89,7 +90,7 @@ const lateLocation = z.object({ orderId: z.uuid(), mapsUrl: mapsLink.min(1, "Pas
 export async function saveLocation(orderId: unknown, mapsUrl: unknown): Promise<{ error?: string }> {
   const parsed = lateLocation.safeParse({ orderId, mapsUrl })
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the link." }
-  if (!(await getUserId())) return { error: "Your session expired. Please sign in again." }
+  await requireSession()
   const location = await extractCoordinates(parsed.data.mapsUrl)
   if (!location) return { error: "Couldn't read a location from that link. Check it and try again." }
 
@@ -109,8 +110,7 @@ const customerName = z.string().trim().min(1, "Enter your name").max(120, "Name 
 export async function saveCustomerName(raw: unknown): Promise<{ error?: string }> {
   const parsed = customerName.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check your name." }
-  const userId = await getUserId()
-  if (!userId) return { error: "Your session expired. Please sign in again." }
+  const userId = await requireSession()
 
   const supabase = await createClient()
   const { error } = await supabase.from("profiles").update({ full_name: parsed.data }).eq("id", userId).select("id").single()

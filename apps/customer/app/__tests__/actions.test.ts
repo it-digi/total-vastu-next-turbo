@@ -7,6 +7,7 @@ const mockProvider = jest.fn()
 jest.mock("../../lib/supabase/server", () => ({ createClient: (...a: unknown[]) => mockServer(...a) }))
 jest.mock("../../lib/supabase/admin", () => ({ createAdminClient: (...a: unknown[]) => mockAdmin(...a) }))
 jest.mock("../../lib/payments/provider", () => ({ getPaymentProvider: (...a: unknown[]) => mockProvider(...a) }))
+jest.mock("next/headers", () => ({ headers: async () => new Headers({ referer: "https://tv.test/order/review?x=1" }) }))
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }))
 jest.mock("next/navigation", () => ({
   redirect: jest.fn((url: string) => {
@@ -35,7 +36,7 @@ describe("saveCustomerName", () => {
   })
   it("needs a session", async () => {
     mockServer.mockReturnValue(fakeSupabase({ userId: null }))
-    expect((await saveCustomerName("Asha")).error).toMatch(/sign in/)
+    await expect(saveCustomerName("Asha")).rejects.toThrow("NEXT_REDIRECT:/sign-in?next=%2Forder%2Freview%3Fx%3D1")
   })
   it("saves the trimmed name on the profile, and reports a failure", async () => {
     mockServer.mockReturnValue(fakeSupabase())
@@ -134,7 +135,7 @@ describe("saveOrderDetails with a Google Maps link", () => {
   it("needs a session before spending the service", async () => {
     mockServer.mockResolvedValue(fakeSupabase({ userId: null }))
     const fetched = api({})
-    expect((await saveOrderDetails(input)).error).toMatch(/sign in/)
+    await expect(saveOrderDetails(input)).rejects.toThrow("NEXT_REDIRECT:/sign-in?next=%2Forder%2Freview%3Fx%3D1")
     expect(fetched).not.toHaveBeenCalled()
   })
 })
@@ -267,7 +268,7 @@ describe("deleteAccount", () => {
   })
   it("requires a session", async () => {
     mockServer.mockResolvedValue(fakeSupabase({ userId: null }))
-    expect((await deleteAccount(undefined, form("DELETE"))).error).toMatch(/sign in/)
+    await expect(deleteAccount(undefined, form("DELETE"))).rejects.toThrow("NEXT_REDIRECT:/sign-in?next=%2Forder%2Freview%3Fx%3D1")
   })
   it("surfaces an in-flight order as the reason it was refused", async () => {
     mockServer.mockResolvedValue(fakeSupabase())

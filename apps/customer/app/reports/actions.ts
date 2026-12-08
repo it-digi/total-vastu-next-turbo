@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { requireSession } from "../../lib/auth/user"
 import { friendlyError } from "../../lib/errors"
 import { log } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
@@ -17,6 +18,7 @@ export async function askQuestion(raw: unknown): Promise<{ questionId?: string; 
   const parsed = input.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid question." }
   const { orderId, body, attachmentPath } = parsed.data
+  await requireSession()
 
   const supabase = await createClient()
   const { data: report } = await supabase.from("reports").select("id").eq("order_id", orderId).maybeSingle()

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { saveOrderDetails } from "../../app/order/actions"
 import { DEFAULT_CITY, type PropertyType } from "../../lib/data"
+import { goToSignIn } from "../../lib/auth/expired"
 import { createClient } from "../../lib/supabase/client"
 import { readCompass, storeCompass } from "./save-compass"
 import { EXTENSION, validateFile } from "./upload-utils"
@@ -148,7 +149,10 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     const supabase = createClient()
     const { data: userData } = await supabase.auth.getUser()
     const userId = userData.user?.id
-    if (!userId) return { error: "Your session expired. Please sign in again." }
+    if (!userId) {
+      await goToSignIn()
+      return {}
+    }
 
     const path = `${userId}/${orderId}/${kind}-${crypto.randomUUID()}.${EXTENSION[file.type]}`
     const up = await supabase.storage.from("order-files").upload(path, file, { contentType: file.type, upsert: false })
@@ -187,6 +191,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       const orderId = stateRef.current.orderId
       if (orderId) {
         const { error } = await createClient().rpc("save_compass_heading", { p_order: orderId, p_slot: slot, p_deg: null, p_cardinal: null })
+        if (error?.code === "42501") return goToSignIn()
         if (error) return // still stored: keep showing it so the review page and the database agree
       }
       setState((s) => ({ ...s, compass: { ...s.compass, [slot]: null } }))

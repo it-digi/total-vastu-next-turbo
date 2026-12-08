@@ -1,3 +1,4 @@
+import { goToSignIn } from "../../lib/auth/expired"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { fakeSupabase, nav } from "../../test-utils/supabase"
@@ -5,6 +6,7 @@ import { fakeSupabase, nav } from "../../test-utils/supabase"
 const mockBrowser = jest.fn()
 const mockSave = jest.fn()
 const mockName = jest.fn()
+jest.mock("../../lib/auth/expired", () => ({ goToSignIn: jest.fn() }))
 jest.mock("../../lib/supabase/client", () => ({ createClient: (...a: unknown[]) => mockBrowser(...a) }))
 jest.mock("../../app/order/actions", () => ({ saveOrderDetails: (...a: unknown[]) => mockSave(...a), saveCustomerName: (...a: unknown[]) => mockName(...a) }))
 jest.mock("../site-header", () => ({ SiteHeader: () => <header>site header</header> }))
@@ -135,7 +137,8 @@ describe("OrderProvider", () => {
       expect((await add(png())).error).toBe("Please save your property details first.")
       await ready()
       sb.auth.getUser.mockResolvedValueOnce({ data: { user: null } } as never)
-      expect((await add(png())).error).toBe("Your session expired. Please sign in again.")
+      await add(png())
+      expect(goToSignIn).toHaveBeenCalled()
     })
     it("stores the file, records the row and lists it", async () => {
       await ready()

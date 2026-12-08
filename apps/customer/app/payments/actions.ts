@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { requireSession } from "../../lib/auth/user"
 import { friendlyError } from "../../lib/errors"
 import { getPaymentProvider } from "../../lib/payments/provider"
 import { log, fail } from "../../lib/logger"
@@ -21,6 +22,7 @@ export async function quoteCheckout(raw: unknown): Promise<{ quote?: Quote; erro
   const parsed = input.safeParse(raw)
   if (!parsed.success) return { error: "Invalid request." }
   const { purpose, ref, coupon } = parsed.data
+  await requireSession()
 
   const supabase = await createClient()
   const { data, error } = await supabase.rpc("quote_checkout", { p_purpose: purpose, p_ref: ref, p_coupon: coupon || undefined })
@@ -37,6 +39,7 @@ export async function payNow(raw: unknown): Promise<{ ok?: true; paymentId?: str
   const parsed = input.safeParse(raw)
   if (!parsed.success) return { error: "Invalid request." }
   const { purpose, ref, coupon, method } = parsed.data
+  await requireSession()
 
   const supabase = await createClient()
   const { data: payment, error } = await supabase.rpc("create_payment", {
