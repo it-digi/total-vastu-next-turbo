@@ -68,6 +68,7 @@ test.describe("order: compass readings", () => {
     await expect(wizard.degreesInput("Center")).toHaveValue("36")
 
     await wizard.typeCompass("Entrance", "225")
+    await wizard.saveCompass()
     await expect(page.getByText("225° SW")).toBeVisible()
     expect(await storedEntrance()).toEqual({ compass_entrance_deg: 225, compass_entrance_cardinal: "SW" })
   })

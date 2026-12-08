@@ -3,6 +3,7 @@ import { cache } from "react"
 import { canAddCompass } from "../compass"
 import { CITY_STATE, PROPERTY_PHOTO, type PropertyType, type Report } from "../data"
 import { fmtShortDate } from "../format"
+import { canAddLocation } from "../location"
 import { createClient } from "../supabase/server"
 
 type OrderRow = {
@@ -14,14 +15,14 @@ type OrderRow = {
   compass_entrance_deg: number | null
   compass_center_deg: number | null
   compass_last_wall_deg: number | null
-  properties: { property_type: PropertyType; name: string; city: string; state: string | null } | null
+  properties: { property_type: PropertyType; name: string; city: string; state: string | null; latitude: number | null } | null
 }
 
-const COLUMNS = "id, order_number, status, expected_delivery_at, delivered_at, compass_entrance_deg, compass_center_deg, compass_last_wall_deg, properties(property_type, name, city, state)"
+const COLUMNS = "id, order_number, status, expected_delivery_at, delivered_at, compass_entrance_deg, compass_center_deg, compass_last_wall_deg, properties(property_type, name, city, state, latitude)"
 
 export function toReport(o: OrderRow): Report {
   const done = o.status === "delivered"
-  const p = o.properties ?? { property_type: "residential" as const, name: "Property", city: "", state: null }
+  const p = o.properties ?? { property_type: "residential" as const, name: "Property", city: "", state: null, latitude: null }
   const photo = PROPERTY_PHOTO[p.property_type]
   const state = p.state ?? CITY_STATE[p.city]
   return {
@@ -42,6 +43,7 @@ export function toReport(o: OrderRow): Report {
     listImage: photo.listImage,
     deliveredAt: o.delivered_at,
     canAddCompass: canAddCompass(o),
+    canAddLocation: canAddLocation(o),
   }
 }
 

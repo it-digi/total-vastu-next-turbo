@@ -4,6 +4,7 @@ import { RealtimeRefresh } from "../../../components/realtime-refresh"
 import { SubmittedCard } from "../../../components/order/submitted"
 import { canAddCompass } from "../../../lib/compass"
 import { CITY_STATE } from "../../../lib/data"
+import { canAddLocation } from "../../../lib/location"
 import { createClient } from "../../../lib/supabase/server"
 import { isUuid } from "../../../lib/uuid"
 
@@ -14,7 +15,7 @@ export default async function SubmittedPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient()
   const { data: order } = await supabase
     .from("orders")
-    .select("id, order_number, status, amount_paise, expected_delivery_at, compass_entrance_deg, compass_center_deg, compass_last_wall_deg, properties(name, city, state)")
+    .select("id, order_number, status, amount_paise, expected_delivery_at, compass_entrance_deg, compass_center_deg, compass_last_wall_deg, properties(name, city, state, latitude)")
     .eq("id", orderId)
     .maybeSingle()
   if (!order) notFound()
@@ -59,6 +60,7 @@ export default async function SubmittedPage({ searchParams }: { searchParams: Pr
           expectedDeliveryAt: order.expected_delivery_at,
           events: events ?? [],
           addCompassHref: canAddCompass(order) ? `/reports/${orderId}/compass` : null,
+          addLocationHref: canAddLocation(order) ? `/reports/${orderId}/location` : null,
         }}
       />
     </PageShell>

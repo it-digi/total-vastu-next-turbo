@@ -48,25 +48,12 @@ const COMPASS_MODES: { mode: CompassMode; label: string }[] = [
   { mode: "manual", label: "Enter Manually" },
 ]
 
-type Save = (slot: CompassSlot, input: File | number) => Promise<{ error?: string }>
+type Upload = (slot: CompassSlot, file: File) => Promise<{ error?: string }>
+type Errors = Partial<Record<CompassSlot, string>>
 
-function ManualDirectionForm({ slot, label, onSave }: { slot: CompassSlot; label: string; onSave: Save }) {
-  const [value, setValue] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
+function ManualDirectionInput({ label, value, error, onChange }: { label: string; value: string; error?: string; onChange: (value: string) => void }) {
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault()
-        setBusy(true)
-        setError(null)
-        const res = await onSave(slot, Number(value))
-        setError(res.error ?? null)
-        setBusy(false)
-      }}
-      className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-3 py-[22px]"
-    >
+    <div className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-3 py-[22px]">
       <label className="flex w-full flex-col items-center gap-2 text-xs font-semibold text-stone-900">
         {label} direction (0–360°)
         <input
@@ -75,29 +62,19 @@ function ManualDirectionForm({ slot, label, onSave }: { slot: CompassSlot; label
           min={0}
           max={360}
           step={1}
-          required
           value={value}
           // `max` only complains on submit: refuse the keystroke so more than 360 can't be entered at all
           onKeyDown={(e) => ["-", "+", "e", "E"].includes(e.key) && e.preventDefault()}
-          onChange={(e) => Number(e.target.value) <= 360 && setValue(e.target.value)}
+          onChange={(e) => Number(e.target.value) <= 360 && onChange(e.target.value)}
           className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-center text-sm"
         />
       </label>
-      <UIButton
-        type="submit"
-        variant="outline"
-        disabled={busy}
-        aria-label={`Save ${label} direction`}
-        className="h-auto w-full rounded-lg py-2 text-xs font-semibold"
-      >
-        {busy ? "Saving…" : "Save"}
-      </UIButton>
       {error && (
         <span role="alert" className="px-1 text-center text-xs text-red-600">
           {error}
         </span>
       )}
-    </form>
+    </div>
   )
 }
 
@@ -106,19 +83,26 @@ function CompassSlotCard({
   label,
   mode,
   reading,
-  onSave,
+  unsaved,
+  saveError,
+  typed,
+  onType,
+  onUpload,
   onClear,
 }: {
   slot: CompassSlot
   label: string
   mode: CompassMode
   reading: CompassReading | null
-  onSave: Save
-  /** omitted once the order is paid: a saved direction is then final */
+  unsaved?: boolean
+  saveError?: string
+  typed: string
+  onType: (value: string) => void
+  onUpload: Upload
   onClear?: (slot: CompassSlot) => Promise<void>
 }) {
   const [error, setError] = useState<string | null>(null)
-  const picker = useFilePicker((file) => onSave(slot, file), setError, COMPASS_ACCEPT)
+  const picker = useFilePicker((file) => onUpload(slot, file), setError, COMPASS_ACCEPT)
 
   return (
     <div className="flex">
@@ -128,13 +112,20 @@ function CompassSlotCard({
             <img alt="" src="/order/step-check.svg" className="size-6" />
           </span>
           <div className="flex w-full flex-col items-center px-1">
-            <p className="text-xs font-semibold leading-5 text-[#116400]">Direction Saved</p>
+            <p className={`text-xs font-semibold leading-5 ${unsaved ? "text-amber-700" : "text-[#116400]"}`}>
+              {unsaved ? "Not saved yet" : "Direction Saved"}
+            </p>
             <p className="text-sm font-bold text-stone-800">
               {reading.deg}° {reading.cardinal}
             </p>
             <p className="w-full truncate text-center text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
               {label}
             </p>
+            {saveError && (
+              <span role="alert" className="text-center text-xs text-red-600">
+                {saveError}
+              </span>
+            )}
           </div>
           {onClear && (
             <button
@@ -148,7 +139,7 @@ function CompassSlotCard({
           )}
         </div>
       ) : mode === "manual" ? (
-        <ManualDirectionForm slot={slot} label={label} onSave={onSave} />
+        <ManualDirectionInput label={label} value={typed} error={saveError} onChange={onType} />
       ) : (
         <button
           type="button"
@@ -200,18 +191,67 @@ export function CompassModeToggle({ mode, onChange }: { mode: CompassMode; onCha
 
 export function CompassCards({
   readings,
-  ...props
+  mode,
+  unsaved,
+  onUpload,
+  onSubmit,
+  onClear,
 }: {
   readings: Record<CompassSlot, CompassReading | null>
   mode: CompassMode
-  onSave: Save
+  /** after payment: the readings not stored yet. Only these can still be removed */
+  unsaved?: CompassSlot[]
+  onUpload: Upload
+  /** one save for every typed direction (and any unsaved reading); resolves to the failures */
+  onSubmit: (typed: [CompassSlot, number][]) => Promise<Errors>
   onClear?: (slot: CompassSlot) => Promise<void>
 }) {
+  const [values, setValues] = useState<Partial<Record<CompassSlot, string>>>({})
+  const [errors, setErrors] = useState<Errors>({})
+  const [busy, setBusy] = useState(false)
+
+  const open = mode === "manual" ? COMPASS_SLOTS.filter(({ slot }) => !readings[slot]) : []
+  const typed = open.flatMap(({ slot }): [CompassSlot, number][] => (values[slot] ? [[slot, Number(values[slot])]] : []))
+
   return (
-    <div className="grid w-full gap-2 sm:grid-cols-3">
-      {COMPASS_SLOTS.map(({ slot, label }) => (
-        <CompassSlotCard key={slot} slot={slot} label={label} reading={readings[slot]} {...props} />
-      ))}
-    </div>
+    <form
+      className="flex w-full flex-col gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        const failed = await onSubmit(typed)
+        setErrors(failed)
+        setValues((v) => Object.fromEntries(Object.entries(v).filter(([slot]) => failed[slot as CompassSlot])))
+        setBusy(false)
+      }}
+    >
+      <div className="grid w-full gap-2 sm:grid-cols-3">
+        {COMPASS_SLOTS.map(({ slot, label }) => (
+          <CompassSlotCard
+            key={slot}
+            slot={slot}
+            label={label}
+            mode={mode}
+            reading={readings[slot]}
+            unsaved={unsaved?.includes(slot)}
+            saveError={errors[slot]}
+            typed={values[slot] ?? ""}
+            onType={(value) => setValues((v) => ({ ...v, [slot]: value }))}
+            onUpload={onUpload}
+            onClear={!unsaved || unsaved.includes(slot) ? onClear : undefined}
+          />
+        ))}
+      </div>
+      {(open.length > 0 || Boolean(unsaved?.length)) && (
+        <UIButton
+          type="submit"
+          variant="outline"
+          disabled={busy || (!typed.length && !unsaved?.length)}
+          className="h-12 w-full rounded-xl border-orange-600 bg-white text-sm font-semibold text-orange-600"
+        >
+          {busy ? "Saving…" : "Save directions"}
+        </UIButton>
+      )}
+    </form>
   )
 }

@@ -37,16 +37,17 @@ async function extractCoordinates(url: string) {
   }
 }
 
+const mapsLink = z
+  .string()
+  .trim()
+  .max(2048, "That link is too long")
+  .refine((v) => !v || isMapsLink(v), "Paste a Google Maps share link")
+
 const details = z.object({
   propertyType: z.enum(["residential", "industrial"]),
   propertyName: z.string().trim().min(1, "Enter a property name").max(120, "Property name is too long"),
   city: z.enum(CITIES as [string, ...string[]]),
-  mapsUrl: z
-    .string()
-    .trim()
-    .max(2048, "That link is too long")
-    .refine((v) => !v || isMapsLink(v), "Paste a Google Maps share link")
-    .optional(),
+  mapsUrl: mapsLink.optional(),
 })
 
 /**
@@ -80,6 +81,26 @@ export async function saveOrderDetails(raw: unknown): Promise<{ orderId?: string
     if (error) return { error: fail("saveOrderDetails", error) }
   }
   return { orderId: data.id }
+}
+
+const lateLocation = z.object({ orderId: z.uuid(), mapsUrl: mapsLink.min(1, "Paste a Google Maps share link") })
+
+/** The link skipped while ordering. `save_property_location` allows it once, until the report is delivered. */
+export async function saveLocation(orderId: unknown, mapsUrl: unknown): Promise<{ error?: string }> {
+  const parsed = lateLocation.safeParse({ orderId, mapsUrl })
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the link." }
+  if (!(await getUserId())) return { error: "Your session expired. Please sign in again." }
+  const location = await extractCoordinates(parsed.data.mapsUrl)
+  if (!location) return { error: "Couldn't read a location from that link. Check it and try again." }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("save_property_location", {
+    p_order: parsed.data.orderId,
+    p_latitude: location.latitude,
+    p_longitude: location.longitude,
+  })
+  if (error) return { error: fail("saveLocation", error) }
+  return {}
 }
 
 const customerName = z.string().trim().min(1, "Enter your name").max(120, "Name is too long")

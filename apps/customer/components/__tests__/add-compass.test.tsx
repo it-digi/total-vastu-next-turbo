@@ -14,13 +14,6 @@ beforeEach(() => {
   mockBrowser.mockReturnValue(sb)
 })
 
-async function typeCenter() {
-  render(<AddCompass orderId="o1" initial={initial} />)
-  await userEvent.click(screen.getByRole("button", { name: "Enter Manually" }))
-  await userEvent.type(screen.getByLabelText(/Center direction \(/), "45")
-  await userEvent.click(screen.getByRole("button", { name: "Save Center direction" }))
-}
-
 describe("AddCompass (after payment)", () => {
   it("never offers to remove or re-enter a saved direction", async () => {
     render(<AddCompass orderId="o1" initial={initial} />)
@@ -43,17 +36,29 @@ describe("AddCompass (after payment)", () => {
     await userEvent.type(input, typed)
     expect(input).toHaveDisplayValue(kept)
   })
-  it("saves a missing direction after confirmation, and locks it", async () => {
-    window.confirm = jest.fn(() => true)
-    await typeCenter()
-    expect(await screen.findByText("45° NE")).toBeInTheDocument()
-    expect(window.confirm).toHaveBeenCalledWith("Save 45° NE? You can't change it afterwards.")
+  it("saves every typed direction with one button, without a popup, and locks them", async () => {
+    window.confirm = jest.fn()
+    render(<AddCompass orderId="o1" initial={initial} />)
+    await userEvent.click(screen.getByRole("button", { name: "Enter Manually" }))
+    await userEvent.type(screen.getByLabelText(/Center direction \(/), "45")
+    await userEvent.type(screen.getByLabelText(/Last Wall direction \(/), "300")
+    await userEvent.click(screen.getByRole("button", { name: "Save directions" }))
+    expect(await screen.findByText("300° WNW")).toBeInTheDocument()
+    expect(screen.getByText("45° NE")).toBeInTheDocument()
+    expect(sb.rpc).toHaveBeenCalledTimes(2)
+    expect(window.confirm).not.toHaveBeenCalled()
     expect(screen.queryByRole("button", { name: "Remove Center direction" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Save directions" })).toBeNull()
   })
-  it("saves nothing when the customer cancels", async () => {
-    window.confirm = jest.fn(() => false)
-    await typeCenter()
-    await waitFor(() => expect(window.confirm).toHaveBeenCalled())
+  it("only reads a photo: it is stored when Save directions is pressed", async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ heading_deg: 56, cardinal: "NE" }) })
+    const { container } = render(<AddCompass orderId="o1" initial={initial} />)
+    const photo = new File(["x"], "c.png", { type: "image/png" })
+    await userEvent.upload(container.querySelectorAll<HTMLInputElement>('input[type="file"]')[1]!, photo)
+    expect(await screen.findByText("Not saved yet")).toBeInTheDocument()
     expect(sb.rpc).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole("button", { name: "Save directions" }))
+    await waitFor(() => expect(screen.queryByText("Not saved yet")).toBeNull())
+    expect(sb.rpc).toHaveBeenCalledWith("save_compass_heading", { p_order: "o1", p_slot: "center", p_deg: 56, p_cardinal: "NE" })
   })
 })

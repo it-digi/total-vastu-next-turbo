@@ -2,8 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { sendEnquiry } from "../../app/actions/contact"
 import { CTASection } from "../cta-section"
+import { Consultants } from "../landing/home/consultants"
 import { ContactForm } from "../landing/home/contact-form"
 import { CLEAN, RULES } from "../landing/home/contact-rules"
+import { PageEffects } from "../landing/home/page-effects"
 import { LandingPage } from "../landing/landing-page"
 
 jest.mock("../../app/actions/contact", () => ({ sendEnquiry: jest.fn() }))
@@ -47,7 +49,7 @@ describe("landing page", () => {
       expect(document.querySelector(a.getAttribute("href")!)).not.toBeNull()
   })
 
-  it("runs the scroll, reveal, menu and tilt effects, and removes them on unmount", () => {
+  it("runs the scroll, reveal and menu effects, and removes them on unmount", () => {
     jest.useFakeTimers()
     const { unmount } = render(<LandingPage />)
     act(() => {
@@ -67,15 +69,28 @@ describe("landing page", () => {
     act(() => observers.forEach((o) => o.cb(o.els.map((target) => ({ isIntersecting: true, target })))))
     act(() => jest.advanceTimersByTime(1000))
     expect(document.querySelector(".steps")).toHaveClass("is-drawn")
+
+    unmount()
+    expect(document.querySelector(".tv")).toBeNull()
+  })
+
+  // The consultants section is hidden on the page for now, so its tilt is checked on the section itself.
+  it("tilts a consultant card once it has been revealed", () => {
+    jest.useFakeTimers()
+    render(
+      <div className="tv">
+        <Consultants />
+        <PageEffects />
+      </div>,
+    )
+    act(() => observers.forEach((o) => o.cb(o.els.map((target) => ({ isIntersecting: true, target })))))
+    act(() => jest.advanceTimersByTime(1000))
     const card = document.querySelector<HTMLElement>(".consultant")!
     expect(card).toHaveClass("is-in", "is-done")
     fireEvent.pointerMove(card)
     expect(card.style.transform).toContain("perspective")
     fireEvent.pointerLeave(card)
     expect(card.style.transform).toBe("")
-
-    unmount()
-    expect(document.querySelector(".tv")).toBeNull()
   })
 
   it("shows everything at once with reduced motion", () => {

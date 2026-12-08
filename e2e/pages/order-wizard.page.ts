@@ -75,11 +75,13 @@ export class OrderWizardPage {
     return this.page.getByRole("button", { name: `Remove ${slot} direction` })
   }
 
-  /** "Enter Manually" toggle, then type degrees into a slot and save. */
+  /** "Enter Manually" toggle, then type degrees into a slot. `saveCompass` stores all typed slots. */
   async typeCompass(slot: CompassSlot, degrees: string) {
     await this.page.getByRole("button", { name: "Enter Manually" }).click()
     await this.degreesInput(slot).pressSequentially(degrees)
-    await this.page.getByRole("button", { name: `Save ${slot} direction` }).click()
+  }
+  saveCompass() {
+    return this.page.getByRole("button", { name: "Save directions" }).click()
   }
   degreesInput(slot: CompassSlot) {
     return this.page.getByLabel(`${slot} direction (`)

@@ -95,6 +95,15 @@ export function ReportsList({ reports }: { reports: Report[] }) {
                       <Link href={`/reports/${r.id}/compass`}>Add Compass</Link>
                     </UIButton>
                   )}
+                  {r.canAddLocation && (
+                    <UIButton
+                      asChild
+                      variant="outline"
+                      className="h-[42px] rounded-xl border-orange-600 bg-white px-6 font-semibold text-orange-600"
+                    >
+                      <Link href={`/reports/${r.id}/location`}>Add Location</Link>
+                    </UIButton>
+                  )}
                   <UIButton
                     asChild
                     variant="outline"

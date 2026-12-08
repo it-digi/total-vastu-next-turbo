@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { saveOrderDetails } from "../../app/order/actions"
 import { DEFAULT_CITY, type PropertyType } from "../../lib/data"
 import { createClient } from "../../lib/supabase/client"
-import { saveCompass } from "./save-compass"
+import { readCompass, storeCompass } from "./save-compass"
 import { EXTENSION, validateFile } from "./upload-utils"
 
 export type UploadedFile = { id: string; name: string; size: number; url: string; path: string }
@@ -199,8 +199,10 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       const orderId = stateRef.current.orderId
       if (!orderId) return { error: "Please save your property details first." }
 
-      const { reading, error } = await saveCompass(orderId, slot, input)
+      const { reading, error } = await readCompass(input)
       if (!reading) return { error }
+      const stored = await storeCompass(orderId, slot, reading)
+      if (stored.error) return stored
 
       setState((s) => ({
         ...s,

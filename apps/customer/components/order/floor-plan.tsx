@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { UIButton } from "@repo/ui/ui-button"
 import { COMPASS_SLOTS, CompassCards, CompassModeToggle, useFilePicker, type CompassMode } from "./compass-fields"
-import { useOrder, type UploadedFile } from "./order-context"
+import { useOrder, type CompassSlot, type UploadedFile } from "./order-context"
 import { isImage } from "./upload-utils"
 
 const ACCEPT = "application/pdf,image/jpeg,image/png"
@@ -194,7 +194,17 @@ export function FloorPlanStep() {
           })}
         </div>
 
-        <CompassCards readings={compass} mode={mode} onSave={setCompass} onClear={clearCompass} />
+        <CompassCards
+          readings={compass}
+          mode={mode}
+          onUpload={setCompass}
+          onSubmit={async (typed) => {
+            const errors: Partial<Record<CompassSlot, string>> = {}
+            for (const [slot, deg] of typed) errors[slot] = (await setCompass(slot, deg)).error
+            return errors
+          }}
+          onClear={clearCompass}
+        />
 
         <UIButton
           type="button"

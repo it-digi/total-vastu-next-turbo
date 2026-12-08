@@ -37,7 +37,7 @@ export function Header() {
                   <ul>
                     <li><a href="#how-it-works">How it works</a></li>
                     <li><a href="#report">Your report</a></li>
-                    <li><a href="#consultants">Consultants</a></li>
+                    {/* <li><a href="#consultants">Consultants</a></li> */}
                     <li><a href="#property-types">Home &amp; Industrial</a></li>
                     <li><a href="#pricing">Pricing</a></li>
                     <li><a href="#faq">FAQ</a></li>

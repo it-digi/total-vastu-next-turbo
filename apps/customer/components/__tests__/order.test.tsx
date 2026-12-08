@@ -364,7 +364,7 @@ describe("FloorPlanStep", () => {
     await screen.findByText("Upload Floor Plan")
     await userEvent.click(screen.getByRole("button", { name: "Enter Manually" }))
     await userEvent.type(screen.getByLabelText(/Entrance direction \(/), "225")
-    await userEvent.click(screen.getByRole("button", { name: "Save Entrance direction" }))
+    await userEvent.click(screen.getByRole("button", { name: "Save directions" }))
     expect(await screen.findByText("225° SW")).toBeInTheDocument()
     expect(sb.rpc).toHaveBeenCalledWith("save_compass_heading", { p_order: "ord-1", p_slot: "entrance", p_deg: 225, p_cardinal: "SW" })
     expect(global.fetch).not.toHaveBeenCalled()
@@ -376,7 +376,7 @@ describe("FloorPlanStep", () => {
     await screen.findByText("Upload Floor Plan")
     await userEvent.click(screen.getByRole("button", { name: "Enter Manually" }))
     await userEvent.type(screen.getByLabelText(/Center direction \(/), "10")
-    await userEvent.click(screen.getByRole("button", { name: "Save Center direction" }))
+    await userEvent.click(screen.getByRole("button", { name: "Save directions" }))
     expect(await screen.findByText(/Failed to save compass reading/)).toBeInTheDocument()
   })
   it("shows why a compass photo was refused", async () => {
@@ -457,7 +457,7 @@ describe("Stepper and shells", () => {
 })
 
 describe("SubmittedCard", () => {
-  const base: SubmittedOrder = { orderNumber: "VST-7", title: "Villa", location: "Mohali, Punjab", status: "paid", amountPaise: 299900, expectedDeliveryAt: "2026-03-05T10:00:00Z", events: [{ status: "paid", created_at: "2026-03-01T10:00:00Z" }], addCompassHref: null }
+  const base: SubmittedOrder = { orderNumber: "VST-7", title: "Villa", location: "Mohali, Punjab", status: "paid", amountPaise: 299900, expectedDeliveryAt: "2026-03-05T10:00:00Z", events: [{ status: "paid", created_at: "2026-03-01T10:00:00Z" }], addCompassHref: null, addLocationHref: null }
   it("shows the timeline from the order status with the price and the promised date", () => {
     render(<SubmittedCard order={base} />)
     expect(screen.getByText("Order ID #VST-7 • ₹2,999")).toBeInTheDocument()

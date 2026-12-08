@@ -21,10 +21,10 @@ test.describe("order: review & payment", () => {
     await expect(page.getByText("100° E")).toBeVisible()
     await expect(wizard.removeCompass("Entrance")).toHaveCount(0) // saved before payment: locked
 
-    page.on("dialog", (d) => void d.accept())
     await wizard.typeCompass("Center", "45")
-    await expect(page.getByText("45° NE")).toBeVisible()
     await wizard.typeCompass("Last Wall", "300")
+    await wizard.saveCompass()
+    await expect(page.getByText("45° NE")).toBeVisible()
     await expect(page.getByText("300° WNW")).toBeVisible()
     expect((await db.from("orders").select("compass_center_deg, compass_last_wall_deg").eq("id", order.id).single()).data).toEqual({ compass_center_deg: 45, compass_last_wall_deg: 300 })
 
