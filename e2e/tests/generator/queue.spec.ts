@@ -1,19 +1,18 @@
 import { expect, test } from "../../fixtures"
 import { GeneratorQueuePage } from "../../pages/generator-queue.page"
-import { SignInPage } from "../../pages/sign-in.page"
+import { GeneratorSignInPage } from "../../pages/generator-sign-in.page"
 import { URLS } from "../../support/env"
 import { unique } from "../../support/factories"
 
 test.describe("report generator: sign-in and queue", () => {
-  test("a generator signs in with the code, lands on the queue and can sign out", async ({ factory, anonymous }) => {
+  test("a generator signs in with email and password, lands on the queue and can sign out", async ({ factory, anonymous }) => {
     const generator = await factory.createGenerator()
     const page = await anonymous()
-    const signIn = new SignInPage(page, URLS.generator)
+    const signIn = new GeneratorSignInPage(page)
     await signIn.open()
-    await signIn.requestCode(generator.phone)
-    await signIn.enterCode("000000")
-    await expect(signIn.wrongCodeMessage).toBeVisible()
-    await signIn.enterCode("123456")
+    await signIn.signIn(generator.email, "not-the-password")
+    await expect(signIn.wrongCredentialsMessage).toBeVisible()
+    await signIn.signIn(generator.email, generator.password)
     await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible()
     await page.getByRole("button", { name: /Sign out/ }).click()
     await expect(page).toHaveURL(/sign-in/)

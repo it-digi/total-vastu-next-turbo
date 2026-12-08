@@ -16,6 +16,18 @@ export function chakraRadius(g: Geometry): number {
 }
 
 /**
+ * What has to be visible: the plan image plus the whole wheel, which often reaches past the image edges.
+ * In plan pixels, so x / y are zero or negative.
+ */
+export function chakraStage(g: Geometry, imageWidth: number, imageHeight: number) {
+  // The artwork's outermost marks sit at 1.17 x radius; the 32-devta wheel is 0.46 x the shorter side.
+  const r = Math.max(chakraRadius(g) * 1.18, Math.min(imageWidth, imageHeight) * 0.46);
+  const x = Math.floor(Math.min(0, g.centre.x - r));
+  const y = Math.floor(Math.min(0, g.centre.y - r));
+  return { x, y, width: Math.ceil(Math.max(imageWidth, g.centre.x + r)) - x, height: Math.ceil(Math.max(imageHeight, g.centre.y + r)) - y };
+}
+
+/**
  * Builds renderer-agnostic drawing primitives for the 16-zone Shakti Chakra.
  * Implements TP §5.7 & PRD §6.6 (FR-6.1, FR-6.2).
  */

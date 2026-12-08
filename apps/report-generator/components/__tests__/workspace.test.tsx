@@ -84,6 +84,7 @@ const actions = (): WorkspaceActions => ({
   signOut: vi.fn(async () => undefined),
   saveWorkspace: vi.fn(async () => ({ ok: true as const })),
   startPreparation: vi.fn(async () => ({ ok: true as const })),
+  saveLocation: vi.fn(async () => ({ ok: true as const, lat: 1, lng: 2 })),
   submitReport: vi.fn(async () => ({ ok: true as const })),
 });
 const goodGeometry = (): Geometry => ({ ...refGeometry });

@@ -45,8 +45,12 @@ beforeEach(() => {
   vi.spyOn(window, 'alert').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
-// with a 1040x840 stage the editor fits the 1000x800 plan at scale 1, offset (20, 20): plan (x, y) <-> client (x + 20, y + 20)
-const at = (x: number, y: number) => [x + 20, y + 20] as const;
+// plan pixel -> client pixel, through whatever zoom the editor fitted (plan + chakra)
+const at = (x: number, y: number) => {
+  const { transform } = document.querySelector<HTMLElement>('div.cursor-crosshair > div')!.style;
+  const [, ox, oy, k] = /translate\((.+)px, (.+)px\) scale\((.+)\)/.exec(transform)!.map(Number);
+  return [ox! + x * k!, oy! + y * k!] as const;
+};
 
 describe('plot polygon', () => {
   it('offers no tool switcher, PNG export or boundary confirmation', () => {
@@ -59,7 +63,7 @@ describe('plot polygon', () => {
     down(s, ...at(100, 100));
     move(s, ...at(150, 130));
     up(s);
-    expect(latest.plot[0]).toEqual({ x: 150, y: 130 });
+    expect(latest.plot[0]).toEqual({ x: expect.closeTo(150, 2), y: expect.closeTo(130, 2) });
     expect(latest.centre).not.toEqual({ x: 400, y: 400 });
   });
   it('a manually placed centre stays put when a corner moves', () => {
@@ -76,7 +80,7 @@ describe('plot polygon', () => {
     down(s, ...at(400, 400));
     move(s, ...at(420, 410));
     up(s);
-    expect(latest.centre).toEqual({ x: 420, y: 410 });
+    expect(latest.centre).toEqual({ x: expect.closeTo(420, 2), y: expect.closeTo(410, 2) });
     expect(latest.centreMode).toBe('builtup_centroid');
   });
   it('empty space pans the view, as does alt-click or the middle button', () => {

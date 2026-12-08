@@ -2,6 +2,7 @@ import {
   buildChakraModel,
   chakraArtSvg,
   chakraRadius,
+  chakraStage,
   loadChakraArt,
   pointAt,
   polygonCentroid,
@@ -204,13 +205,13 @@ export async function compositeAllReportPages(
     return {};
   }
 
-  const aspect = imageWidth / imageHeight;
-  let exportW = 1600;
-  let exportH = Math.round(1600 / aspect);
-  if (aspect < 1) {
-    exportH = 1600;
-    exportW = Math.round(1600 * aspect);
-  }
+  // The pages show the plan and the whole chakra, not just the plan image.
+  const stage = chakraStage({ ...geometry, centre: geometry.centre || polygonCentroid(geometry.plot) }, imageWidth, imageHeight);
+  const scale = 1600 / Math.max(stage.width, stage.height);
+  const exportW = Math.round(stage.width * scale);
+  const exportH = Math.round(stage.height * scale);
+  const originX = stage.x * scale;
+  const originY = stage.y * scale;
 
   // Pre-load base image
   let baseImg: HTMLImageElement | null = null;
@@ -228,7 +229,6 @@ export async function compositeAllReportPages(
     });
   }
 
-  const scale = exportW / imageWidth;
   const rawCentroid = geometry.centre || polygonCentroid(geometry.plot);
   const c = { x: rawCentroid.x * scale, y: rawCentroid.y * scale };
   const up = geometry.upBearing ?? 0;
@@ -249,7 +249,7 @@ export async function compositeAllReportPages(
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, exportW, exportH);
     if (baseImg) {
-      ctx.drawImage(baseImg, 0, 0, exportW, exportH);
+      ctx.drawImage(baseImg, -originX, -originY, imageWidth * scale, imageHeight * scale);
     }
     return { canvas, ctx };
   };
@@ -260,7 +260,7 @@ export async function compositeAllReportPages(
     svgElements: string[]
   ): Promise<void> => {
     const svgContent = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="${exportW}" height="${exportH}" viewBox="0 0 ${exportW} ${exportH}">
+      <svg xmlns="http://www.w3.org/2000/svg" width="${exportW}" height="${exportH}" viewBox="${originX} ${originY} ${exportW} ${exportH}">
         ${svgElements.join('\n')}
       </svg>
     `;
@@ -480,7 +480,7 @@ export async function compositeAllReportPages(
     reportModel.pages.devta32.devtas.forEach((d, i) => {
       const rad1 = ((d.startDeg - 90 + up) * Math.PI) / 180;
       const rad2 = ((d.endDeg - 90 + up) * Math.PI) / 180;
-      const r = Math.min(exportW, exportH) * 0.46;
+      const r = Math.min(imageWidth, imageHeight) * scale * 0.46;
       const p1 = { x: c.x + r * Math.cos(rad1), y: c.y + r * Math.sin(rad1) };
       const p2 = { x: c.x + r * Math.cos(rad2), y: c.y + r * Math.sin(rad2) };
       const midRad = (rad1 + rad2) / 2;
@@ -506,7 +506,7 @@ export async function compositeAllReportPages(
     reportModel.pages.devta32.devtas.forEach((d, i) => {
       const rad1 = ((d.startDeg - 90 + up) * Math.PI) / 180;
       const rad2 = ((d.endDeg - 90 + up) * Math.PI) / 180;
-      const r = Math.min(exportW, exportH) * 0.46;
+      const r = Math.min(imageWidth, imageHeight) * scale * 0.46;
       const p1 = { x: c.x + r * Math.cos(rad1), y: c.y + r * Math.sin(rad1) };
       const p2 = { x: c.x + r * Math.cos(rad2), y: c.y + r * Math.sin(rad2) };
       svg.push(`

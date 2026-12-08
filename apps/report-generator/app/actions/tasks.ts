@@ -3,11 +3,35 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { requireGenerator } from "../../lib/auth/user"
+import { parseLatLng } from "../../lib/geo"
 import { log } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
 import { isUuid } from "../../lib/uuid"
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
+
+const COORDINATES_URL = `${(process.env.AI_API_URL || "https://ml-api.totalvastu.com").replace(/\/+$/, "")}/api/v1/extract-coordinates`
+
+// The service follows the link it is given, so only Google Maps hosts are forwarded to it.
+const isMapsLink = (value: string) => {
+  const url = URL.parse(value)
+  return url?.protocol === "https:" && /^(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2}))$/.test(url.hostname)
+}
+
+const Coordinates = z.object({ success: z.literal(true), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) })
+
+/** Short and full share links: the service follows them and returns the place pin. */
+async function fromMapsLink(url: string) {
+  try {
+    const res = await fetch(COORDINATES_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }), signal: AbortSignal.timeout(30_000) })
+    if (!res.ok) throw new Error(`service returned ${res.status}`)
+    const { latitude, longitude } = Coordinates.parse(await res.json())
+    return { lat: latitude, lng: longitude }
+  } catch (e) {
+    log.error("fromMapsLink", "request failed", undefined, e)
+    return null
+  }
+}
 
 /** SQL error -> something a generator can act on. The raw message is logged, never shown. */
 function friendly(message: string): string {
@@ -38,6 +62,27 @@ export async function claimTask(formData: FormData): Promise<void> {
     redirect(`/?error=${encodeURIComponent(friendly(moved.error.message))}`)
   }
   redirect(`/tasks/${orderId}`)
+}
+
+/** Add or correct where the property is: coordinates ("lat, long", DMS), a Google Maps link or an OpenStreetMap link. */
+export async function saveLocation(orderId: string, input: string): Promise<{ ok: true; lat: number; lng: number } | { ok: false; error: string }> {
+  if (!isUuid(orderId)) return { ok: false, error: "Unknown order." }
+  await requireGenerator(`/tasks/${orderId}`)
+  const text = String(input).trim().slice(0, 2048)
+  const link = isMapsLink(text)
+  // Only coordinates and OpenStreetMap links are read here; any other address is refused.
+  const readable = !text.startsWith("http") || URL.parse(text)?.hostname.endsWith("openstreetmap.org")
+  const at = link ? await fromMapsLink(text) : readable ? parseLatLng(text) : null
+  if (!at || Math.abs(at.lat) > 90 || Math.abs(at.lng) > 180) {
+    return { ok: false, error: link ? "Couldn't read a location from that link." : "Enter coordinates or a Google Maps link." }
+  }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("set_property_location", { p_order: orderId, p_latitude: at.lat, p_longitude: at.lng })
+  if (error) {
+    log.error("saveLocation", "failed", { orderId }, error)
+    return { ok: false, error: friendly(error.message) }
+  }
+  return { ok: true, ...at }
 }
 
 /** "Data verified": data_verification -> report_preparation. */

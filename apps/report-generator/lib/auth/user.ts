@@ -2,7 +2,6 @@ import "server-only"
 import { redirect } from "next/navigation"
 import { createClient } from "../supabase/server"
 import { signInUrl } from "./redirect"
-import { maskPhone } from "./phone"
 
 export type Me = { id: string; phoneLabel: string }
 
@@ -17,7 +16,7 @@ export async function requireGenerator(next = "/"): Promise<Me> {
   if (!data.user) redirect(signInUrl(next))
   const { data: ok } = await supabase.rpc("has_role", { r: "report_generator" })
   if (!ok) redirect("/no-access")
-  return { id: data.user.id, phoneLabel: data.user.phone ? maskPhone(`+${data.user.phone}`) : "Signed in" }
+  return { id: data.user.id, phoneLabel: data.user.email ?? "Signed in" }
 }
 
 /** For /no-access: is the user in fact a generator (then bounce them home)? */

@@ -2066,6 +2066,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_property_location: {
+        Args: {
+          p_latitude: number
+          p_longitude: number
+          p_order: string
+        }
+        Returns: undefined
+      }
       save_order_draft: {
         Args: {
           p_address?: string

@@ -36,17 +36,14 @@ describe('requireGenerator / isGenerator', () => {
     sb({}, false);
     await expect(requireGenerator()).rejects.toThrow('NEXT_REDIRECT:/no-access');
   });
-  it('returns the generator with a masked phone label', async () => {
-    const { requireGenerator } = await import('../auth/user');
-    sb({}, true);
-    expect(await requireGenerator()).toEqual({ id: 'user-1', phoneLabel: '+91 •••••-••210' });
-  });
-  it('a user with no phone is just "Signed in"', async () => {
+  it('returns the generator labelled with the account email', async () => {
     const { requireGenerator } = await import('../auth/user');
     const s = fakeSupabase({});
-    s.auth.getUser.mockResolvedValue({ data: { user: { id: 'u', phone: '' } }, error: null } as never);
+    s.auth.getUser.mockResolvedValue({ data: { user: { id: 'u', email: 'g@x.com' } }, error: null } as never);
     s.rpc.mockReturnValue(Promise.resolve({ data: true, error: null }) as never);
     mockServer.mockResolvedValue(s);
+    expect(await requireGenerator()).toEqual({ id: 'u', phoneLabel: 'g@x.com' });
+    s.auth.getUser.mockResolvedValue({ data: { user: { id: 'u' } }, error: null } as never);
     expect((await requireGenerator()).phoneLabel).toBe('Signed in');
   });
   it('isGenerator answers from the role check', async () => {
@@ -58,25 +55,9 @@ describe('requireGenerator / isGenerator', () => {
   });
 });
 
-describe('isRegisteredStaff', () => {
-  it('is true only for a known phone that holds the report_generator role', async () => {
-    const { isRegisteredStaff } = await import('../auth/registered');
-    mockAdmin.mockReturnValue(fakeSupabase({ tables: { profiles: { data: { id: 'p' } }, user_roles: { data: { role: 'report_generator' } } } }));
-    expect(await isRegisteredStaff('+919876543210')).toBe(true);
-    mockAdmin.mockReturnValue(fakeSupabase({ tables: { profiles: { data: { id: 'p' } }, user_roles: { data: null } } }));
-    expect(await isRegisteredStaff('+919876543210')).toBe(false);
-    mockAdmin.mockReturnValue(fakeSupabase({ tables: { profiles: { data: null } } }));
-    expect(await isRegisteredStaff('+919876543210')).toBe(false);
-  });
-});
-
 describe('auth helpers', () => {
-  it('phone and redirect helpers', async () => {
-    const { toE164, maskPhone } = await import('../auth/phone');
+  it('redirect helpers', async () => {
     const { safeNext, signInUrl } = await import('../auth/redirect');
-    expect(toE164('98765 43210')).toBe('+919876543210');
-    expect(toE164('12345')).toBeNull();
-    expect(maskPhone('+919876543210')).toBe('+91 •••••-••210');
     expect(safeNext('/tasks/1')).toBe('/tasks/1');
     for (const bad of [null, '', '//evil.com', '/\\evil.com', '/sign-in', 'x']) expect(safeNext(bad)).toBe('/');
     expect(signInUrl('/a b')).toBe('/sign-in?next=%2Fa%20b');

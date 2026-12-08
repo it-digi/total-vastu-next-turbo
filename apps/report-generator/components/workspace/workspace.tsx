@@ -59,6 +59,7 @@ export type WorkspaceActions = {
     review: Record<string, unknown> | null;
   }) => Promise<ActionResult>;
   startPreparation: (orderId: string) => Promise<ActionResult>;
+  saveLocation: (orderId: string, input: string) => Promise<{ ok: true; lat: number; lng: number } | { ok: false; error: string }>;
   submitReport: (input: {
     orderId: string;
     path: string;
@@ -126,6 +127,16 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
     lng: task.lng,
     created_at: '',
   });
+
+  // What is stored in the database (`property` also follows unsaved moves of the map pin).
+  const [location, setLocation] = useState({ lat: task.lat, lng: task.lng });
+  const handleSaveLocation = async (input: string) => {
+    const res = await actions.saveLocation(task.id, input);
+    if (!res.ok) return res.error;
+    setLocation({ lat: res.lat, lng: res.lng });
+    setProperty((p) => ({ ...p, lat: res.lat, lng: res.lng }));
+    return null;
+  };
 
   // Working copies of every floor, plan files already fetched, and what still has to be saved.
   const floorsRef = useRef<TaskFloor[]>(task.floors);
@@ -589,8 +600,9 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
             geometry={geometry}
             methodology={methodology}
             customerCompassCenterDeg={task.compassCenterDeg}
-            lat={task.lat}
-            lng={task.lng}
+            lat={location.lat}
+            lng={location.lng}
+            onSaveLocation={handleSaveLocation}
             onChangeGeometry={handleGeometryChange}
             onSelectCandidate={(cand) =>
               handleGeometryChange({ ...geometry, plot: cand.corners, centre: polygonCentroid(cand.corners) })

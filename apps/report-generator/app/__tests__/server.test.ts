@@ -7,13 +7,9 @@ const mockServer = vi.fn();
 const mockAdmin = vi.fn();
 const mockRequire = vi.fn();
 const mockIsGenerator = vi.fn();
-const mockDev = vi.fn();
-const mockRegistered = vi.fn();
 vi.mock('../../lib/supabase/server', () => ({ createClient: (...a: unknown[]) => mockServer(...a) }));
 vi.mock('../../lib/supabase/admin', () => ({ createAdminClient: (...a: unknown[]) => mockAdmin(...a) }));
 vi.mock('../../lib/auth/user', () => ({ requireGenerator: (...a: unknown[]) => mockRequire(...a), isGenerator: (...a: unknown[]) => mockIsGenerator(...a) }));
-vi.mock('../../lib/auth/dev-auth', () => ({ devSignIn: (...a: unknown[]) => mockDev(...a) }));
-vi.mock('../../lib/auth/registered', () => ({ isRegisteredStaff: (...a: unknown[]) => mockRegistered(...a) }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -23,8 +19,8 @@ vi.mock('next/navigation', () => ({
 import { GET as geocode } from '../api/geocode/route';
 import { POST as centroid } from '../api/centroid/route';
 import { POST as remedies } from '../api/remedies/route';
-import { requestOtp, signOut, verifyOtp } from '../actions/auth';
-import { claimTask, saveWorkspace, startPreparation, submitReport } from '../actions/tasks';
+import { signIn, signOut } from '../actions/auth';
+import { claimTask, saveLocation, saveWorkspace, startPreparation, submitReport } from '../actions/tasks';
 
 const UUID = '00000000-0000-4000-8000-000000000001';
 const UUID2 = '00000000-0000-4000-8000-000000000002';
@@ -183,51 +179,17 @@ describe('POST /api/remedies', () => {
 });
 
 describe('auth actions', () => {
-  const load = async (appEnv: string, otp?: string) => {
-    vi.resetModules();
-    process.env.APP_ENV = appEnv;
-    if (otp) process.env.DEV_OTP = otp;
-    else delete process.env.DEV_OTP;
-    return import('../actions/auth');
-  };
-  it('requestOtp: invalid number, unregistered number, stubbed ok / off', async () => {
-    const m = await load('development', '123456');
-    expect(await m.requestOtp('123')).toEqual({ ok: false, error: 'invalid_phone' });
-    mockRegistered.mockResolvedValue(false);
-    expect(await m.requestOtp('9876543210')).toEqual({ ok: false, error: 'not_registered' });
-    mockRegistered.mockResolvedValue(true);
-    expect(await m.requestOtp('9876543210')).toEqual({ ok: true });
-    expect(await (await load('staging')).requestOtp('9876543210')).toEqual({ ok: false, error: 'send_failed' });
-  });
-  it('requestOtp in production never creates an account and maps 429', async () => {
-    mockRegistered.mockResolvedValue(true);
+  it('signIn checks email and password with Supabase, and maps rejections', async () => {
     const sb = fakeSupabase();
+    const check = vi.fn().mockResolvedValue({ error: null });
+    Object.assign(sb.auth, { signInWithPassword: check });
     mockServer.mockResolvedValue(sb);
-    const m = await load('production');
-    expect(await m.requestOtp('9876543210')).toEqual({ ok: true });
-    expect(sb.auth.signInWithOtp).toHaveBeenCalledWith({ phone: '+919876543210', options: { shouldCreateUser: false } });
-    sb.auth.signInWithOtp.mockResolvedValue({ error: { status: 429, message: 'x' } } as never);
-    expect(await m.requestOtp('9876543210')).toEqual({ ok: false, error: 'rate_limited' });
-    sb.auth.signInWithOtp.mockResolvedValue({ error: { status: 500, message: 'x' } } as never);
-    expect(await m.requestOtp('9876543210')).toEqual({ ok: false, error: 'send_failed' });
-  });
-  it('verifyOtp: bad input; stubbed sign-in only for registered staff; production verifies the SMS code', async () => {
-    const m = await load('development', '123456');
-    expect(await m.verifyOtp('123', '123456')).toEqual({ ok: false, error: 'bad_code' });
-    expect(await m.verifyOtp('9876543210', 'abc')).toEqual({ ok: false, error: 'bad_code' });
-    mockRegistered.mockResolvedValue(false);
-    expect(await m.verifyOtp('9876543210', '123456')).toEqual({ ok: false, error: 'bad_code' });
-    mockRegistered.mockResolvedValue(true);
-    mockDev.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false });
-    expect(await m.verifyOtp('9876543210', '123456')).toEqual({ ok: true });
-    expect(await m.verifyOtp('9876543210', '123456')).toEqual({ ok: false, error: 'bad_code' });
-
-    const sb = fakeSupabase();
-    mockServer.mockResolvedValue(sb);
-    const p = await load('production');
-    expect(await p.verifyOtp('9876543210', '123456')).toEqual({ ok: true });
-    sb.auth.verifyOtp.mockResolvedValue({ error: { message: 'expired' } } as never);
-    expect(await p.verifyOtp('9876543210', '123456')).toEqual({ ok: false, error: 'bad_code' });
+    expect(await signIn(' a@b.com ', 'pw')).toEqual({ ok: true });
+    expect(check).toHaveBeenCalledWith({ email: 'a@b.com', password: 'pw' });
+    check.mockResolvedValue({ error: { status: 400, message: 'x' } });
+    expect(await signIn('a@b.com', 'bad')).toEqual({ ok: false, error: 'invalid' });
+    check.mockResolvedValue({ error: { status: 429, message: 'x' } });
+    expect(await signIn('a@b.com', 'pw')).toEqual({ ok: false, error: 'rate_limited' });
   });
   it('signOut ends the session and goes to sign-in', async () => {
     const sb = fakeSupabase();
@@ -238,6 +200,33 @@ describe('auth actions', () => {
 });
 
 describe('task actions', () => {
+  it('saveLocation asks the coordinates service about Google Maps links', async () => {
+    const sb = fakeSupabase();
+    sb.rpc.mockReturnValue(Promise.resolve({ data: null, error: null }) as never);
+    mockServer.mockResolvedValue(sb);
+    globalThis.fetch = vi.fn(async () => json({ success: true, latitude: 30.7, longitude: 76.6 })) as never;
+    const link = 'https://maps.app.goo.gl/AD7qVj17CoLo6PkKA';
+    expect(await saveLocation(UUID, link)).toEqual({ ok: true, lat: 30.7, lng: 76.6 });
+    expect(vi.mocked(globalThis.fetch).mock.calls[0]![1]?.body).toBe(JSON.stringify({ url: link }));
+    for (const answer of [() => json({ success: false }), () => json({}, 500)]) {
+      globalThis.fetch = vi.fn(async () => answer()) as never;
+      expect(await saveLocation(UUID, link)).toEqual({ ok: false, error: "Couldn't read a location from that link." });
+    }
+  });
+  it('saveLocation parses what was typed and stores it through the database function', async () => {
+    const sb = fakeSupabase();
+    mockServer.mockResolvedValue(sb);
+    expect(await saveLocation('nope', '1.5, 2.5')).toEqual({ ok: false, error: 'Unknown order.' });
+    for (const bad of ['somewhere', '95.5, 10.5', 'https://evil.example/?q=1.5,2.5']) {
+      expect(await saveLocation(UUID, bad)).toEqual({ ok: false, error: 'Enter coordinates or a Google Maps link.' });
+    }
+    expect(sb.rpc).not.toHaveBeenCalled();
+    sb.rpc.mockReturnValue(Promise.resolve({ data: null, error: null }) as never);
+    expect(await saveLocation(UUID, '30.7046, 76.7179')).toEqual({ ok: true, lat: 30.7046, lng: 76.7179 });
+    expect(sb.rpc).toHaveBeenCalledWith('set_property_location', { p_order: UUID, p_latitude: 30.7046, p_longitude: 76.7179 });
+    sb.rpc.mockReturnValue(Promise.resolve({ data: null, error: { message: 'workspace_locked' } }) as never);
+    expect(await saveLocation(UUID, '30.7, 76.7')).toEqual({ ok: false, error: "This order isn't open for editing." });
+  });
   describe('claimTask', () => {
     const claim = (orderId: string) => claimTask(form({ orderId }));
     it('ignores a malformed id', async () => {

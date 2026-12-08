@@ -11,7 +11,7 @@ export default async function NoAccessPage() {
       <div className="flex flex-col gap-2 text-center">
         <h1 className="text-xl font-medium text-[#09090b]">No report generator account</h1>
         <p className="text-[15px] leading-6 text-[#717889]">
-          This phone number isn&apos;t set up as a report generator. Ask an admin to grant the role, then sign in again.
+          This account isn&apos;t set up as a report generator. Ask an admin to grant the role, then sign in again.
         </p>
       </div>
       <form action={signOut}>

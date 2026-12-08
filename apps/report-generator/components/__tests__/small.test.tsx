@@ -1,20 +1,18 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Task, TaskSummary } from '../../lib/tasks';
 
-const mockRequest = vi.fn();
-const mockVerify = vi.fn();
+const mockSignIn = vi.fn();
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 let search = new URLSearchParams();
-vi.mock('../../app/actions/auth', () => ({ requestOtp: (...a: unknown[]) => mockRequest(...a), verifyOtp: (...a: unknown[]) => mockVerify(...a), signOut: vi.fn() }));
+vi.mock('../../app/actions/auth', () => ({ signIn: (...a: unknown[]) => mockSignIn(...a), signOut: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => search }));
 
-import { PhoneSignIn } from '../auth/phone-sign-in';
-import { PhoneVerification } from '../auth/phone-verification';
+import { EmailSignIn } from '../auth/email-sign-in';
 import { AuthShell } from '../auth/auth-shell';
-import { DevOtpNotice, PhoneEmblem, PrivacyNotice } from '../auth/auth-parts';
+import { PrivacyNotice } from '../auth/auth-parts';
 import { CustomerPanel } from '../workspace/customer-panel';
 import { WorkspaceHeader, STEPS } from '../workspace/header';
 import { Alert, EmptyState, PrimaryButton, SecondaryButton } from '../workspace/parts';
@@ -27,113 +25,51 @@ beforeEach(() => {
 });
 
 describe('auth pieces', () => {
-  it('shell, emblem, privacy note and the dev notice (only when stubbed)', () => {
-    const { rerender } = render(
+  it('shell and privacy note', () => {
+    render(
       <AuthShell>
-        <PhoneEmblem />
         <PrivacyNotice />
-        <DevOtpNotice />
       </AuthShell>,
     );
     expect(screen.getByText(/encrypted and used only for authentication/)).toBeInTheDocument();
-    expect(screen.queryByRole('note')).toBeNull();
-    rerender(<DevOtpNotice code="123456" env="staging" />);
-    expect(screen.getByRole('note')).toHaveTextContent('Staging');
-    rerender(<DevOtpNotice code="123456" env="development" />);
-    expect(screen.getByRole('note')).toHaveTextContent('Development');
   });
 
-  describe('PhoneSignIn', () => {
-    const phone = () => screen.getByPlaceholderText('Enter phone number');
-    const send = () => screen.getByRole('button', { name: /verification code|Sending/ });
-    it('only a valid mobile can be submitted; sending continues to verification', async () => {
-      mockRequest.mockResolvedValue({ ok: true });
-      search = new URLSearchParams('next=/tasks/1');
-      render(<PhoneSignIn devOtp="123456" env="development" />);
-      expect(send()).toBeDisabled();
-      await userEvent.type(phone(), '12345');
-      expect(send()).toBeDisabled();
-      await userEvent.clear(phone());
-      await userEvent.type(phone(), '9876543210');
-      await userEvent.click(send());
-      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/sign-in/verify?phone=%2B919876543210&next=%2Ftasks%2F1'));
-    });
-    it.each([
-      ['not_registered', /isn't registered for this portal/],
-      ['rate_limited', /Too many attempts/],
-      ['send_failed', /couldn't send the code/],
-    ])('explains %s', async (error, text) => {
-      mockRequest.mockResolvedValue({ ok: false, error });
-      render(<PhoneSignIn />);
-      await userEvent.type(phone(), '9876543210');
-      await userEvent.click(send());
-      expect(await screen.findByRole('alert')).toHaveTextContent(text);
-      expect(router.push).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('PhoneVerification', () => {
-    const digit = (i: number) => screen.getByLabelText(`Digit ${i}`);
-    const submit = () => screen.getByRole('button', { name: /Verify code|Verifying/ });
-    const typeCode = async (code: string) => {
-      for (const [i, c] of [...code].entries()) await userEvent.type(digit(i + 1), c);
+  describe('EmailSignIn', () => {
+    const submit = () => screen.getByRole('button', { name: /Sign in|Signing in/ });
+    const fill = async () => {
+      await userEvent.type(screen.getByLabelText('Email'), 'a@b.com');
+      await userEvent.type(screen.getByLabelText('Password'), 'secret');
     };
-    beforeEach(() => {
-      search = new URLSearchParams('phone=%2B919876543210&next=%2Ftasks%2F1');
-    });
-    it('shows the masked number; an invalid number goes back to sign-in', async () => {
-      const { unmount } = render(<PhoneVerification devOtp="123456" env="development" />);
-      expect(screen.getByText('+91 •••••-••210')).toBeInTheDocument();
+    it('needs both fields, then continues to the requested page', async () => {
+      mockSignIn.mockResolvedValue({ ok: true });
+      search = new URLSearchParams('next=/tasks/1');
+      render(<EmailSignIn />);
       expect(submit()).toBeDisabled();
-      unmount();
-      search = new URLSearchParams();
-      render(<PhoneVerification />);
-      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
-    });
-    it('verifies six digits and continues to the requested page', async () => {
-      mockVerify.mockResolvedValue({ ok: true });
-      render(<PhoneVerification />);
-      await typeCode('123456');
+      await fill();
       await userEvent.click(submit());
       await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tasks/1'));
-      expect(mockVerify).toHaveBeenCalledWith('+919876543210', '123456');
+      expect(mockSignIn).toHaveBeenCalledWith('a@b.com', 'secret');
     });
-    it('a wrong code is explained and the boxes are cleared', async () => {
-      mockVerify.mockResolvedValue({ ok: false, error: 'bad_code' });
-      render(<PhoneVerification />);
-      await typeCode('000000');
+    it('the eye button shows and hides the password', async () => {
+      render(<EmailSignIn />);
+      const input = screen.getByLabelText('Password');
+      expect(input).toHaveAttribute('type', 'password');
+      await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+      expect(input).toHaveAttribute('type', 'text');
+      await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+      expect(input).toHaveAttribute('type', 'password');
+    });
+    it.each([
+      ['invalid', /Wrong email or password/],
+      ['rate_limited', /Too many attempts/],
+    ])('explains %s', async (error, text) => {
+      router.replace.mockClear();
+      mockSignIn.mockResolvedValue({ ok: false, error });
+      render(<EmailSignIn />);
+      await fill();
       await userEvent.click(submit());
-      expect(await screen.findByRole('alert')).toHaveTextContent('incorrect or has expired');
-      expect(digit(1)).toHaveValue('');
-      expect(digit(1)).toHaveFocus();
-    });
-    it('paste fills every box; non-digits are ignored; Backspace steps back', async () => {
-      render(<PhoneVerification />);
-      await userEvent.click(digit(1));
-      await userEvent.paste('654321');
-      expect([1, 2, 3, 4, 5, 6].map((i) => (digit(i) as HTMLInputElement).value).join('')).toBe('654321');
-      fireEvent.keyDown(digit(6), { key: 'Backspace' });
-      expect(digit(6)).toHaveValue('');
-      fireEvent.keyDown(digit(6), { key: 'Backspace' });
-      expect(digit(5)).toHaveValue('');
-      await userEvent.type(digit(1), 'x');
-      fireEvent.keyDown(digit(1), { key: 'Enter' });
-    });
-    it('Resend is locked for the cooldown, then asks for a new code or reports the failure', async () => {
-      vi.useFakeTimers();
-      try {
-        mockRequest.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: 'send_failed' });
-        render(<PhoneVerification />);
-        expect(screen.getByRole('button', { name: 'Resend code' })).toBeDisabled();
-        for (let i = 0; i < 28; i++) await act(async () => void vi.advanceTimersByTime(1000));
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Resend code' })));
-        expect(screen.getByRole('button', { name: 'Resend code' })).toBeDisabled();
-        for (let i = 0; i < 28; i++) await act(async () => void vi.advanceTimersByTime(1000));
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Resend code' })));
-        expect(screen.getByRole('alert')).toHaveTextContent("couldn't resend");
-      } finally {
-        vi.useRealTimers();
-      }
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(router.replace).not.toHaveBeenCalled();
     });
   });
 });

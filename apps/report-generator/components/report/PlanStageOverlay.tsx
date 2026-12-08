@@ -2,7 +2,7 @@ import React from 'react';
 import type { Geometry, MethodologyConfig } from '../../lib/vastu-engine';
 import { ChakraSvg } from '../chakra/ChakraSvg';
 import type { ReportModelV2 } from '../../lib/vastu-engine/report-v2.types';
-import { polygonCentroid } from '../../lib/vastu-engine';
+import { chakraStage, polygonCentroid } from '../../lib/vastu-engine';
 
 export interface PlanStageOverlayProps {
   geometry: Geometry;
@@ -36,6 +36,7 @@ export const PlanStageOverlay: React.FC<PlanStageOverlayProps> = ({
 }) => {
   const centroid = geometry.centre || polygonCentroid(geometry.plot);
   const upBearing = geometry.upBearing ?? 0;
+  const stage = chakraStage({ ...geometry, centre: centroid }, imageWidth, imageHeight);
 
   // Active chakra layers based on page
   const chakraLayers = React.useMemo(() => {
@@ -64,7 +65,7 @@ export const PlanStageOverlay: React.FC<PlanStageOverlayProps> = ({
       className="relative w-full overflow-hidden rounded-xl border border-[#A8A8A8]/30 bg-[#F8FAFC] flex items-center justify-center shadow-sm"
     >
       <svg
-        viewBox={`0 0 ${imageWidth} ${imageHeight}`}
+        viewBox={`${stage.x} ${stage.y} ${stage.width} ${stage.height}`}
         className="w-full h-full object-contain"
       >
         {/* Optional Architectural Plan Base Image */}

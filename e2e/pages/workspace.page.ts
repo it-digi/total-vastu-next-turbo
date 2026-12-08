@@ -21,6 +21,7 @@ export class WorkspacePage {
   readonly startReportButton: Locator
   readonly deliverButton: Locator
   readonly deliverDialog: Locator
+  readonly locationError: Locator
 
   constructor(readonly page: Page) {
     this.header = this.page.locator("header").first()
@@ -36,6 +37,14 @@ export class WorkspacePage {
     this.startReportButton = this.page.getByRole("button", { name: "Data verified — start report" })
     this.deliverButton = this.page.getByRole("button", { name: "Generate report" })
     this.deliverDialog = this.page.getByRole("dialog", { name: "Deliver report" })
+    this.locationError = this.page.getByText("Enter coordinates or a Google Maps link")
+  }
+
+  async editLocation(value: string) {
+    const input = this.page.getByLabel("Property location")
+    if (!(await input.isVisible())) await this.page.getByRole("button", { name: /^(Add|Edit) location$/ }).click()
+    await input.fill(value)
+    await this.page.getByRole("button", { name: "Save location" }).click()
   }
 
   async open(orderId: string) {

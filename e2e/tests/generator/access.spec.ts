@@ -1,19 +1,18 @@
 import { expect, test } from "../../fixtures"
-import { SignInPage } from "../../pages/sign-in.page"
+import { GeneratorSignInPage } from "../../pages/generator-sign-in.page"
 import { TINY_PNG } from "../../support/files"
 import { URLS } from "../../support/env"
 
 const png = { image: { name: "plan.png", mimeType: "image/png", buffer: TINY_PNG } }
 
 test.describe("report generator: who gets in", () => {
-  test("a customer's number is not offered a code", async ({ factory, anonymous }) => {
+  test("a customer who signs in with email and password still gets no workspace", async ({ factory, anonymous }) => {
     const customer = await factory.createUser()
     const page = await anonymous()
-    const signIn = new SignInPage(page, URLS.generator)
+    const signIn = new GeneratorSignInPage(page)
     await signIn.open()
-    await signIn.requestCode(customer.phone)
-    await expect(signIn.notRegisteredMessage).toBeVisible()
-    await expect(page).not.toHaveURL(/verify/)
+    await signIn.signIn(customer.email, customer.password)
+    await expect(page).toHaveURL(/no-access/)
   })
 
   test("a signed-in customer is sent to /no-access, not into the workspace", async ({ factory, openAs }) => {

@@ -9,9 +9,8 @@ const mockGetTask = vi.fn();
 vi.mock('../../lib/auth/user', () => ({ requireGenerator: (...a: unknown[]) => mockRequire(...a), isGenerator: (...a: unknown[]) => mockIsGenerator(...a) }));
 vi.mock('../../lib/queries/tasks', () => ({ listTasks: (...a: unknown[]) => mockList(...a), getTask: (...a: unknown[]) => mockGetTask(...a) }));
 vi.mock('../actions/auth', () => ({ signOut: vi.fn() }));
-vi.mock('../actions/tasks', () => ({ claimTask: vi.fn(), saveWorkspace: vi.fn(), startPreparation: vi.fn(), submitReport: vi.fn() }));
-vi.mock('../../components/auth/phone-sign-in', () => ({ PhoneSignIn: () => <p>sign in form</p> }));
-vi.mock('../../components/auth/phone-verification', () => ({ PhoneVerification: () => <p>verify form</p> }));
+vi.mock('../actions/tasks', () => ({ claimTask: vi.fn(), saveLocation: vi.fn(), saveWorkspace: vi.fn(), startPreparation: vi.fn(), submitReport: vi.fn() }));
+vi.mock('../../components/auth/email-sign-in', () => ({ EmailSignIn: () => <p>sign in form</p> }));
 vi.mock('../../components/workspace/workspace', () => ({ Workspace: ({ task }: { task: { id: string } }) => <p>{`workspace ${task.id}`}</p> }));
 vi.mock('next/font/google', () => ({ Inter: () => ({ variable: 'inter' }), Plus_Jakarta_Sans: () => ({ variable: 'jakarta' }) }));
 vi.mock('next/navigation', () => ({
@@ -29,7 +28,6 @@ import RootLayout from '../layout';
 import Home from '../page';
 import NoAccessPage from '../no-access/page';
 import SignInPage from '../sign-in/page';
-import VerifyPage from '../sign-in/verify/page';
 import TaskPage from '../tasks/[id]/page';
 
 beforeEach(() => {
@@ -50,11 +48,9 @@ describe('pages', () => {
     await show(Home({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByRole('alert')).toBeNull();
   });
-  it('sign-in and verify pages render their forms', async () => {
+  it('the sign-in page renders its form', async () => {
     await show(SignInPage());
     expect(screen.getByText('sign in form')).toBeInTheDocument();
-    await show(VerifyPage());
-    expect(screen.getByText('verify form')).toBeInTheDocument();
   });
   it('/no-access explains, but a real generator is bounced home', async () => {
     mockIsGenerator.mockResolvedValue(false);

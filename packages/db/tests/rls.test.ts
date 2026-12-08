@@ -356,10 +356,21 @@ describe("orders + files + checkout", () => {
     const rg2Move = await RG2.client.rpc("staff_set_order_status", { p_order: orderId, p_status: "data_verification" })
     assert.ok(rg2Move.error, "another generator cannot move it")
 
-    for (const s of ["data_verification", "report_preparation", "in_review"] as const) {
+    // the assigned generator may set and correct the property location while preparing; nobody else, and not later
+    const place = (client: typeof RG.client, p_latitude: number) => client.rpc("set_property_location", { p_order: orderId, p_latitude, p_longitude: 76.7 })
+    assert.match((await place(RG.client, 30.1)).error?.message ?? "", /workspace_locked/) // still `paid`
+    assert.ifError((await RG.client.rpc("staff_set_order_status", { p_order: orderId, p_status: "data_verification" })).error)
+    assert.match((await place(A.client, 30.1)).error?.message ?? "", /forbidden/) // the customer who owns it
+    assert.match((await place(RG2.client, 30.1)).error?.message ?? "", /forbidden/)
+    assert.match((await place(RG.client, 91)).error?.message ?? "", /invalid_location/)
+    assert.ifError((await place(RG.client, 30.1)).error)
+    assert.ifError((await place(RG.client, 30.2)).error)
+
+    for (const s of ["report_preparation", "in_review"] as const) {
       const r = await RG.client.rpc("staff_set_order_status", { p_order: orderId, p_status: s, p_note: `to ${s}` })
       assert.ifError(r.error)
     }
+    assert.match((await place(RG.client, 30.3)).error?.message ?? "", /workspace_locked/)
     const deliverRg = await RG.client.rpc("staff_set_order_status", { p_order: orderId, p_status: "delivered" })
     assert.ok(deliverRg.error, "delivery is for consultants / admins")
     const noReport = await STAFF.client.rpc("staff_set_order_status", { p_order: orderId, p_status: "delivered" })

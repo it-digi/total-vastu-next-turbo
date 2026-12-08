@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { signOut } from "../../actions/auth"
-import { saveWorkspace, startPreparation, submitReport } from "../../actions/tasks"
+import { saveLocation, saveWorkspace, startPreparation, submitReport } from "../../actions/tasks"
 import { Workspace } from "../../../components/workspace/workspace"
 import { requireGenerator } from "../../../lib/auth/user"
 import { getTask } from "../../../lib/queries/tasks"
@@ -12,5 +12,5 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const me = await requireGenerator(`/tasks/${id}`)
   const task = await getTask(id, me.id)
   if (!task) notFound()
-  return <Workspace task={task} actions={{ signOut, saveWorkspace, startPreparation, submitReport }} />
+  return <Workspace task={task} actions={{ signOut, saveLocation, saveWorkspace, startPreparation, submitReport }} />
 }

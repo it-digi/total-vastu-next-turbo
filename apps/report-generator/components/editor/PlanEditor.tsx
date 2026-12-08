@@ -9,6 +9,7 @@ import type {
   RoomGeometry,
 } from '../../lib/vastu-engine';
 import {
+  chakraStage,
   distance,
   evaluatePadas,
   findPadaForBearing,
@@ -24,6 +25,7 @@ import { ItemInspector } from './ItemInspector';
 import { getNextItemBadgeAndLabel } from './item-editor-utils';
 import { applyCentroid } from '../../lib/centroid/apply';
 import { detectCentroid } from '../../lib/centroid/client';
+import { LocationField } from './LocationField';
 
 export interface CandidateCornerResult {
   corners: Point[];
@@ -48,6 +50,7 @@ export interface PlanEditorProps {
   customerCompassCenterDeg?: number | null;
   lat?: number | null;
   lng?: number | null;
+  onSaveLocation?: (input: string) => Promise<string | null>;
 }
 
 export const PlanEditor: React.FC<PlanEditorProps> = ({
@@ -65,6 +68,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
   customerCompassCenterDeg,
   lat,
   lng,
+  onSaveLocation,
 }) => {
   // Viewport transforms (pan & zoom)
   const [scale, setScale] = useState<number>(1);
@@ -109,22 +113,23 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
     | null
   >(null);
 
-  // Initial fit to container
+  // Initial fit to container: the plan and the whole chakra
+  const geometryRef = useRef(geometry);
+  useEffect(() => {
+    geometryRef.current = geometry;
+  });
   useEffect(() => {
     if (containerRef.current && imageWidth > 0 && imageHeight > 0) {
       const { clientWidth, clientHeight } = containerRef.current;
-      const fitScale = Math.min(
-        (clientWidth - 40) / imageWidth,
-        (clientHeight - 40) / imageHeight,
-        1.2
-      );
-      setScale(Math.max(fitScale, 0.25));
+      const stage = chakraStage(geometryRef.current, imageWidth, imageHeight);
+      const fitScale = Math.max(Math.min((clientWidth - 40) / stage.width, (clientHeight - 40) / stage.height, 1.2), 0.1);
+      setScale(fitScale);
       setOffset({
-        x: (clientWidth - imageWidth * fitScale) / 2,
-        y: (clientHeight - imageHeight * fitScale) / 2,
+        x: (clientWidth - stage.width * fitScale) / 2 - stage.x * fitScale,
+        y: (clientHeight - stage.height * fitScale) / 2 - stage.y * fitScale,
       });
     }
-  }, [imageWidth, imageHeight]);
+  }, [imageSrc, imageWidth, imageHeight]);
 
   // Convert client viewport coordinates to plan image coordinates
   const clientToPlanCoords = useCallback(
@@ -525,16 +530,10 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
 
   const exportHighResPng = async () => {
     const offscreen = document.createElement('canvas');
-    const targetLongEdge = 3000;
-    const aspect = imageWidth / imageHeight;
-    let exportW = targetLongEdge;
-    let exportH = targetLongEdge;
-
-    if (aspect > 1) {
-      exportH = Math.round(targetLongEdge / aspect);
-    } else {
-      exportW = Math.round(targetLongEdge * aspect);
-    }
+    const stage = chakraStage(geometry, imageWidth, imageHeight);
+    const toExport = 3000 / Math.max(stage.width, stage.height);
+    const exportW = Math.round(stage.width * toExport);
+    const exportH = Math.round(stage.height * toExport);
 
     offscreen.width = exportW;
     offscreen.height = exportH;
@@ -549,14 +548,14 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
       baseImg.onerror = () => reject(new Error('the plan image could not be loaded'));
       baseImg.src = imageSrc;
     });
-    ctx.drawImage(baseImg, 0, 0, exportW, exportH);
+    ctx.drawImage(baseImg, -stage.x * toExport, -stage.y * toExport, imageWidth * toExport, imageHeight * toExport);
 
     // 2. Draw SVG chakra overlay
     if (svgRef.current) {
       const svgClone = svgRef.current.cloneNode(true) as SVGSVGElement;
       svgClone.setAttribute('width', exportW.toString());
       svgClone.setAttribute('height', exportH.toString());
-      svgClone.setAttribute('viewBox', `0 0 ${imageWidth} ${imageHeight}`);
+      svgClone.setAttribute('viewBox', `${stage.x} ${stage.y} ${stage.width} ${stage.height}`);
 
       const svgData = new XMLSerializer().serializeToString(svgClone);
       const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
@@ -931,11 +930,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
             </span>
           )} */}
 
-          {lat != null && lng != null && (
-            <span className="text-xs font-medium text-[#717889] whitespace-nowrap" title="Stored property location">
-              Lat {lat.toFixed(6)}, Long {lng.toFixed(6)}
-            </span>
-          )}
+          <LocationField lat={lat} lng={lng} onSave={onSaveLocation} />
 
           <button
             onClick={handleResetCentroid}
