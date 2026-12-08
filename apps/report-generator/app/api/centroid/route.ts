@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { DUMMY_CENTROID_RESPONSE } from '../../../lib/centroid/dummy';
 import { isGenerator } from '../../../lib/auth/user';
 
-const CENTROID_URL = process.env.CENTROID_API_URL || 'https://total-vastu-ai.dmlabs.in/centroid';
+const CENTROID_URL = `${(process.env.AI_API_URL || 'https://ml-api.totalvastu.com').replace(/\/+$/, '')}/centroid`;
 const MAX_BYTES = 15 * 1024 * 1024;
 
 /** POST multipart `image` -> forwards to the AI centroid service (same as `curl -F image=@plan.png`). */

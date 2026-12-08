@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getUserId } from '../../../lib/auth/user';
 
-const COMPASS_URL = process.env.COMPASS_API_URL || 'https://total-vastu-ai.dmlabs.in/compass';
+const COMPASS_URL = `${(process.env.AI_API_URL || 'https://ml-api.totalvastu.com').replace(/\/+$/, '')}/compass`;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 /** POST multipart `image` -> forwards to the AI compass service (same as centroid proxy). */

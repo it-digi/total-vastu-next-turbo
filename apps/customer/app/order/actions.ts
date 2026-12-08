@@ -6,7 +6,7 @@ import { CITIES, CITY_STATE } from "../../lib/data"
 import { fail, log } from "../../lib/logger"
 import { createClient } from "../../lib/supabase/server"
 
-const COORDINATES_URL = process.env.EXTRACT_COORDINATES_API_URL || "https://total-vastu-ai.dmlabs.in/api/v1/extract-coordinates"
+const COORDINATES_URL = `${(process.env.AI_API_URL || "https://ml-api.totalvastu.com").replace(/\/+$/, "")}/api/v1/extract-coordinates`
 
 // The service follows the link it is given, so only Google Maps hosts are forwarded to it.
 const isMapsLink = (value: string) => {

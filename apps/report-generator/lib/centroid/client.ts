@@ -6,6 +6,7 @@ export async function detectCentroid(imageSrc: string): Promise<CentroidResponse
   const form = new FormData();
   form.append('image', blob, 'floorplan.png');
   const res = await fetch('/api/centroid', { method: 'POST', body: form });
+  console.log("Response API",res);
   const data = (await res.json().catch(() => ({}))) as CentroidResponse & { error?: string };
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return assertCentroid(data);

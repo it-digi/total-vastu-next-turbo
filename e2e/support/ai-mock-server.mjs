@@ -8,7 +8,7 @@
 //       compass-500.png  -> 500                      compass-422.png     -> 422
 //   POST /centroid  answers by the mode set with POST /__control {"centroid": ...}:
 //       ok | zero-size | empty-boundary | nan | 500 | garbage
-//   POST /extract-coordinates  always answers the same latitude/longitude
+//   POST /api/v1/extract-coordinates  always answers the same latitude/longitude
 //   POST /resend/emails  the mail service: stores the email; a message containing "e2e-mail-down" gets a 500
 //   GET /__emails -> every email accepted so far
 //   GET /__calls -> { compass, centroid } call counters       POST /__reset -> counters 0, centroid "ok"
@@ -62,7 +62,7 @@ http
         if (!m) return json(200, { heading_deg: 90, cardinal: "E" })
         return json(200, { heading_deg: Number(m[1]), ...(m[2] ? { cardinal: m[2] } : {}) })
       }
-      if (req.url === "/extract-coordinates") return json(200, { success: true, latitude: 30.647995, longitude: 76.738643 })
+      if (req.url === "/api/v1/extract-coordinates") return json(200, { success: true, latitude: 30.647995, longitude: 76.738643 })
       if (req.url === "/centroid") {
         state.centroid++
         switch (state.mode) {

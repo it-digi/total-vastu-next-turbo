@@ -24,7 +24,7 @@ export function LandingPage() {
         <HowItWorks />
         <Report />
         <Tagline />
-        <Consultants />
+        {/* <Consultants /> */}
         <PropertyTypes />
         <Pricing />
         <Faq />

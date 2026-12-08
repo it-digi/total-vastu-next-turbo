@@ -71,7 +71,7 @@ export function Pricing() {
               <h3>Consultation</h3>
               <p>Chat, call or video call with a Vastu consultant. Fees depend on the consultant's experience.</p>
               <p><strong>From ₹499 per session</strong></p>
-              <Link className="btn btn--outline btn--block" href="#consultants">Choose a consultant</Link>
+              <Link className="btn btn--outline btn--block" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu" target="_blank" rel="noopener">Talk to our Expert</Link>
             </div>
           </div>
         </div>

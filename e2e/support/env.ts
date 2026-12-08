@@ -42,9 +42,7 @@ export function appEnv(stack: Stack): Record<string, string> {
     APP_ENV: "development",
     DEV_OTP,
     CRON_SECRET,
-    COMPASS_API_URL: `${URLS.ai}/compass`,
-    CENTROID_API_URL: `${URLS.ai}/centroid`,
-    EXTRACT_COORDINATES_API_URL: `${URLS.ai}/extract-coordinates`,
+    AI_API_URL: URLS.ai,
     // Never the real mail service: these override whatever key is in the repo-root .env.
     RESEND_API_URL: `${URLS.ai}/resend`,
     RESEND_API_KEY: "e2e-resend-key",
