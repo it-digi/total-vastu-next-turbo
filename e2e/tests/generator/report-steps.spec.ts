@@ -21,8 +21,8 @@ test.describe("report generator: from analysis to the report", () => {
     // 4. Review & Remedies: edit a finding, it is autosaved
     await page.getByRole("button", { name: /Next: review findings/ }).click()
     await expect(page.getByRole("button", { name: "4. Review & Remedies" })).toHaveAttribute("aria-current", "step")
-    const note = page.getByRole("textbox").first()
-    await note.fill("Reviewed on site")
+    await page.getByRole("button", { name: "General Practitioner Notes" }).click()
+    await page.getByPlaceholder(/overall client consultation notes/).fill("Reviewed on site")
     await workspace.expectSaved()
     await expect.poll(async () => JSON.stringify((await db.from("report_workspaces").select("review").eq("order_id", order.id).single()).data?.review)).toContain("Reviewed on site")
 
@@ -49,6 +49,15 @@ test.describe("report generator: from analysis to the report", () => {
     await workspace.open(order.id)
     await expect(page.getByText("This report has been delivered to the customer.").first()).toBeVisible()
     await expect(workspace.header.getByText("Delivered", { exact: true })).toHaveCount(0)
+  })
+
+  test("the plan editor shows the property's stored latitude and longitude", async ({ factory, openAs }) => {
+    const generator = await factory.createGenerator()
+    const order = await factory.createOrder({ status: "data_verification", generator, location: [30.647995, 76.738643] })
+    const page = await openAs(generator)
+    const workspace = new WorkspacePage(page)
+    await workspace.open(order.id)
+    await expect(page.getByTitle("Stored property location")).toHaveText("Lat 30.647995, Long 76.738643")
   })
 
   test("the map step shows the plot location tools and returns to the editor", async ({ factory, openAs }) => {

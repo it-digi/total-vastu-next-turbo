@@ -40,6 +40,8 @@ type Slot = "entrance" | "center" | "last_wall"
 export type OrderSpec = {
   customer?: TestUser
   propertyName?: string
+  /** [latitude, longitude] of the property; they cannot be changed once the order is submitted */
+  location?: [number, number]
   propertyType?: "residential" | "industrial"
   /** one floor-plan file per entry */
   plans?: ("pdf" | "png")[]
@@ -62,7 +64,7 @@ export async function createOrder(spec: OrderSpec = {}): Promise<TestOrder> {
   const { data: products } = await admin.from("products").select("id, property_type").eq("kind", "report")
   const productId = (products?.find((p) => p.property_type === type) ?? products?.[0])?.id
 
-  const prop = must("property", await admin.from("properties").insert({ user_id: customer.id, property_type: type, name: propertyName, city: "Jaipur", state: "Rajasthan", address_line: "Malviya Nagar" }).select("id").single())
+  const prop = must("property", await admin.from("properties").insert({ user_id: customer.id, property_type: type, name: propertyName, city: "Jaipur", state: "Rajasthan", address_line: "Malviya Nagar", latitude: spec.location?.[0], longitude: spec.location?.[1] }).select("id").single())
   const order = must("order", await admin.from("orders").insert({ user_id: customer.id, product_id: productId, property_id: prop.id }).select("id, order_number").single())
   if (spec.status !== "draft") for (const status of ["awaiting_payment", "paid"]) must(`order ${status}`, await admin.from("orders").update({ status }).eq("id", order.id))
 

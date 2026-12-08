@@ -589,6 +589,8 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
             geometry={geometry}
             methodology={methodology}
             customerCompassCenterDeg={task.compassCenterDeg}
+            lat={task.lat}
+            lng={task.lng}
             onChangeGeometry={handleGeometryChange}
             onSelectCandidate={(cand) =>
               handleGeometryChange({ ...geometry, plot: cand.corners, centre: polygonCentroid(cand.corners) })

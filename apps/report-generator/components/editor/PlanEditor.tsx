@@ -46,6 +46,8 @@ export interface PlanEditorProps {
   onNext?: () => void;
   onBack?: () => void;
   customerCompassCenterDeg?: number | null;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export const PlanEditor: React.FC<PlanEditorProps> = ({
@@ -61,6 +63,8 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
   onNext,
   onBack,
   customerCompassCenterDeg,
+  lat,
+  lng,
 }) => {
   // Viewport transforms (pan & zoom)
   const [scale, setScale] = useState<number>(1);
@@ -926,6 +930,12 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               Scale: Percent Mode
             </span>
           )} */}
+
+          {lat != null && lng != null && (
+            <span className="text-xs font-medium text-[#717889] whitespace-nowrap" title="Stored property location">
+              Lat {lat.toFixed(6)}, Long {lng.toFixed(6)}
+            </span>
+          )}
 
           <button
             onClick={handleResetCentroid}
