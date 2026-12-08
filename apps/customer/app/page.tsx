@@ -9,6 +9,8 @@ export const metadata: Metadata = {
     title: "Total Vastu | Vastu report for your home",
     description: "A complete Vastu report from your floor plan, checked by experts, with simple remedies in 24 to 48 hours.",
     type: "website",
+    siteName: "Total Vastu",
+    locale: "en_IN",
   },
 }
 

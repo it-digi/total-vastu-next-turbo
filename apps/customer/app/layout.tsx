@@ -17,6 +17,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'Total Vastu',
   description: 'Expert Vastu analysis for your home, workplace or industrial space.',
+  // Public address of this app: shared-link previews need an absolute image URL.
+  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
+  openGraph: { type: 'website', siteName: 'Total Vastu', locale: 'en_IN' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({
