@@ -1,18 +1,24 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { CTASection } from "../cta-section"
-import { LOGIN_HREF } from "../landing/home/data"
+import { ContactForm } from "../landing/home/contact-form"
+import { CLEAN, RULES } from "../landing/home/contact-rules"
 import { LandingPage } from "../landing/landing-page"
 
-type IOCallback = (entries: { isIntersecting: boolean; target: Element; boundingClientRect: { top: number } }[], observer?: unknown) => void
-let observers: { cb: IOCallback; els: Element[] }[] = []
+jest.mock("next/font/google", () => ({ Poppins: () => ({ variable: "poppins" }) }))
+
+let reducedMotion = false
+let observers: { cb: (entries: { isIntersecting: boolean; target: Element }[]) => void; els: Element[] }[] = []
+
+afterEach(() => jest.useRealTimers())
 
 beforeEach(() => {
+  reducedMotion = false
   observers = []
   class IO {
     els: Element[] = []
-    constructor(public cb: IOCallback) {
-      observers.push(this as never)
+    constructor(public cb: (typeof observers)[number]["cb"]) {
+      observers.push(this)
     }
     observe(el: Element) {
       this.els.push(el)
@@ -21,97 +27,110 @@ beforeEach(() => {
     disconnect() {}
   }
   Object.assign(window, { IntersectionObserver: IO })
-  window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() })) as never
+  window.matchMedia = ((q: string) => ({ matches: q.includes("hover") || reducedMotion })) as never
   window.scrollTo = jest.fn()
-  Element.prototype.scrollIntoView = jest.fn()
 })
 
 describe("landing page", () => {
-  it("renders every section with the sign-in call to action", () => {
+  it("links the calls to action to the app's routes and has no dead links", () => {
     render(<LandingPage />)
     expect(screen.getByRole("main")).toBeInTheDocument()
     expect(screen.getByText("Skip to content")).toHaveAttribute("href", "#main")
-    expect(document.querySelector(".tv")?.classList.contains("js")).toBe(true)
-    expect(document.querySelector(`a[href="${LOGIN_HREF}"]`)).not.toBeNull()
+    for (const href of ["/order/property-type", "/consultants"])
+      expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull()
+    expect(document.querySelector('a[href="/sign-in"]')).toBeNull()
+    expect(document.querySelector('a[href^="javascript"], a:not([href])')).toBeNull()
+    for (const a of document.querySelectorAll('a[href^="#"]'))
+      expect(document.querySelector(a.getAttribute("href")!)).not.toBeNull()
   })
 
-  it("the mobile menu toggles and closes after choosing a section", async () => {
-    render(<LandingPage />)
-    const toggle = screen.getAllByRole("button").find((b) => b.hasAttribute("aria-expanded"))!
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await userEvent.click(toggle)
-    expect(toggle).toHaveAttribute("aria-expanded", "true")
-    const link = document.querySelector<HTMLAnchorElement>(".l[href^='#']")!
-    await userEvent.click(link)
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-  })
-
-  it("the element explorer follows clicks, and the zone explorer follows pills, arrows and the keyboard", async () => {
-    render(<LandingPage />)
-    const elements = within(screen.getByRole("group", { name: "Five elements" })).getAllByRole("button")
-    await userEvent.click(elements[1]!)
-    expect(elements[1]).toHaveAttribute("aria-pressed", "true")
-    const showOnPlan = screen.getAllByRole("button").find((b) => (b.getAttribute("class") ?? "").includes("ghost"))!
-    await userEvent.click(showOnPlan)
-
-    const rooms = within(screen.getByRole("group", { name: "Rooms" })).getAllByRole("button")
-    await userEvent.click(rooms[4]!)
-    expect(rooms[4]).toHaveAttribute("aria-pressed", "true")
-    await userEvent.click(screen.getByRole("button", { name: "Next room" }))
-    expect(rooms[5]).toHaveAttribute("aria-pressed", "true")
-    await userEvent.click(screen.getByRole("button", { name: "Previous room" }))
-    await userEvent.click(screen.getByRole("button", { name: "Previous room" }))
-    await userEvent.click(screen.getByRole("button", { name: "Previous room" }))
-    await userEvent.click(screen.getByRole("button", { name: "Previous room" }))
-    await userEvent.click(screen.getByRole("button", { name: "Previous room" })) // wraps around
-    const plan = within(screen.getByRole("group", { name: "Interactive floor plan, nine zones" })).getAllByRole("button")
-    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Enter", " ", "Tab"]) fireEvent.keyDown(plan[4]!, { key })
-    fireEvent.keyDown(plan[0]!, { key: "ArrowLeft" }) // edge of the grid: stays
-    fireEvent.keyDown(plan[2]!, { key: "ArrowRight" })
-    fireEvent.click(plan[7]!)
-  })
-
-  it("the remedies tabs switch, and the before/after slider can be dragged", async () => {
-    render(<LandingPage />)
-    const tabs = screen.getAllByRole("button").filter((b) => b.getAttribute("class") === "pill" && b.hasAttribute("aria-pressed"))
-    await userEvent.click(tabs[tabs.length - 1]!)
-    const slider = document.querySelector<HTMLElement>("[class*='cmp'], .cmp")
-    if (slider) {
-      fireEvent.pointerDown(slider, { clientX: 10 })
-      fireEvent.pointerMove(slider, { clientX: 100 })
-      fireEvent.pointerUp(slider)
-      fireEvent.keyDown(slider, { key: "ArrowRight" })
-      fireEvent.keyDown(slider, { key: "ArrowLeft" })
-    }
-  })
-
-  it("FAQ answers open and close", async () => {
-    render(<LandingPage />)
-    const items = document.querySelectorAll("details")
-    expect(items.length).toBeGreaterThan(1)
-    const second = items[1]!
-    fireEvent.click(second.querySelector("summary")!)
-    second.open = true
-    fireEvent(second, new Event("toggle"))
-  })
-
-  it("scroll and visibility effects react to the page", () => {
-    render(<LandingPage />)
-    act(() => {
-      window.scrollY = 100
-      window.dispatchEvent(new Event("scroll"))
-    })
-    expect(document.querySelector("#hd")?.classList.contains("scrolled")).toBe(true)
-    for (const o of observers)
-      act(() => o.cb(o.els.map((target) => ({ isIntersecting: true, target, boundingClientRect: { top: 10 } })), o))
-    act(() => observers.forEach((o) => o.cb(o.els.map((target) => ({ isIntersecting: false, target, boundingClientRect: { top: -10 } })), o)))
-    expect(document.querySelector(".rv.in")).not.toBeNull()
-  })
-
-  it("unmounting removes the effects", () => {
+  it("runs the scroll, reveal, menu and tilt effects, and removes them on unmount", () => {
+    jest.useFakeTimers()
     const { unmount } = render(<LandingPage />)
+    act(() => {
+      window.scrollY = 800
+      window.dispatchEvent(new Event("scroll"))
+      jest.advanceTimersByTime(20) // the faked animation frame
+    })
+    expect(document.querySelector(".site-header")).toHaveClass("is-stuck")
+    fireEvent.click(document.querySelector(".to-top")!)
+    expect(window.scrollTo).toHaveBeenCalled()
+
+    const menu = document.querySelector<HTMLDetailsElement>(".menu")!
+    menu.open = true
+    fireEvent.click(document.body)
+    expect(menu.open).toBe(false)
+
+    act(() => observers.forEach((o) => o.cb(o.els.map((target) => ({ isIntersecting: true, target })))))
+    act(() => jest.advanceTimersByTime(1000))
+    expect(document.querySelector(".steps")).toHaveClass("is-drawn")
+    const card = document.querySelector<HTMLElement>(".consultant")!
+    expect(card).toHaveClass("is-in", "is-done")
+    fireEvent.pointerMove(card)
+    expect(card.style.transform).toContain("perspective")
+    fireEvent.pointerLeave(card)
+    expect(card.style.transform).toBe("")
+
     unmount()
     expect(document.querySelector(".tv")).toBeNull()
+  })
+
+  it("shows everything at once with reduced motion", () => {
+    reducedMotion = true
+    render(<LandingPage />)
+    expect(document.querySelector(".reveal:not(.is-in)")).toBeNull()
+  })
+})
+
+describe("contact form", () => {
+  const fill = async () => {
+    await userEvent.type(screen.getByLabelText(/Full name/), "Asha Rao")
+    await userEvent.type(screen.getByLabelText(/Mobile number/), "9876543210")
+    await userEvent.type(screen.getByLabelText(/Email address/), "asha@example.com")
+    await userEvent.selectOptions(screen.getByLabelText(/I need help with/), "Something else")
+    await userEvent.type(screen.getByLabelText(/Your message/), "Please call me about my flat.")
+  }
+  const send = () => userEvent.click(screen.getByRole("button", { name: "Send message" }))
+
+  it("validates and cleans input", () => {
+    expect(CLEAN.phone!("+91 98765-43210")).toBe("9876543210")
+    expect(CLEAN.name!(" Asha1  Rao@")).toBe("Asha Rao")
+    expect(RULES.phone("1234567890")).not.toBe("")
+    expect(RULES.phone("9999999999")).not.toBe("")
+    expect(RULES.email("a..b@example.com")).not.toBe("")
+    expect(RULES.name("आशा")).toBe("")
+    expect(RULES.message("          ")).not.toBe("")
+  })
+
+  it("blocks an empty form and focuses the first bad field", async () => {
+    global.fetch = jest.fn()
+    render(<ContactForm />)
+    await send()
+    expect(screen.getByLabelText(/Full name/)).toHaveFocus()
+    expect(screen.getByText("Please choose one option.")).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("posts a valid enquiry and shows the thank-you box", async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: "true" }) })
+    render(<ContactForm />)
+    await fill()
+    await send()
+    expect(JSON.parse((fetch as jest.Mock).mock.calls[0][1].body)).toMatchObject({ name: "Asha Rao", phone: "+91 9876543210" })
+    await userEvent.click(screen.getByRole("button", { name: "Send another message" }))
+    expect(screen.getByLabelText(/Full name/)).toHaveValue("")
+  })
+
+  it.each([
+    ["a rejected request", () => Promise.resolve({ ok: false, json: async () => ({}) }), /could not send/],
+    ["a network failure", () => Promise.reject(new Error("offline")), /Could not reach/],
+  ])("keeps the input after %s", async (_, response, message) => {
+    global.fetch = jest.fn(response) as never
+    render(<ContactForm />)
+    await fill()
+    await send()
+    expect(screen.getByText(message)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Full name/)).toHaveValue("Asha Rao")
   })
 })
 
