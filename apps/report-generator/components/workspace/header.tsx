@@ -56,8 +56,8 @@ export function WorkspaceHeader({
   signOutAction: () => Promise<void>;
 }) {
   return (
-    <header className="z-20 flex h-16 min-h-16 shrink-0 items-center justify-between gap-4 overflow-x-auto border-b border-[#ebe5df] bg-white px-4">
-      <div className="flex shrink-0 items-center gap-3">
+    <header className="z-20 grid h-16 min-h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-[#ebe5df] bg-white px-4">
+      <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
         <Link
           href="/"
           aria-label="Back to tasks"
@@ -73,7 +73,7 @@ export function WorkspaceHeader({
         </div>
       </div>
 
-      <nav aria-label="Report steps" className="flex shrink-0 items-center gap-1 rounded-xl border border-[#ebe5df] bg-[#fffbf5] p-1 text-xs">
+      <nav aria-label="Report steps" className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-xl border border-[#ebe5df] bg-[#fffbf5] p-1 text-xs">
         {STEPS.map((s, i) => (
           <button
             key={s.id}
@@ -88,14 +88,14 @@ export function WorkspaceHeader({
         ))}
       </nav>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 items-center justify-end gap-2 overflow-x-auto">
         {SAVE_LABEL[saveState] &&
           (saveState === 'error' ? (
-            <button onClick={onRetrySave} className="cursor-pointer text-[11px] font-semibold text-red-600 underline">
+            <button onClick={onRetrySave} className="shrink-0 cursor-pointer text-[11px] font-semibold text-red-600 underline">
               {SAVE_LABEL[saveState]}
             </button>
           ) : (
-            <span role="status" className="text-[11px] text-[#717889]">
+            <span role="status" className="shrink-0 whitespace-nowrap text-[11px] text-[#717889]">
               {SAVE_LABEL[saveState]}
             </span>
           ))}

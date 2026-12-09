@@ -103,7 +103,7 @@ export function PhoneVerification({ devOtp, env }: { devOtp?: string; env?: stri
         <div className="flex w-full flex-col gap-2 text-center">
           <h1 className="text-xl font-medium leading-7 text-[#09090b]">Verify your phone number</h1>
           <p className="text-[15px] leading-6 text-[#717889]">
-            Enter the 6-digit code sent by SMS to
+            Enter the 6-digit code sent by Call to
           </p>
           <div className="flex items-center justify-center gap-3 font-medium leading-5">
             <span className="text-sm text-[#09090b]">{phone ? maskPhone(phone) : ""}</span>
@@ -177,7 +177,7 @@ export function PhoneVerification({ devOtp, env }: { devOtp?: string; env?: stri
             )}
           </div>
           <p className="text-xs leading-[18px] text-[#717889]">
-            SMS can take up to 30 seconds to arrive. Check your signal before requesting a new code.
+            Call can take up to 30 seconds to arrive. Check your signal before requesting a new code.
           </p>
         </div>
       </form>

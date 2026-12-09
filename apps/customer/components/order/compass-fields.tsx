@@ -148,8 +148,9 @@ function CompassSlotCard({
           aria-label={`Upload ${label} compass direction`}
           className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] px-[20px] py-[26px] disabled:opacity-60"
         >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-orange-100 text-[32px] font-medium leading-none text-[#e05915]">
-            +
+          <span className="relative flex size-9 items-center justify-center rounded-lg bg-orange-100">
+            <span className="absolute h-[3px] w-4 rounded-full bg-[#e05915]" />
+            <span className="absolute h-4 w-[3px] rounded-full bg-[#e05915]" />
           </span>
           <span className="flex flex-col items-center text-xs">
             <span className="whitespace-nowrap font-semibold leading-7 text-stone-900">

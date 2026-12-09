@@ -6,5 +6,6 @@ export function toE164(input: string): string | null {
 
 export function maskPhone(e164: string) {
   const d = e164.replace(/\D/g, "").slice(-10)
-  return `+91 •••••-••${d.slice(-3)}`
+  return `+91 XXXXXXX${d.slice(-3)}`
+
 }

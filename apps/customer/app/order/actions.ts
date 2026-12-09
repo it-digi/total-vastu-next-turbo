@@ -11,7 +11,7 @@ const COORDINATES_URL = `${(process.env.AI_API_URL || "https://ml-api.totalvastu
 // The service follows the link it is given, so only Google Maps hosts are forwarded to it.
 const isMapsLink = (value: string) => {
   const url = URL.parse(value)
-  return url?.protocol === "https:" && /^(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2}))$/.test(url.hostname)
+  return url?.protocol === "https:" && /^(maps\.app\.goo\.gl|goo\.gl|share\.google|(www\.|maps\.)?google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2}))$/.test(url.hostname)
 }
 
 const coordinates = z.object({

@@ -16,7 +16,8 @@ export async function requireGenerator(next = "/"): Promise<Me> {
   if (!data.user) redirect(signInUrl(next))
   const { data: ok } = await supabase.rpc("has_role", { r: "report_generator" })
   if (!ok) redirect("/no-access")
-  return { id: data.user.id, phoneLabel: data.user.email ?? "Signed in" }
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", data.user.id).maybeSingle()
+  return { id: data.user.id, phoneLabel: profile?.full_name ?? data.user.email ?? "Signed in" }
 }
 
 /** For /no-access: is the user in fact a generator (then bounce them home)? */

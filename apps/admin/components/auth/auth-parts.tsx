@@ -25,7 +25,7 @@ export function DevOtpNotice({ code, env }: { code?: string; env?: string }) {
   if (!code) return null
   return (
     <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-      {env === "staging" ? "Staging" : "Development"} mode: no SMS is sent. Any number works, use code{" "}
+      {env === "staging" ? "Staging" : "Development"} mode: no Call is sent. Any number works, use code{" "}
       <strong className="font-semibold">{code}</strong>.
     </p>
   )
