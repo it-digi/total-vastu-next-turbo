@@ -40,7 +40,7 @@ export default async function BookingConfirmedPage({
   return (
     <PageShell
       active="Consultations"
-      footer={<LegalFooter left="© 2025 Total Vastu. All rights reserved." />}
+      footer={<LegalFooter left="© 2026 Total Vastu. All rights reserved." />}
     >
       <RealtimeRefresh channel={`booking:${bookingId}`} watch={[{ table: "bookings", filter: `id=eq.${bookingId}` }]} />
       <section className="mx-auto w-full max-w-[736px] rounded-3xl border border-[#ebe5df] bg-white p-5 sm:p-10">

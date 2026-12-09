@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 import { PaymentPanel } from "../payments/payment-panel"
@@ -9,6 +10,11 @@ import { useOrder } from "./order-context"
 export function ReviewStep() {
   const router = useRouter()
   const order = useOrder()
+  const [paid, setPaid] = useState(false)
+  // Deep-linking here without a saved draft (or after paying): nothing to review.
+  useEffect(() => {
+    if (order.ready && !order.orderId && !paid) router.replace("/order/property-details")
+  }, [order.ready, order.orderId, paid, router])
   const compassCount = Object.values(order.compass).filter(Boolean).length
   const complete = order.floorPlans.length > 0
   const title = order.propertyName || "Your property"
@@ -65,11 +71,12 @@ export function ReviewStep() {
           disabled={!order.ready || !complete}
           onPaid={() => {
             const id = order.orderId
+            setPaid(true)
             order.reset()
             router.push(`/order/submitted?order=${id}`)
           }}
         />
-        {!complete && order.ready && (
+        {!complete && order.ready && order.orderId && !paid && (
           <p role="alert" className="mt-3 text-center text-sm text-amber-700">
             Please upload your floor plan to continue.{" "}
             <Link href="/order/floor-plan" className="font-medium underline">

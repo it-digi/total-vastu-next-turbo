@@ -23,7 +23,7 @@ export default async function QuestionDetailsPage({ params }: { params: Promise<
   return (
     <PageShell
       active="Reports"
-      footer="© 2025 Total Vastu Technologies Pvt. Ltd. All rights reserved."
+      footer="© 2026 Total Vastu Technologies Pvt. Ltd. All rights reserved."
     >
       {/* replies from the Vastu team appear here live */}
       <RealtimeRefresh
@@ -126,7 +126,7 @@ export default async function QuestionDetailsPage({ params }: { params: Promise<
                 asChild
                 className="h-11 rounded-lg bg-orange-600 px-5 text-sm font-semibold text-white hover:bg-orange-600/90"
               >
-                <Link href="/consultants">
+                <Link href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu">
                   Book a Live Consultation <ArrowRight className="!size-4" aria-hidden />
                 </Link>
               </UIButton>
@@ -141,7 +141,7 @@ export default async function QuestionDetailsPage({ params }: { params: Promise<
                 asChild
                 className="h-9 rounded-lg bg-orange-600 px-4 text-xs font-semibold text-white hover:bg-orange-600/90"
               >
-                <Link href="/consultants">
+                <Link href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu">
                   Book Consultation <Calendar className="!size-3.5" aria-hidden />
                 </Link>
               </UIButton>

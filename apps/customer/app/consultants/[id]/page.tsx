@@ -15,7 +15,7 @@ export default async function ConsultantProfilePage({ params }: { params: Promis
   return (
     <PageShell
       active="Consultations"
-      footer="© 2025 Total Vastu. All rights reserved. Harmonizing spaces through authentic Vedic science."
+      footer="© 2026 Total Vastu. All rights reserved. Harmonizing spaces through authentic Vedic science."
     >
       <div className="mx-auto w-full max-w-[736px]">
         <Link href="/consultants" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600">

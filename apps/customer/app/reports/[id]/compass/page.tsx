@@ -27,7 +27,7 @@ export default async function AddCompassPage({ params }: { params: Promise<{ id:
   const reading = (deg: number | null, cardinal: string | null) => (deg === null ? null : { deg, cardinal: cardinal ?? "" })
 
   return (
-    <PageShell active="Reports" footer="© 2025 Total Vastu. Practical, authentic, and scientific space harmonisation.">
+    <PageShell active="Reports" footer="© 2026 Total Vastu. Practical, authentic, and scientific space harmonisation.">
       <div className="mx-auto flex w-full max-w-[620px] flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold text-stone-900">Add compass directions</h1>

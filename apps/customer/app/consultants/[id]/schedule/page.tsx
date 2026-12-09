@@ -10,7 +10,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
   return (
     <PageShell
       active="Consultations"
-      footer="© 2025 Total Vastu. Ancient Vedic Wisdom for Modern Living."
+      footer="© 2026 Total Vastu. Ancient Vedic Wisdom for Modern Living."
     >
       <Schedule consultant={consultant} />
     </PageShell>

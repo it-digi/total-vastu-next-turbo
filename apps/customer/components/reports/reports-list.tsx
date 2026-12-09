@@ -126,7 +126,7 @@ export function ReportsList({ reports }: { reports: Report[] }) {
                     asChild
                     className="h-[42px] rounded-xl bg-orange-600 px-6 text-sm font-semibold text-white shadow-md hover:bg-orange-600/90"
                   >
-                    <Link href="/consultants">Book Appointment</Link>
+                    <Link href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu">Book Appointment</Link>
                   </UIButton>
                 </div>
               )}

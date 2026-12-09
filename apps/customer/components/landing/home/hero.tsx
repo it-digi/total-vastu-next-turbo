@@ -63,7 +63,7 @@ export function Hero() {
               <p className="featured-card__meta">Senior Vastu consultant · 12 years</p>
               <p className="featured-card__meta">Hindi, English</p>
               <div className="featured-card__actions">
-                <Link className="btn btn--primary btn--sm" href="/consultants"><i className="ph ph-video-camera" aria-hidden="true"></i>Book a call</Link>
+                <Link className="btn btn--primary btn--sm" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu"><i className="ph ph-video-camera" aria-hidden="true"></i>Book a call</Link>
               </div>
             </div>
           </div>

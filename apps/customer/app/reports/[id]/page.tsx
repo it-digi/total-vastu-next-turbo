@@ -38,7 +38,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const sizeLabel = file?.pdf_size_bytes ? `${(file.pdf_size_bytes / 1024 / 1024).toFixed(1)} MB` : null
 
   return (
-    <PageShell active="Reports" footer="© 2025 Total Vastu Inc. All Vedic calculations preserved.">
+    <PageShell active="Reports" footer="© 2026 Total Vastu Inc. All Vedic calculations preserved.">
       <RealtimeRefresh channel={`report:${id}`} watch={[{ table: "orders", filter: `id=eq.${id}` }]} />
       <Stepper current={7} />
       <div className="mx-auto mt-4 w-full max-w-[640px] lg:mt-8">
@@ -98,7 +98,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             variant="outline"
             className="h-12 flex-1 rounded-xl border-orange-600 bg-white text-sm font-medium text-orange-600 hover:bg-orange-50"
           >
-            <Link href="/consultants">Talk To Consultants</Link>
+            <Link href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu" target="_blank">Talk To Consultants</Link>
           </UIButton>
           <UIButton
             asChild

@@ -19,7 +19,7 @@ export default async function AddLocationPage({ params }: { params: Promise<{ id
   if (!canAddLocation(order)) redirect(`/order/submitted?order=${id}`)
 
   return (
-    <PageShell active="Reports" footer="© 2025 Total Vastu. Practical, authentic, and scientific space harmonisation.">
+    <PageShell active="Reports" footer="© 2026 Total Vastu. Practical, authentic, and scientific space harmonisation.">
       <div className="mx-auto flex w-full max-w-[620px] flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold text-stone-900">Add property location</h1>

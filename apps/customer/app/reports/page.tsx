@@ -10,7 +10,7 @@ export default async function ReportsPage() {
   return (
     <PageShell
       active="Reports"
-      footer="© 2025 Total Vastu. Practical, authentic, and scientific space harmonisation."
+      footer="© 2026 Total Vastu. Practical, authentic, and scientific space harmonisation."
     >
       <RealtimeRefresh channel={`reports:${userId}`} watch={[{ table: "orders", filter: `user_id=eq.${userId}` }]} />
       <ReportsList reports={reports} />
