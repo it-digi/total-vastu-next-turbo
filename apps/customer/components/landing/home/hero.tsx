@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { SOLUTION_HREF } from "./links"
+import { LiveCount } from "./live-count"
+import { propertiesSolved } from "./properties-solved"
 
 export function Hero() {
   return (
@@ -9,21 +11,21 @@ export function Hero() {
         <div className="hero__bg" aria-hidden="true"><span className="blob blob--red"></span><span className="blob blob--yellow"></span><span className="dots"></span></div>
         <div className="container">
           <div>
-            <p className="hero__eyebrow">End-to-end Vastu solution</p>
-            <h1 id="hero-title">From floor plan to <span>final Vastu solution</span></h1>
+            {/* The pill is part of the h1 so the page's main heading names the service people search for. */}
+            <h1 id="hero-title"><span className="hero__eyebrow">Online Vastu consultant</span>{" "}From floor plan to <span>final Vastu solution</span></h1>
             <ul className="hero__checks">
-              <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Experts analyse every zone, room and entrance on your plan</li>
+              <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Vastu experts analyse every zone, room and entrance on your plan</li>
               <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Clear Vastu corrections with remedies, no demolition</li>
               <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Expert guidance on chat, call or video until you are sure</li>
             </ul>
 
             <div className="hero__cta">
               <a className="btn btn--gold" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></a>
-              <a className="btn btn--outline" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu    " target="_blank" rel="noopener"><i className="ph ph-phone-call" aria-hidden="true"></i>Talk to an expert</a>
+              <a className="btn btn--outline" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu" target="_blank" rel="noopener"><i className="ph ph-phone-call" aria-hidden="true"></i>Talk to an expert</a>
             </div>
             <p className="hero__price">Complete solution <strong>₹2,999</strong>, one time, GST included. Consultations from ₹499.</p>
 
-            <p className="hero__trust"><span><i className="ph ph-house-line" aria-hidden="true"></i><span><strong>714</strong> properties solved</span></span><span><span className="live-dot" aria-hidden="true"></span>Experts available today</span></p>
+            <p className="hero__trust"><span><i className="ph ph-house-line" aria-hidden="true"></i><span><LiveCount initial={propertiesSolved()} /> properties solved</span></span><span><span className="live-dot" aria-hidden="true"></span>Experts available today</span></p>
 
             <dl className="hero__facts">
               <div><dt>24 to 48 hrs</dt><dd>To your final solution</dd></div>
@@ -36,7 +38,7 @@ export function Hero() {
           <div className="hero-team">
             <span className="mandala" aria-hidden="true"></span>
             <div className="trio">
-              <figure className="pill pill--main" data-parallax="0.09"><img className="portrait" src="/landing/home/expert-hero.webp" alt="Vikram Malhotra, senior Vastu consultant" /></figure>
+              <figure className="pill pill--main" data-parallax="0.09"><img className="portrait" src="/landing/home/expert-hero.webp" alt="Vikram Malhotra, senior Vastu consultant" width="900" height="1040" fetchPriority="high" decoding="async" /></figure>
             </div>
 
             <a className="plan-card" href="#report" aria-label="See what your Vastu solution includes">

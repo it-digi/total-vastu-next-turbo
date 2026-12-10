@@ -9,15 +9,15 @@ export function PropertyTypes() {
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">For every property</span>
-            <h2 id="types-title">End-to-end solutions for homes and industries</h2>
+            <h2 id="types-title">Home Vastu and industrial Vastu, end to end</h2>
           </div>
 
           <div className="types">
             <article className="type type--home">
-              <img className="type__img" src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?auto=format&amp;fit=crop&amp;w=1000&amp;h=600&amp;q=80" alt="A modern family home" loading="lazy" />
+              <img className="type__img" src="https://images.unsplash.com/photo-1721815693498-cc28507c0ba2?auto=format&amp;fit=crop&amp;w=1000&amp;h=600&amp;q=80" alt="Modern family home, the kind of house and flat our home Vastu solution covers" width="1000" height="600" loading="lazy" decoding="async" />
               <span className="type__badge"><i className="ph ph-house-line" aria-hidden="true"></i>Homes</span>
-              <h3>Residential</h3>
-              <p>Houses, flats, villas and new homes still on paper.</p>
+              <h3>Home and flat Vastu</h3>
+              <p>Residential Vastu for houses, flats, villas and new homes still on paper.</p>
               <ul>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Complete Vastu solution from your floor plan</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final solution in 24 to 48 hours</li>
@@ -26,10 +26,10 @@ export function PropertyTypes() {
               <a className="btn btn--primary" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my home solution</a>
             </article>
             <article className="type type--industrial">
-              <img className="type__img" src="https://images.unsplash.com/photo-1713894055910-1a8bdffc41ea?auto=format&amp;fit=crop&amp;w=1000&amp;h=600&amp;q=80" alt="Exterior of a factory building" loading="lazy" />
+              <img className="type__img" src="https://images.unsplash.com/photo-1713894055910-1a8bdffc41ea?auto=format&amp;fit=crop&amp;w=1000&amp;h=600&amp;q=80" alt="Factory building, the kind of industrial site our factory and office Vastu consultants plan" width="1000" height="600" loading="lazy" decoding="async" />
               <span className="type__badge"><i className="ph ph-factory" aria-hidden="true"></i>Industrial</span>
-              <h3>Industrial and commercial</h3>
-              <p>Factories, warehouses, shops and offices need a closer look. Our team takes each one end to end with you, from plan review to final recommendations.</p>
+              <h3>Factory, office and industrial Vastu</h3>
+              <p>Factory Vastu, warehouses, shops and offices need a closer look. Our team takes each one end to end with you, from plan review to final recommendations.</p>
               <ul>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Personal discussion with a senior consultant</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Quote based on your site and needs</li>
@@ -51,7 +51,7 @@ export function Pricing() {
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">Pricing</span>
-            <h2 id="pricing-title">One clear price, no hidden charges</h2>
+            <h2 id="pricing-title">Vastu consultation fees: one clear price, no hidden charges</h2>
           </div>
 
           <div className="pricing">
@@ -69,7 +69,7 @@ export function Pricing() {
             </div>
             <div className="price-side">
               <span className="icon-circle"><i className="ph ph-video-camera" aria-hidden="true"></i></span>
-              <h3>Consultation</h3>
+              <h3>Online Vastu consultation</h3>
               <p>Chat, call or video call with a Vastu consultant. Fees depend on the consultant's experience.</p>
               <ul className="price-side__list">
                 <li><i className="ph ph-chat-circle-text" aria-hidden="true"></i>Chat</li>
@@ -87,10 +87,14 @@ export function Pricing() {
 }
 
 /** Questions buyers ask before ordering a Vastu consultation. Answers are plain text: they also feed the FAQPage schema. */
-const FAQS: [question: string, answer: string][] = [
+export const FAQS: [question: string, answer: string][] = [
   [
     "What is Vastu Shastra, and what does a Total Vastu solution give me?",
     "Vastu Shastra is the traditional Indian science of how a building's directions, layout and five elements affect the people living or working in it. We apply it to your own floor plan and give you an end-to-end solution: an expert analysis of every zone and room, a clear view of what is working and what is not, and practical corrections for each problem.",
+  ],
+  [
+    "How does an online Vastu consultation work?",
+    "You share your floor plan and the direction of your property online. A Vastu expert analyses it remotely, marks every zone and problem on your plan, and sends your complete solution within 24 to 48 hours. If you want to discuss anything, you can talk to a Vastu consultant by chat, call or video. No site visit is needed, so it works wherever your property is.",
   ],
   [
     "Will I have to break walls or rebuild anything?",
@@ -129,7 +133,7 @@ const FAQS: [question: string, answer: string][] = [
     "Your solution includes 3 free follow up questions. For a detailed discussion, you can book a chat, phone call or video call with a Vastu consultant, from ₹499 per session.",
   ],
   [
-    "How much does it cost, and how do I pay?",
+    "What are your Vastu consultation fees, and how do I pay?",
     "The complete home Vastu solution is ₹2,999, one time, including GST, with no hidden charges. You pay securely online by UPI, debit or credit card, or net banking.",
   ],
   [
@@ -141,17 +145,10 @@ const FAQS: [question: string, answer: string][] = [
     "Yes. Your floor plan, address and phone number are only used to prepare your solution. They are never shared, and consultants never see your phone number.",
   ],
   [
-    "Do you cover factories, offices and shops?",
+    "Do you offer Vastu for factories, offices and shops?",
     "Yes. Industrial and commercial properties need a closer look, so our team plans each one with you directly. Contact us on WhatsApp or through the form below to get started.",
   ],
 ]
-
-/** Structured data so search engines can show these answers (schema.org FAQPage). */
-const FAQ_SCHEMA = JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQS.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })),
-}).replace(/</g, "\\u003c")
 
 export function Faq() {
   return (
@@ -172,7 +169,6 @@ export function Faq() {
               </details>
             ))}
           </div>
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: FAQ_SCHEMA }} />
         </div>
       </section>
     </>

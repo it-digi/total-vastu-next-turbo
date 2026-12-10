@@ -30,8 +30,7 @@ describe("landing page content (edge)", () => {
     expect(dead).toEqual([])
   })
 
-  // BUG: components/landing/home/hero.tsx:29 the WhatsApp URL ends with four spaces inside the attribute.
-  it.failing("no link has leading or trailing whitespace in its href", () => {
+  it("no link has leading or trailing whitespace in its href", () => {
     render(<LandingPage />)
     const messy = links().map((a) => a.getAttribute("href")!).filter((h) => h !== h.trim())
     expect(messy).toEqual([])
@@ -98,10 +97,10 @@ describe("landing page content (edge)", () => {
     for (const a of cta) expect(a.getAttribute("href")).toMatch(/^https:\/\/wa\.me\//)
   })
 
-  it("lists the fourteen FAQ entries and each one opens and closes", async () => {
+  it("lists the fifteen FAQ entries and each one opens and closes", async () => {
     render(<LandingPage />)
     const faqs = Array.from(document.querySelectorAll<HTMLDetailsElement>(".faq details"))
-    expect(faqs).toHaveLength(14)
+    expect(faqs).toHaveLength(15)
     for (const d of faqs) expect(d.querySelector("summary")!.textContent!.trim()).not.toBe("")
     const first = faqs[0]!
     expect(first.open).toBe(false)

@@ -9,6 +9,7 @@ import { Hero, TrustStrip } from "./home/hero"
 import { Faq, Pricing, PropertyTypes } from "./home/offers"
 import { PageEffects } from "./home/page-effects"
 import { HowItWorks, Report, Tagline } from "./home/report"
+import { StructuredData } from "./structured-data"
 
 const poppins = Poppins({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600"], variable: "--font-poppins" })
 const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-display" })
@@ -32,6 +33,7 @@ export function LandingPage() {
       </main>
       <Footer />
       <PageEffects />
+      <StructuredData />
     </div>
   )
 }

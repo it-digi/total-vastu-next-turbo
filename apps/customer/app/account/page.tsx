@@ -2,7 +2,7 @@ import { PageShell } from "../../components/page-shell"
 import { DeleteAccountForm } from "../../components/delete-account-form"
 import { createClient } from "../../lib/supabase/server"
 
-export const metadata = { title: "Account" }
+export const metadata = { title: "Account", robots: { index: false, follow: false } }
 
 export default async function AccountPage() {
   const supabase = await createClient()

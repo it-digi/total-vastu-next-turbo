@@ -96,7 +96,7 @@ describe("simple pages", () => {
   it("the root layout wraps the app", () => {
     const html = RootLayout({ children: <p>app</p> })
     expect(html.type).toBe("html")
-    expect(html.props.lang).toBe("en")
+    expect(html.props.lang).toBe("en-IN")
   })
 })
 

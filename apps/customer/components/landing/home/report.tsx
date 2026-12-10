@@ -9,7 +9,7 @@ export function HowItWorks() {
           <div className="section-head">
             <span className="eyebrow">How it works</span>
             <h2 id="how-title">From floor plan to final solution, in three steps</h2>
-            <p>No app to install. Share your plan from your phone and our experts take it all the way to a clear solution.</p>
+            <p>An online Vastu consultation with no app to install and no site visit. Share your floor plan from your phone and our Vastu experts take it all the way to a clear solution.</p>
           </div>
 
           <ol className="steps">
@@ -48,7 +48,7 @@ export function Report() {
           <div className="section-head">
             <span className="eyebrow">What you get</span>
             <h2 id="report-title">Every zone read. Every fix mapped.</h2>
-            <p>Everything a Vastu expert checks on a site visit, taken all the way to clear corrections and remedies you can act on, with every finding marked on your own floor plan.</p>
+            <p>A complete Vastu floor plan analysis: everything a Vastu expert checks on a site visit, taken all the way to clear corrections and remedies you can act on, with every finding marked on your own floor plan.</p>
           </div>
 
           <div className="report-grid">

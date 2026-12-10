@@ -18,7 +18,7 @@ export function Footer() {
           <div className="footer-grid">
             <div className="footer-brand">
               <img src="/landing/home/logo-light.svg" alt="Total Vastu" width="147" height="45" />
-              <p>End-to-end Vastu solutions for homes and industries across India, from floor plan to final correction, by experienced Vastu experts.</p>
+              <p>Online Vastu consultants for homes, flats, factories and offices across India, from floor plan to final correction, by experienced Vastu experts.</p>
               <ul className="footer-marks">
                 <li><i className="ph ph-seal-check" aria-hidden="true"></i>Expert checked</li>
                 <li><i className="ph ph-house-line" aria-hidden="true"></i>No demolition</li>
@@ -29,9 +29,9 @@ export function Footer() {
               <h3>Services</h3>
               <ul>
                 <li><a href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Home Vastu solution</a></li>
-                <li><a href="#property-types">Industrial Vastu</a></li>
+                <li><a href="#property-types">Industrial and office Vastu</a></li>
                 <li><a href="#how-it-works">How it works</a></li>
-                <li><a href="#pricing">Pricing</a></li>
+                <li><a href="#pricing">Vastu consultation fees</a></li>
               </ul>
             </div>
             <div>

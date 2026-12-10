@@ -23,6 +23,10 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 module.exports = {
   poweredByHeader: false,
+  // One canonical address for search engines: www.totalvastu.com permanently redirects to totalvastu.com (same path).
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: "www.totalvastu.com" }], destination: "https://totalvastu.com/:path*", permanent: true }]
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]
   },

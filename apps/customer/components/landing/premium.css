@@ -715,3 +715,27 @@
   .tv .contact__card #cf-topic { background-position: 12px center, right 12px center; }
   .tv .contact__card .field input { padding-right: 10px; }
 }
+
+/* The hero pill lives inside the h1 (SEO): keep it looking like the pill, on its own line, not like the italic h1 span. */
+.tv .hero h1 .hero__eyebrow {
+  display: flex; width: fit-content; margin-bottom: var(--s-5);
+  font-family: var(--font-poppins), sans-serif; font-style: normal; color: var(--brand-red); white-space: normal;
+  letter-spacing: 0.16em; animation: none;
+}
+
+/* Phones get the decorative backgrounds at phone width (same photos, a fraction of the bytes: faster load and LCP). */
+@media (max-width: 760px) {
+  .tv #report::before { background-image: url("https://images.unsplash.com/photo-1742415106160-594d07f6cc23?auto=format&fit=crop&w=800&q=55"); }
+  .tv .tagline__bg { background-image: url("https://images.unsplash.com/photo-1605378229010-11aedbb01b24?auto=format&fit=crop&w=900&q=65"); }
+  .tv .final-cta__bg { background-image: url("https://images.unsplash.com/photo-1633505899118-4ca6bd143043?auto=format&fit=crop&w=900&q=65"); }
+}
+
+/* Live "properties solved" count: digits keep their width while counting, and settle with a soft gold glow. */
+.tv .live-count { font-variant-numeric: tabular-nums; display: inline-block; }
+.tv .live-count--done { animation: live-count-settle 900ms var(--ease) both; }
+@keyframes live-count-settle {
+  0% { text-shadow: 0 0 0 rgba(255, 201, 40, 0); transform: scale(1); }
+  35% { text-shadow: 0 0 14px rgba(255, 201, 40, 0.9); transform: scale(1.12); }
+  100% { text-shadow: 0 0 0 rgba(255, 201, 40, 0); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .tv .live-count--done { animation: none; } }

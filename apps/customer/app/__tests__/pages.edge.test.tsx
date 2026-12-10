@@ -53,9 +53,13 @@ beforeEach(() => {
 
 describe("home page metadata (edge)", () => {
   it("has a title, a description of sane length and matching Open Graph tags", () => {
-    expect(metadata.title).toMatch(/Total Vastu/)
+    // The home page title is absolute (no "| Total Vastu" template), leads with the main search phrase and fits Google's ~60 characters.
+    const title = (metadata.title as { absolute: string }).absolute
+    expect(title).toMatch(/^Online Vastu Consultant.*\| Total Vastu$/)
+    expect(title.length).toBeLessThanOrEqual(60)
     expect(String(metadata.description).length).toBeGreaterThan(50)
-    expect(String(metadata.description).length).toBeLessThanOrEqual(200)
+    expect(String(metadata.description).length).toBeLessThanOrEqual(160)
+    expect(metadata.alternates?.canonical).toBe("/")
     expect(metadata.openGraph).toMatchObject({ type: "website", siteName: "Total Vastu", locale: "en_IN" })
     expect(viewport.themeColor).toMatch(/^#[0-9a-f]{6}$/i)
   })
