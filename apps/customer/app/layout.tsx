@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Fraunces, Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import { SITE_URL } from '../lib/site';
+import { GOOGLE_SITE_VERIFICATION, SITE_URL } from '../lib/site';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -32,9 +32,9 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', siteName: 'Total Vastu', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },
   formatDetection: { telephone: false, email: false, address: false },
-  // Search Console / Bing Webmaster ownership checks: set these in the production environment when you verify the site.
+  // Search Console / Bing Webmaster ownership checks. The Google code is built in; an env value overrides it.
   verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    google: process.env.GOOGLE_SITE_VERIFICATION || GOOGLE_SITE_VERIFICATION,
     other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
   },
 };

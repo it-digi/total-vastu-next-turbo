@@ -15,6 +15,9 @@ export const SITE = {
   consultationFromInr: 499,
 } as const
 
+/** Google Search Console ownership code for totalvastu.com (public by design: Google reads it from the page). */
+export const GOOGLE_SITE_VERIFICATION = "42X35nhFZAThc9OYmnzdfAnGM5Ncp5PG-f2GOk73blo"
+
 /** Search phrases the landing page is written for, grouped the way the keyword plan groups them. */
 export const KEYWORDS = {
   primary: ["Vastu consultant", "Vastu expert", "online Vastu consultant"],
