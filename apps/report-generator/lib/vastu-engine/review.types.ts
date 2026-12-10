@@ -22,6 +22,14 @@ export interface FindingReviewItem {
   dominantZone?: string;
   dominantSharePct?: number;
   affectedRooms?: Array<{ label: string; pct: number; isAvoid?: boolean }>;
+  /** Reference page behind a room verdict, e.g. "Ch 6.1, p. 92". */
+  sourceLabel?: string;
+  /** false when the verdict was read from the wording of the reference, not stated outright. */
+  verdictExplicit?: boolean;
+  /** Staircases: rotation the reference recommends in this zone. */
+  rotation?: 'clockwise' | 'anti-clockwise';
+  /** Puja: deities the reference assigns to this zone. */
+  idealFor?: string;
 }
 
 export interface ConsultantReviewState {
@@ -97,13 +105,20 @@ export function buildInitialReviewState(
         dominantSharePct: rp.dominantSharePct,
         status: rp.statusLabel,
         verdict: rp.verdict,
-        summary: `${rp.roomLabel} in ${rp.dominantZone} (${rp.dominantSharePct}%)`,
+        summary:
+          `${rp.roomLabel} in ${rp.dominantZone} (${rp.dominantSharePct}%)` +
+          (rp.rotation ? ` · stairs here should turn ${rp.rotation}` : '') +
+          (rp.idealFor ? ` · zone suits puja of ${rp.idealFor}` : ''),
         reason: rp.reason,
         recommendedZones: rp.recommendedZones,
         shortText: primaryRemedy.short,
         detailText: primaryRemedy.detail,
         included: rp.verdict === 'avoid', // By default include wrong placements in review/report
         consultantNotes: '',
+        ...(rp.sourceLabel && { sourceLabel: rp.sourceLabel }),
+        ...(rp.verdictExplicit !== undefined && { verdictExplicit: rp.verdictExplicit }),
+        ...(rp.rotation && { rotation: rp.rotation }),
+        ...(rp.idealFor && { idealFor: rp.idealFor }),
       };
     }
   }

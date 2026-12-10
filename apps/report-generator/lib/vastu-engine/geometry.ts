@@ -107,6 +107,40 @@ export function intersectPolygons(polyA: Point[], polyB: Point[]): [number, numb
   return result as [number, number][][][];
 }
 
+type Ring = [number, number][];
+type MultiPolygon = Ring[][];
+
+function closedRing(pts: Point[]): Ring {
+  const ring: Ring = pts.map(p => [p.x, p.y]);
+  const [a, b] = [ring[0], ring[ring.length - 1]];
+  if (a[0] !== b[0] || a[1] !== b[1]) ring.push([a[0], a[1]]);
+  return ring;
+}
+
+function clipOp(name: 'intersection' | 'difference') {
+  return (polygonClipping as any)[name] || (polygonClipping as any).default?.[name];
+}
+
+/** The plot minus its open-to-sky holes, as a MultiPolygon (just the plot when there are no holes). */
+export function footprintPolygon(plot: Point[], holes: Point[][] = []): MultiPolygon {
+  if (plot.length < 3) return [];
+  const valid = holes.filter(h => h.length >= 3);
+  if (valid.length === 0) return [[closedRing(plot)]];
+  return clipOp('difference')([closedRing(plot)], ...valid.map(h => [closedRing(h)])) as MultiPolygon;
+}
+
+/** Net built-up area: plot area minus the part of each hole that lies inside it. */
+export function footprintArea(plot: Point[], holes: Point[][] = []): number {
+  if (!holes.some(h => h.length >= 3)) return polygonArea(plot);
+  return multiPolygonArea(footprintPolygon(plot, holes));
+}
+
+/** Area of a footprint (MultiPolygon) inside a clipper polygon. */
+export function footprintClippedArea(footprint: MultiPolygon, clipper: Point[]): number {
+  if (footprint.length === 0 || clipper.length < 3) return 0;
+  return multiPolygonArea(clipOp('intersection')(footprint, [closedRing(clipper)]) as MultiPolygon);
+}
+
 /** Computes the clipped intersection area between subject and clipper polygons. */
 export function clippedArea(subject: Point[], clipper: Point[]): number {
   const mp = intersectPolygons(subject, clipper);
