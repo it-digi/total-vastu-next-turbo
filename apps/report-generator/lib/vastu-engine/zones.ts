@@ -1,6 +1,6 @@
 import type { Geometry, MethodologyConfig, ZoneResult, ZoneStatus } from './types';
 import { pointAt } from './bearing';
-import { clippedArea, maxDistance, polygonArea } from './geometry';
+import { footprintArea, footprintClippedArea, footprintPolygon, maxDistance } from './geometry';
 
 /** Generates a closed sector wedge polygon covering [startDeg, endDeg] at radius R. */
 export function sectorPolygon(
@@ -24,7 +24,8 @@ export function sectorPolygon(
 
 /** Computes the zone areas according to the 16-zone methodology. */
 export function computeZoneAreas(g: Geometry, m: MethodologyConfig): Omit<ZoneResult, 'status'>[] {
-  const plotArea = polygonArea(g.plot);
+  // Open-to-sky holes (courtyards) are not built-up area: they count in no zone.
+  const plotArea = footprintArea(g.plot, g.holes);
   if (plotArea <= 0 || g.upBearing === null || g.upBearing === undefined) {
     return m.zones.map(z => ({
       code: z.code,
@@ -43,10 +44,11 @@ export function computeZoneAreas(g: Geometry, m: MethodologyConfig): Omit<ZoneRe
   const up = g.upBearing;
   // R ensures the sector arc is completely outside the plot boundary
   const R = 2.5 * Math.max(maxDistance(g.plot, g.centre), 10);
+  const footprint = footprintPolygon(g.plot, g.holes);
 
   return m.zones.map(z => {
     const sector = sectorPolygon(g.centre, z.startDeg, z.endDeg, R, up);
-    const px = clippedArea(g.plot, sector);
+    const px = footprintClippedArea(footprint, sector);
     const sqft = g.ftPerPx != null ? px * (g.ftPerPx ** 2) : null;
     const pct = (px / plotArea) * 100;
     const value =

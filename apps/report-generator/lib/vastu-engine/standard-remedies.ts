@@ -1,5 +1,12 @@
 import type { RemedyItem } from './knowledge-base.schema';
 import type { FindingReviewItem, ConsultantReviewState } from './review.types';
+import {
+  ZONE_CODES,
+  formatRuleSource,
+  getDefaultRoomZoneCorpus,
+  resolveRoomTypeKey,
+  sourceFileForPage,
+} from './room-zone-corpus';
 
 export interface QuickRemedyChip {
   label: string;
@@ -533,28 +540,68 @@ export function getQuickChipsForFinding(item: FindingReviewItem): QuickRemedyChi
     ];
   }
 
-  // Room finding
-  const roomTypeLower = (item.verdict ? item.targetLabel : item.id).toLowerCase();
-  for (const [rKey, zMap] of Object.entries(STANDARD_ROOM_REMEDIES)) {
-    if (roomTypeLower.includes(rKey) || item.id.includes(rKey)) {
-      for (const [zKey, remedy] of Object.entries(zMap)) {
-        if (item.summary.includes(zKey) || item.reason?.includes(zKey)) {
-          return remedy.chips;
-        }
-      }
-      // Return first chips for room type
-      const firstZ = Object.values(zMap)[0];
-      if (firstZ) return firstZ.chips;
+  return roomFindingChips(item);
+}
+
+/** Exact zone code at the start of a "Kitchen in SSW (62%)" summary, when dominantZone is missing. */
+function findingZone(item: FindingReviewItem): string | undefined {
+  if (item.dominantZone) return item.dominantZone.toUpperCase();
+  const m = item.summary.match(/\bin ([NESW]{1,3})\b/);
+  return m && (ZONE_CODES as readonly string[]).includes(m[1]) ? m[1] : undefined;
+}
+
+/**
+ * Remedy chips for a room finding, for every room type and zone of the MahaVastu Ch. 6 reference:
+ * one "shift to" chip per zone the manual favours for that room type (each citing the effect there),
+ * the staircase rotation for the current zone, then any hand-written non-demolition chips for the
+ * exact room type + zone. A generic chip only when the room type is unknown to the reference.
+ */
+export function roomFindingChips(item: FindingReviewItem): QuickRemedyChip[] {
+  const corpus = getDefaultRoomZoneCorpus();
+  const roomName = item.roomName || item.targetLabel;
+  const typeKey = resolveRoomTypeKey(corpus, item.roomType, roomName);
+  const zone = findingZone(item);
+  const chips: QuickRemedyChip[] = [];
+  const rt = typeKey ? corpus.roomTypes.find(r => r.key === typeKey) : undefined;
+
+  if (rt) {
+    const cite = (page: number) => formatRuleSource({ file: sourceFileForPage(corpus, page), page });
+    const current = zone ? rt.zones[zone] : undefined;
+
+    if (rt.key === 'staircase' && zone && current?.rotation) {
+      chips.push({
+        label: `↻ Stairs ${current.rotation} in ${zone}`,
+        short: `Make the ${roomName} turn ${current.rotation} (it is in the ${zone} zone).`,
+        detail: `${current.effect} (MahaVastu, ${cite(current.page)})`,
+      });
+    }
+
+    const favoured = (item.recommendedZones?.length ? item.recommendedZones : ZONE_CODES.filter(z => rt.zones[z].verdict === 'ideal'))
+      .map(z => z.toUpperCase())
+      .filter(z => z !== zone && rt.zones[z]);
+    for (const z of favoured) {
+      const e = rt.zones[z];
+      chips.push({
+        label: `🧭 Shift to ${z}`,
+        short: `Shift the ${roomName} to the ${z} zone.`,
+        detail: `${rt.label} in ${z}: ${e.effect}${e.idealFor ? ` Suits puja of ${e.idealFor}.` : ''} (MahaVastu, ${cite(e.page)})`,
+      });
     }
   }
 
-  return [
-    {
+  // Hand-written non-demolition treatments, only for the exact room type and zone.
+  const legacyKey = typeKey === 'puja' ? 'mandir' : typeKey;
+  const handWritten = legacyKey && zone ? STANDARD_ROOM_REMEDIES[legacyKey]?.[zone] : undefined;
+  if (handWritten) chips.push(...handWritten.chips);
+
+  if (chips.length === 0) {
+    chips.push({
       label: '⚡ Non-Invasive Energy Rectification',
       short: `Apply non-demolition color & metal remedial boundary for ${item.targetLabel}.`,
       detail: `Install perimeter color tape / metallic wire along floor boundary to isolate conflicting zonal energies without civil work.`,
-    },
-  ];
+    });
+  }
+  return chips;
 }
 
 /**
@@ -595,45 +642,27 @@ export function autoFillAllStandardRemedies(
         continue;
       }
     } else if (item.type === 'room') {
-      // Room finding
-      let matched = false;
-      const lowerId = item.id.toLowerCase();
-      const lowerLabel = item.targetLabel.toLowerCase();
-
-      for (const [rKey, zMap] of Object.entries(STANDARD_ROOM_REMEDIES)) {
-        if (lowerId.includes(rKey) || lowerLabel.includes(rKey)) {
-          for (const [zKey, remedy] of Object.entries(zMap)) {
-            if (item.summary.includes(zKey) || item.reason?.includes(zKey)) {
-              filledCount++;
-              matched = true;
-              updatedFindings[id] = {
-                ...item,
-                shortText: remedy.short,
-                detailText: remedy.detail,
-                consultantNotes: item.consultantNotes || 'Option B non-invasive treatment selected.',
-              };
-              break;
-            }
-          }
-          if (matched) break;
-
-          // Default room remedy
-          const fallback = Object.values(zMap)[0];
-          if (fallback) {
-            filledCount++;
-            matched = true;
-            updatedFindings[id] = {
-              ...item,
-              shortText: fallback.short,
-              detailText: fallback.detail,
-              consultantNotes: item.consultantNotes || 'Option B non-invasive treatment selected.',
-            };
-            break;
-          }
-        }
+      // Room finding: hand-written treatment for the exact room type + zone, else the first
+      // reference chip (relocation / stair rotation from the MahaVastu manual).
+      const corpus = getDefaultRoomZoneCorpus();
+      const typeKey = resolveRoomTypeKey(corpus, item.roomType, item.roomName || item.targetLabel);
+      const legacyKey = typeKey === 'puja' ? 'mandir' : typeKey;
+      const zone = findingZone(item);
+      const handWritten = legacyKey && zone ? STANDARD_ROOM_REMEDIES[legacyKey]?.[zone] : undefined;
+      const reference = typeKey ? roomFindingChips(item)[0] : undefined;
+      const pick = handWritten ?? reference;
+      if (pick) {
+        filledCount++;
+        updatedFindings[id] = {
+          ...item,
+          shortText: pick.short,
+          detailText: pick.detail,
+          consultantNotes:
+            item.consultantNotes ||
+            (handWritten ? 'Option B non-invasive treatment selected.' : 'Per the MahaVastu course manual (Ch. 6).'),
+        };
+        continue;
       }
-
-      if (matched) continue;
     }
 
     // Generic fallback for any remaining item

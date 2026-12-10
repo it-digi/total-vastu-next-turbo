@@ -33,7 +33,9 @@ describe('listTasks', () => {
   const row = (over: object = {}) => ({ order_id: ID, order_number: 'VST-1', status: 'paid', mine: false, property_name: 'Villa', property_type: 'residential', address: 'Malviya Nagar', city: 'Jaipur', state: 'Rajasthan', client_name: 'Anil', expected_delivery_at: null, floor_count: 2, ...over });
   it('maps the queue, joining the address parts that exist', async () => {
     mockServer.mockResolvedValue(fakeSupabase({ rpc: { generator_tasks: { data: [row(), row({ address: null, state: null })] } } }));
+    mockAdmin.mockReturnValue(fakeSupabase({ tables: { orders: { data: [{ id: ID, profiles: { client_id: 1001 } }] } } }));
     const tasks = await listTasks();
+    expect(tasks[0]!.clientId).toBe(1001);
     expect(tasks[0]).toMatchObject({ id: ID, orderNumber: 'VST-1', address: 'Malviya Nagar, Jaipur, Rajasthan', client: 'Anil', floorCount: 2 });
     expect(tasks[1]!.address).toBe('Jaipur');
   });

@@ -39,8 +39,9 @@ export const ZonalBarChart: React.FC<ZonalBarChartProps> = ({
     };
   });
 
-  const unitLabel =
-    methodology.display.unit === 'hundred_sqft' ? 'Hundred Sq Ft' : '% Area';
+  // Zone values are in hundreds of sq ft only when a scale is known; otherwise they are percentages.
+  const inSqft = methodology.display.unit === 'hundred_sqft' && analysis.totalAreaSqft != null;
+  const unitLabel = inSqft ? 'Hundred Sq Ft' : '% Area';
 
   return (
     <div className="w-full flex flex-col bg-white border border-[#A8A8A8]/30 rounded-2xl p-4 shadow-sm">
@@ -84,7 +85,7 @@ export const ZonalBarChart: React.FC<ZonalBarChartProps> = ({
               stroke="#717889"
               fontSize={11}
               tickLine={false}
-              unit={methodology.display.unit === 'hundred_sqft' ? '' : '%'}
+              unit={inSqft ? '' : '%'}
             />
             <Tooltip
               content={({ active, payload }) => {
@@ -118,7 +119,7 @@ export const ZonalBarChart: React.FC<ZonalBarChartProps> = ({
                     <div className="flex justify-between font-semibold mt-1">
                       <span>Value:</span>
                       <span className="text-[#EA580C] font-bold">
-                        {d.value} {methodology.display.unit === 'hundred_sqft' ? 'h.sqft' : '%'}
+                        {d.value} {inSqft ? 'h.sqft' : '%'}
                       </span>
                     </div>
                     <div className="flex justify-between text-[#717889]">

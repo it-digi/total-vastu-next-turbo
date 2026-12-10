@@ -4,7 +4,7 @@ import { LandingPage } from "../components/landing/landing-page"
 export const metadata: Metadata = {
   title: "Total Vastu | End-to-end Vastu solution, from floor plan to final conclusion",
   description:
-    "Share your floor plan and house direction. Vastu experts analyse every zone and room of your home or industrial property and give you a final conclusion with simple remedies, no demolition needed, in 24 to 48 hours.",
+    "Share your floor plan. Vastu experts analyse every zone of your home or industrial property and give you a final conclusion with simple remedies in 24 to 48 hours.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Total Vastu | End-to-end Vastu solution",

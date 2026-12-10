@@ -101,7 +101,9 @@ describe('Room Placement Engine (PRD §13.3, TP §12.2)', () => {
     expect(mandir.recommendedZones).toContain('NE');
     expect(mandir.reason).toContain('Instability in devotion');
     expect(mandir.remedies.length).toBeGreaterThan(0);
-    expect(mandir.remedies[0].short).toContain('PLACEHOLDER');
+    // No authored remedy: relocation advice from the rule instead of a placeholder.
+    expect(mandir.remedies[0].short).toBe('Shift the Mandir in NW to NE.');
+    expect(mandir.remedies[0].short).not.toContain('PLACEHOLDER');
   });
 
   it('flags Kitchen in NE as Wrong placement with recommended shift to SE/SSE', () => {

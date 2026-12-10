@@ -68,7 +68,7 @@ export function TaskList({ tasks, claimAction }: { tasks: TaskSummary[]; claimAc
                   <span className="text-xs text-slate-500">{t.orderNumber}</span>
                 </div>
                 <p className="mt-0.5 text-sm text-slate-600">
-                  {t.client} · {t.floorCount} {t.floorCount === 1 ? "floor plan" : "floor plans"}
+                  {t.client}{t.clientId ? ` (TV-${t.clientId})` : ""} · {t.floorCount} {t.floorCount === 1 ? "floor plan" : "floor plans"}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${PILL[s]}`}>

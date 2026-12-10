@@ -423,6 +423,14 @@ describe("ReviewStep", () => {
     await userEvent.click(screen.getByRole("button", { name: "pay ord-1" }))
     expect(nav().__router.push).toHaveBeenCalledWith("/order/submitted?order=ord-1")
     expect(order.orderId).toBeNull()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+  it("with no draft it sends the customer back instead of nagging about a floor plan", async () => {
+    sb = fakeSupabase({ tables: { orders: { data: null } } })
+    mockBrowser.mockReturnValue(sb)
+    withOrder(<ReviewStep />)
+    await waitFor(() => expect(nav().__router.replace).toHaveBeenCalledWith("/order/property-details"))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
   it("a residential draft shows its type and plural file wording", async () => {
     sb = fakeSupabase({ tables: { orders: { data: draftRow({ properties: { property_type: "residential", name: "", city: "Mohali" }, order_files: [...plan, { ...plan[0]!, id: "g", created_at: "2" }], ...reading }) } } })

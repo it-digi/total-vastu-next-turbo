@@ -83,10 +83,12 @@ describe("auth helpers", () => {
     for (const bad of [null, undefined, "", "evil.com", "//evil.com", "/\\evil.com", "/sign-in", "/sign-in/verify"]) expect(safeNext(bad)).toBe("/order/property-type")
     expect(safeNext("//x", "/home")).toBe("/home")
   })
-  it("safeNext blocks redirects hidden with control characters, spaces or dot segments", () => {
-    for (const bad of ["/\t/evil.com", "/\n/evil.com", "/\r\n/evil.com", "/ /evil.com", "/%09/../sign-in", "/a/../sign-in", "/\u0000/evil.com"])
+  it("safeNext blocks redirects hidden with control characters or dot segments", () => {
+    for (const bad of ["/\t/evil.com", "/\n/evil.com", "/\r\n/evil.com", "/%09/../sign-in", "/a/../sign-in", "/\u0000/evil.com"])
       expect(safeNext(bad)).toBe("/order/property-type")
     expect(safeNext("/reports/1?tab=questions#top")).toBe("/reports/1?tab=questions#top")
+    // Returned as given: the normalised "//x" would be read by a browser as another site.
+    for (const v of ["/..//x", "/a/..//evil.com", "/ /x"]) expect(new URL(safeNext(v), "https://site.test").origin).toBe("https://site.test")
   })
   it("signInUrl encodes the return path", () => expect(signInUrl("/a?b=c d")).toBe("/sign-in?next=%2Fa%3Fb%3Dc%20d"))
 })

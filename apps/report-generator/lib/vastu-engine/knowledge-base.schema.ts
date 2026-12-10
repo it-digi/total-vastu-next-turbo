@@ -9,12 +9,27 @@ export const RemedyItemSchema = z.object({
 });
 export type RemedyItem = z.infer<typeof RemedyItemSchema>;
 
+/** Where a rule comes from: a page of a reference document (e.g. the MahaVastu course manual). */
+export const RuleSourceSchema = z.object({
+  file: z.string().min(1),
+  page: z.number().int().positive(),
+});
+export type RuleSource = z.infer<typeof RuleSourceSchema>;
+
 export const PlacementRuleSchema = z.object({
   roomType: z.string().min(1),
   zone: z.string().min(1),
   verdict: PlacementVerdictSchema,
   reason: z.string(),
   recommendedZones: z.array(z.string()),
+  /** Set for rules taken from a reference document; consultant-authored rules have none. */
+  source: RuleSourceSchema.optional(),
+  /** false when the verdict was read from the wording of the effect rather than stated outright. */
+  verdictExplicit: z.boolean().optional(),
+  /** Staircases: the rotation the source recommends in this zone. */
+  rotation: z.enum(['clockwise', 'anti-clockwise']).optional(),
+  /** Puja: the deities the source assigns to this zone. */
+  idealFor: z.string().optional(),
 });
 export type PlacementRule = z.infer<typeof PlacementRuleSchema>;
 

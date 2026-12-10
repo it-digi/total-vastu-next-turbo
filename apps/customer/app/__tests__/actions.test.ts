@@ -118,7 +118,7 @@ describe("saveOrderDetails with a Google Maps link", () => {
     expect((await saveOrderDetails(input)).error).toMatch(/location/)
     expect(sb.rpc).not.toHaveBeenCalled()
   })
-  it.each(["https://www.google.com/maps/place/x", "https://maps.google.co.in/?q=1,2", "https://goo.gl/maps/abc"])("accepts %s", async (mapsUrl) => {
+  it.each(["https://www.google.com/maps/place/x", "https://maps.google.co.in/?q=1,2", "https://goo.gl/maps/abc", "https://share.google/S831BY6o54gFIF57v"])("accepts %s", async (mapsUrl) => {
     db()
     api({ success: true, latitude: 1, longitude: 2 })
     expect(await saveOrderDetails({ ...input, mapsUrl })).toEqual({ orderId: "ord-1" })
