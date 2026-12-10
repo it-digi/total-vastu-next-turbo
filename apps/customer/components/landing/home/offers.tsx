@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { SOLUTION_HREF } from "./links"
 
 export function PropertyTypes() {
   return (
@@ -22,7 +23,7 @@ export function PropertyTypes() {
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final conclusion in 24 to 48 hours</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Book a consultant any time after</li>
               </ul>
-              <Link className="btn btn--primary" href="/order/property-type">Get my home solution</Link>
+              <a className="btn btn--primary" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my home solution</a>
             </article>
             <article className="type type--industrial">
               <img className="type__img" src="https://images.unsplash.com/photo-1713894055910-1a8bdffc41ea?auto=format&amp;fit=crop&amp;w=1000&amp;h=600&amp;q=80" alt="Exterior of a factory building" loading="lazy" />
@@ -64,7 +65,7 @@ export function Pricing() {
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>3 free follow up questions</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Your complete solution as a PDF to keep and share</li>
               </ul>
-              <Link className="btn btn--primary btn--block" href="/order/property-type">Get my Vastu solution</Link>
+              <a className="btn btn--primary btn--block" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my Vastu solution</a>
             </div>
             <div className="price-side">
               <span className="icon-circle"><i className="ph ph-video-camera" aria-hidden="true"></i></span>

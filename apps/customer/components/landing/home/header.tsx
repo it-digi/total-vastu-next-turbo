@@ -1,5 +1,5 @@
-import Link from "next/link"
 import { ProtectedEmail } from "./protected-email"
+import { SOLUTION_HREF } from "./links"
 
 export function Header() {
   return (
@@ -32,7 +32,7 @@ export function Header() {
               <li><a href="#contact">Contact</a></li>
             </ul>
             <div className="nav__actions">
-              <Link className="btn btn--primary btn--sm nav__cta" href="/order/property-type">Get my solution<i className="ph ph-arrow-right" aria-hidden="true"></i></Link>
+              <a className="btn btn--primary btn--sm nav__cta" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my solution<i className="ph ph-arrow-right" aria-hidden="true"></i></a>
 
               <details className="menu">
                 <summary aria-label="Open menu"><i className="ph ph-list" aria-hidden="true"></i>Menu</summary>
@@ -45,7 +45,7 @@ export function Header() {
                     <li><a href="#faq">FAQ</a></li>
                     <li><a href="#contact">Contact</a></li>
                   </ul>
-                  <Link className="btn btn--primary btn--block" href="/order/property-type">Get my Vastu solution</Link>
+                  <a className="btn btn--primary btn--block" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my Vastu solution</a>
                 </div>
               </details>
             </div>

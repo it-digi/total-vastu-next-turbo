@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { SOLUTION_HREF } from "./links"
 
 export function HowItWorks() {
   return (
@@ -31,7 +31,7 @@ export function HowItWorks() {
           </ol>
 
           <div className="steps-cta">
-            <Link className="btn btn--primary" href="/order/property-type">Start my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></Link>
+            <a className="btn btn--primary" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Start my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></a>
           </div>
         </div>
       </section>

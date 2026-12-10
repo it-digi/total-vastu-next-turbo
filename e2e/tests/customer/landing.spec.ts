@@ -2,13 +2,16 @@ import { expect, test } from "../../fixtures"
 import { URLS } from "../../support/env"
 
 test.describe("public pages", () => {
-  test("the home page shows the price and sends a visitor who wants a solution to sign in", async ({ anonymous }) => {
+  test("the home page shows the price and its solution buttons open WhatsApp, never sign-in", async ({ anonymous }) => {
     const page = await anonymous()
     await page.goto(URLS.customer)
     await expect(page.getByRole("main")).toBeVisible()
     await expect(page.locator("#pricing")).toContainText("₹2,999")
-    await page.getByRole("main").getByRole("link", { name: "Get my Vastu solution" }).first().click()
-    await expect(page).toHaveURL(/sign-in\?next=%2Forder%2Fproperty-type/)
+    const cta = page.getByRole("main").getByRole("link", { name: "Get my Vastu solution" }).first()
+    await expect(cta).toHaveAttribute("href", /^https:\/\/wa\.me\//)
+    await expect(cta).toHaveAttribute("target", "_blank")
+    const hrefs = await page.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))
+    expect(hrefs.filter((h) => /^\/(sign-in|order)/.test(h))).toEqual([])
   })
 
   test("the consultant directory is public; an unknown consultant is a 404", async ({ anonymous }) => {

@@ -1,5 +1,5 @@
-import Link from "next/link"
 import { ProtectedEmail } from "./protected-email"
+import { SOLUTION_HREF } from "./links"
 
 export function Footer() {
   return (
@@ -28,7 +28,7 @@ export function Footer() {
             <div>
               <h3>Services</h3>
               <ul>
-                <li><Link href="/order/property-type">Home Vastu solution</Link></li>
+                <li><a href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Home Vastu solution</a></li>
                 <li><a href="#property-types">Industrial Vastu</a></li>
                 <li><a href="#how-it-works">How it works</a></li>
                 <li><a href="#pricing">Pricing</a></li>

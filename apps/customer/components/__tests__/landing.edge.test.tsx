@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { sendEnquiry } from "../../app/actions/contact"
 import { ContactForm } from "../landing/home/contact-form"
 import { LandingPage } from "../landing/landing-page"
+import { SOLUTION_HREF } from "../landing/home/links"
 
 jest.mock("../../app/actions/contact", () => ({ sendEnquiry: jest.fn() }))
 jest.mock("next/font/google", () => ({ Poppins: () => ({ variable: "poppins" }), Fraunces: () => ({ variable: "fraunces" }) }))
@@ -36,11 +37,14 @@ describe("landing page content (edge)", () => {
     expect(messy).toEqual([])
   })
 
-  it("every WhatsApp link opens the same number with the same encoded greeting", () => {
+  it("every WhatsApp link opens the same number with one of the two encoded greetings", () => {
     render(<LandingPage />)
     const wa = links().filter((a) => a.getAttribute("href")!.includes("wa.me"))
     expect(wa.length).toBeGreaterThanOrEqual(5)
-    for (const a of wa) expect(a.getAttribute("href")!.trim()).toBe(`${WA_PREFIX}Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu`)
+    // General help, or the "Get my solution" buttons (online ordering is paused, so they start a chat instead).
+    const greetings = [`${WA_PREFIX}Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu`, SOLUTION_HREF]
+    for (const a of wa) expect(greetings).toContain(a.getAttribute("href")!.trim())
+    expect(SOLUTION_HREF.startsWith(WA_PREFIX)).toBe(true)
   })
 
   it("links that open a new tab never give the new page access to this one", () => {
@@ -87,11 +91,11 @@ describe("landing page content (edge)", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1)
   })
 
-  it("every call to action that starts an order goes straight to the first order step", () => {
+  it("every 'get my solution' call to action opens the WhatsApp chat (online ordering is paused)", () => {
     render(<LandingPage />)
     const cta = links().filter((a) => /get my (vastu |home )?(report|solution)|start my vastu (report|solution)/i.test(a.textContent ?? ""))
     expect(cta.length).toBeGreaterThanOrEqual(5)
-    for (const a of cta) expect(a).toHaveAttribute("href", "/order/property-type")
+    for (const a of cta) expect(a.getAttribute("href")).toMatch(/^https:\/\/wa\.me\//)
   })
 
   it("lists the fourteen FAQ entries and each one opens and closes", async () => {

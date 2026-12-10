@@ -39,7 +39,7 @@ describe("landing page", () => {
     render(<LandingPage />)
     expect(screen.getByRole("main")).toBeInTheDocument()
     expect(screen.getByText("Skip to content")).toHaveAttribute("href", "#main")
-    expect(document.querySelector('a[href="/order/property-type"]')).not.toBeNull()
+    expect(document.querySelector('a[href^="/order"]')).toBeNull() // ordering is paused: the solution buttons open WhatsApp
     expect(document.querySelector('a[href="/sign-in"]')).toBeNull()
     expect(document.querySelector('a[href^="javascript"], a:not([href])')).toBeNull()
     for (const a of document.querySelectorAll('a[href^="#"]'))

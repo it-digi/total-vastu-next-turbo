@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { SOLUTION_HREF } from "./links"
 
 export function Hero() {
   return (
@@ -17,7 +18,7 @@ export function Hero() {
             </ul>
 
             <div className="hero__cta">
-              <Link className="btn btn--gold" href="/order/property-type">Get my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></Link>
+              <a className="btn btn--gold" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></a>
               <a className="btn btn--outline" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu    " target="_blank" rel="noopener"><i className="ph ph-phone-call" aria-hidden="true"></i>Talk to an expert</a>
             </div>
             <p className="hero__price">Complete solution <strong>₹2,999</strong>, one time, GST included. Consultations from ₹499.</p>
