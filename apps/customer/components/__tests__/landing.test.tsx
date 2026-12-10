@@ -2,14 +2,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { sendEnquiry } from "../../app/actions/contact"
 import { CTASection } from "../cta-section"
-import { Consultants } from "../landing/home/consultants"
 import { ContactForm } from "../landing/home/contact-form"
 import { CLEAN, RULES } from "../landing/home/contact-rules"
-import { PageEffects } from "../landing/home/page-effects"
 import { LandingPage } from "../landing/landing-page"
 
 jest.mock("../../app/actions/contact", () => ({ sendEnquiry: jest.fn() }))
-jest.mock("next/font/google", () => ({ Poppins: () => ({ variable: "poppins" }) }))
+jest.mock("next/font/google", () => ({ Poppins: () => ({ variable: "poppins" }), Fraunces: () => ({ variable: "fraunces" }) }))
 
 let reducedMotion = false
 let observers: { cb: (entries: { isIntersecting: boolean; target: Element }[]) => void; els: Element[] }[] = []
@@ -41,8 +39,7 @@ describe("landing page", () => {
     render(<LandingPage />)
     expect(screen.getByRole("main")).toBeInTheDocument()
     expect(screen.getByText("Skip to content")).toHaveAttribute("href", "#main")
-    for (const href of ["/order/property-type", "/consultants"])
-      expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull()
+    expect(document.querySelector('a[href="/order/property-type"]')).not.toBeNull()
     expect(document.querySelector('a[href="/sign-in"]')).toBeNull()
     expect(document.querySelector('a[href^="javascript"], a:not([href])')).toBeNull()
     for (const a of document.querySelectorAll('a[href^="#"]'))
@@ -74,25 +71,6 @@ describe("landing page", () => {
     expect(document.querySelector(".tv")).toBeNull()
   })
 
-  // The consultants section is hidden on the page for now, so its tilt is checked on the section itself.
-  it("tilts a consultant card once it has been revealed", () => {
-    jest.useFakeTimers()
-    render(
-      <div className="tv">
-        <Consultants />
-        <PageEffects />
-      </div>,
-    )
-    act(() => observers.forEach((o) => o.cb(o.els.map((target) => ({ isIntersecting: true, target })))))
-    act(() => jest.advanceTimersByTime(1000))
-    const card = document.querySelector<HTMLElement>(".consultant")!
-    expect(card).toHaveClass("is-in", "is-done")
-    fireEvent.pointerMove(card)
-    expect(card.style.transform).toContain("perspective")
-    fireEvent.pointerLeave(card)
-    expect(card.style.transform).toBe("")
-  })
-
   it("shows everything at once with reduced motion", () => {
     reducedMotion = true
     render(<LandingPage />)
@@ -103,8 +81,8 @@ describe("landing page", () => {
 describe("contact form", () => {
   const fill = async () => {
     await userEvent.type(screen.getByLabelText(/Full name/), "Asha Rao")
-    await userEvent.type(screen.getByLabelText(/Mobile number/), "9876543210")
-    await userEvent.type(screen.getByLabelText(/Email address/), "asha@example.com")
+    await userEvent.type(screen.getByLabelText(/Mobile number/), "9812345670")
+    await userEvent.type(screen.getByLabelText(/Email address/), "asha.rao@gmail.com")
     await userEvent.selectOptions(screen.getByLabelText(/I need help with/), "Something else")
     await userEvent.type(screen.getByLabelText(/Your message/), "Please call me about my flat.")
   }
@@ -115,7 +93,7 @@ describe("contact form", () => {
     expect(CLEAN.name!(" Asha1  Rao@")).toBe("Asha Rao")
     expect(RULES.phone("1234567890")).not.toBe("")
     expect(RULES.phone("9999999999")).not.toBe("")
-    expect(RULES.email("a..b@example.com")).not.toBe("")
+    expect(RULES.email("a..b@gmail.com")).not.toBe("")
     expect(RULES.name("आशा")).toBe("")
     expect(RULES.message("          ")).not.toBe("")
   })
@@ -133,9 +111,19 @@ describe("contact form", () => {
     render(<ContactForm />)
     await fill()
     await send()
-    expect(sendEnquiry).toHaveBeenCalledWith(expect.objectContaining({ name: "Asha Rao", phone: "9876543210", website: "" }))
+    expect(sendEnquiry).toHaveBeenCalledWith(expect.objectContaining({ name: "Asha Rao", phone: "9812345670", email: "asha.rao@gmail.com", website: "" }))
     await userEvent.click(screen.getByRole("button", { name: "Send another message" }))
     expect(screen.getByLabelText(/Full name/)).toHaveValue("")
+  })
+
+  it("shows a server-side field error on that field", async () => {
+    jest.mocked(sendEnquiry).mockResolvedValue({ ok: false, error: "This email address cannot receive mail.", field: "email" })
+    render(<ContactForm />)
+    await fill()
+    await send()
+    expect(await screen.findByText("This email address cannot receive mail.")).toBeInTheDocument()
+    expect(screen.getByLabelText(/Email address/)).toHaveFocus()
+    expect(screen.getByLabelText(/Email address/)).toHaveAttribute("aria-invalid", "true")
   })
 
   it.each([

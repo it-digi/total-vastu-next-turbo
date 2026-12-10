@@ -11,3 +11,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Logging
 
 Server-side failures are never swallowed. Use `lib/logger.ts` (`log.error/warn/info`, or `fail(scope, error)` to log a DB/RPC error and get the customer-facing message). Log ids and error details only: no secrets, OTP codes, tokens or phone numbers.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

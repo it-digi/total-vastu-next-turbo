@@ -9,9 +9,9 @@ const sentEmails = async (): Promise<Email[]> => (await fetch(`${URLS.ai}/__emai
 
 const enquiry = (over: Partial<Enquiry> = {}): Enquiry => ({
   name: "Asha Rao",
-  phone: "9876543210",
-  email: "asha@example.com",
-  topic: "Home Vastu report",
+  phone: "9812345670",
+  email: "asha.rao@gmail.com",
+  topic: "Home Vastu solution",
   message: "Please call me about my new flat.",
   ...over,
 })
@@ -26,8 +26,8 @@ test.describe("landing page: send message", () => {
 
     const [email, ...rest] = await sentEmails()
     expect(rest).toEqual([])
-    expect(email).toMatchObject({ to: "inbox@totalvastu.test", reply_to: "asha@example.com", subject: "New enquiry from Asha Rao | Total Vastu" })
-    for (const part of ["Asha Rao", "+91 9876543210", "Home Vastu report", "Please call me about my new flat."]) {
+    expect(email).toMatchObject({ to: "inbox@totalvastu.test", reply_to: "asha.rao@gmail.com", subject: "New enquiry from Asha Rao | Total Vastu" })
+    for (const part of ["Asha Rao", "+91 9812345670", "Home Vastu solution", "Please call me about my new flat."]) {
       expect(email!.html).toContain(part)
       expect(email!.text).toContain(part)
     }

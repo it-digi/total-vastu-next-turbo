@@ -46,7 +46,7 @@ test.describe("my reports", () => {
 })
 
 test.describe("questions about a report", () => {
-  test("one free question: ask it, see it wait, see the team's reply, and then the limit", async ({ factory, openAs, db }) => {
+  test("three free questions: ask one, see it wait, see the team's reply, and then the limit", async ({ factory, openAs, db }) => {
     const customer = await factory.createUser()
     const order = await factory.createOrder({ customer })
     const generator = await factory.createGenerator()
@@ -54,7 +54,7 @@ test.describe("questions about a report", () => {
     const page = await openAs(customer)
 
     await page.goto(`${URLS.customer}/reports/${order.id}/ask`)
-    await expect(page.getByText("1 free question available")).toBeVisible()
+    await expect(page.getByText("3 free questions available")).toBeVisible()
     await expect(page.getByRole("button", { name: /Send/ })).toBeDisabled()
     await page.getByRole("button", { name: /Agni corner/ }).click()
     await page.getByRole("button", { name: /Send/ }).click()
@@ -62,7 +62,7 @@ test.describe("questions about a report", () => {
     await page.waitForURL(/\/questions/)
     await expect(page.getByText("Is my kitchen placement in Agni corner auspicious?")).toBeVisible()
     await expect(page.getByText(/Our Vastu specialist is reviewing your question/)).toBeVisible()
-    await expect(page.getByText("LIMIT 1/1 USED")).toBeVisible()
+    await expect(page.getByText("LIMIT 1/3 USED")).toBeVisible()
     await expect(page.getByRole("link", { name: /Book a Live Consultation/ })).toBeVisible()
 
     const { data: report } = await db.from("reports").select("id").eq("order_id", order.id).single()
@@ -72,8 +72,16 @@ test.describe("questions about a report", () => {
     await expect(page.getByText("East-facing kitchens are fine with a green buffer.")).toBeVisible()
     await expect(page.getByText("Team Response")).toBeVisible()
 
+    await page.goto(`${URLS.customer}/reports/${order.id}/ask`) // two questions are still free
+    await expect(page.getByText("2 free questions available")).toBeVisible()
+
+    const { data: owner } = await db.from("questions").select("user_id").eq("id", q!.id).single()
+    for (const body of ["Second question about the bedroom.", "Third question about the mandir."])
+      expect((await db.from("questions").insert({ report_id: report!.id, user_id: owner!.user_id, body })).error).toBeNull()
+    expect((await db.from("questions").insert({ report_id: report!.id, user_id: owner!.user_id, body: "A fourth one." })).error?.message).toMatch(/free_question_limit_reached/)
     await page.goto(`${URLS.customer}/reports/${order.id}/ask`) // nothing left to ask
     await expect(page).toHaveURL(/\/questions/)
+    await expect(page.getByText("LIMIT 3/3 USED")).toBeVisible()
   })
 
   test("the questions page of a report with no questions goes to ask; an undelivered report cannot be asked about", async ({ factory, openAs }) => {

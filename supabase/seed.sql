@@ -4,11 +4,11 @@
 insert into public.products (sku, name, description, property_type, price_paise, tax_rate_bp, sla_hours, free_questions, sort_order, is_active)
 values
   ('report-residential', 'Residential Vastu Report', 'Directional analysis, zone mapping and non-demolition remedies for homes.',
-   'residential', 149900, 1800, 48, 1, 10, true),
+   'residential', 299900, 1800, 48, 3, 10, true),
   ('report-industrial',  'Industrial Vastu Report',  'Plant, factory and warehouse layout analysis with corrective remedies.',
-   'industrial',  149900, 1800, 48, 1, 20, true),
+   'industrial',  299900, 1800, 48, 3, 20, true),
   ('report-commercial',  'Commercial Vastu Report',  'Office, retail and showroom layout analysis.',
-   'commercial',  149900, 1800, 48, 1, 30, false)
+   'commercial',  299900, 1800, 48, 3, 30, false)
 on conflict (sku) do nothing;
 
 -- Existing review totals are seeded as sums so `rating` (derived) matches the design: 4.9 / 4.7 / 4.8.

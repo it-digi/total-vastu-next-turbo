@@ -4,26 +4,27 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Warm premium neutrals to match the landing page */
+    --background: 40 50% 98%;
+    --foreground: 30 30% 7%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 30 30% 7%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
+    --popover-foreground: 30 30% 7%;
+    --primary: 30 30% 9%;
+    --primary-foreground: 40 50% 97%;
+    --secondary: 38 40% 94%;
+    --secondary-foreground: 30 30% 9%;
+    --muted: 38 40% 95%;
+    --muted-foreground: 30 9% 38%;
+    --accent: 38 50% 93%;
+    --accent-foreground: 30 30% 9%;
+    --destructive: 357 80% 44%;
+    --destructive-foreground: 40 50% 98%;
+    --border: 35 25% 88%;
+    --input: 35 25% 86%;
+    --ring: 38 51% 51%;
+    --radius: 0.875rem;
   }
 
   .dark {
@@ -55,5 +56,14 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Page headings use the editorial serif (the landing page styles its own under .tv) */
+  h1, h2 {
+    font-family: var(--font-display), Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: #f6e3b0;
+    color: #17120c;
   }
 }

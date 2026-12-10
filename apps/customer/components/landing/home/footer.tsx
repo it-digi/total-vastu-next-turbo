@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { ProtectedEmail } from "./protected-email"
 
 export function Footer() {
   return (
@@ -6,17 +7,30 @@ export function Footer() {
       {/* ===== Footer ===== */}
       <footer className="site-footer">
         <div className="container">
+          <div className="footer-hero">
+            <p className="footer-quote">Harmony begins with <em>the right direction.</em></p>
+            <div className="footer-hero__cta">
+              <a className="btn btn--gold" href="tel:+919309005400"><i className="ph ph-phone-call" aria-hidden="true"></i>Call an expert</a>
+              <a className="btn btn--outline-light" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu" target="_blank" rel="noopener"><i className="ph ph-whatsapp-logo" aria-hidden="true"></i>WhatsApp us</a>
+            </div>
+          </div>
+
           <div className="footer-grid">
             <div className="footer-brand">
-              <img src="/landing/home/logo.svg" alt="Total Vastu" width="147" height="45" />
-              <p>Vastu reports and consultations for homes across India, prepared by experienced Vastu experts.</p>
+              <img src="/landing/home/logo-light.svg" alt="Total Vastu" width="147" height="45" />
+              <p>End-to-end Vastu solutions for homes and industries across India, from floor plan to final conclusion, by experienced Vastu experts.</p>
+              <ul className="footer-marks">
+                <li><i className="ph ph-seal-check" aria-hidden="true"></i>Expert checked</li>
+                <li><i className="ph ph-house-line" aria-hidden="true"></i>No demolition</li>
+                <li><i className="ph ph-lock-key" aria-hidden="true"></i>Private</li>
+              </ul>
             </div>
             <div>
               <h3>Services</h3>
               <ul>
-                <li><Link href="/order/property-type">Home Vastu report</Link></li>
-                {/* <li><Link href="#consultants">Consultants</Link></li> */}
+                <li><Link href="/order/property-type">Home Vastu solution</Link></li>
                 <li><a href="#property-types">Industrial Vastu</a></li>
+                <li><a href="#how-it-works">How it works</a></li>
                 <li><a href="#pricing">Pricing</a></li>
               </ul>
             </div>
@@ -24,24 +38,16 @@ export function Footer() {
               <h3>Help</h3>
               <ul>
                 <li><a href="#faq">FAQ</a></li>
+                <li><a href="#contact">Contact us</a></li>
                 <li><a href="tel:+919309005400"><i className="ph ph-phone" aria-hidden="true"></i>+91 93090 05400</a></li>
-                <li><a href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu" target="_blank" rel="noopener"><i className="ph ph-whatsapp-logo" aria-hidden="true"></i>WhatsApp</a></li>
-                <li><a href="mailto:contact@totalvastu.com"><i className="ph ph-envelope-simple" aria-hidden="true"></i>contact@totalvastu.com</a></li>
+                <li><ProtectedEmail /></li>
               </ul>
             </div>
-            {/* <div>
-              <h3>Policies</h3>
-              <ul>
-                <li><span>Privacy policy</span></li>
-                <li><span>Terms of use</span></li>
-                <li><span>Refund and cancellation</span></li>
-                <li><span>Disclaimer</span></li>
-              </ul>
-            </div> */}
           </div>
+
           <div className="footer-bottom">
-            <p>Vastu guidance is based on traditional principles. It is not structural, legal, medical or financial advice.</p>
             <p>© 2026 Total Vastu. All rights reserved.</p>
+            <p>Vastu guidance is based on traditional principles. It is not structural, legal, medical or financial advice.</p>
           </div>
         </div>
       </footer>

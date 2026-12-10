@@ -1,7 +1,0 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Background+Border">
-<rect x="1" y="1" width="30" height="30" rx="15" fill="#FEF3C7"/>
-<rect x="1" y="1" width="30" height="30" rx="15" stroke="#FFFBF5" stroke-width="2"/>
-<path id="Vector" d="M20.6667 12.2917L14.25 18.7083L11.3333 15.7917" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#D97706"/>
-</g>
-</svg>

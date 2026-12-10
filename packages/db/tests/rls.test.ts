@@ -107,7 +107,7 @@ describe("anonymous visitors", () => {
     assert.ok(dir.data!.length >= 3)
     const prods = await anon.from("products").select("sku, price_paise").eq("is_active", true)
     assert.ifError(prods.error)
-    assert.ok(prods.data!.some((p) => p.sku === "report-residential" && p.price_paise === 149900))
+    assert.ok(prods.data!.some((p) => p.sku === "report-residential" && p.price_paise === 299900))
     for (const table of [
       "orders", "payments", "bookings", "profiles", "notifications", "reports", "properties", "user_roles",
       "audit_log", "refunds", "payment_events", "notification_deliveries", "order_assignments",
@@ -259,8 +259,8 @@ describe("orders + files + checkout", () => {
     assert.match(bad.error?.message ?? "", /coupon_invalid/)
     const q = await A.client.rpc("quote_checkout", { p_purpose: "report_order", p_ref: orderId, p_coupon: "welcome10" })
     assert.ifError(q.error)
-    // 18% GST is included in the price: 134910 - round(134910 / 1.18)
-    assert.deepEqual(q.data, [{ base_paise: 149900, discount_paise: 14990, tax_paise: 20579, total_paise: 134910 }])
+    // 18% GST is included in the price: 269910 - round(269910 / 1.18)
+    assert.deepEqual(q.data, [{ base_paise: 299900, discount_paise: 29990, tax_paise: 41173, total_paise: 269910 }])
 
     const seeCoupons = await A.client.from("coupons").select("id")
     assert.equal(seeCoupons.data?.length, 0, "customers cannot enumerate coupons")

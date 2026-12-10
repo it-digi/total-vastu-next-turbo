@@ -1,30 +1,29 @@
-import { Poppins } from "next/font/google"
+import { Fraunces, Poppins } from "next/font/google"
 import "./icons/style.css"
 import "./landing.css"
-import { Consultants } from "./home/consultants"
+import "./premium.css"
 import { Contact, FinalCta } from "./home/contact"
 import { Footer } from "./home/footer"
 import { Header } from "./home/header"
-import { Hero, QuickActions } from "./home/hero"
+import { Hero, TrustStrip } from "./home/hero"
 import { Faq, Pricing, PropertyTypes } from "./home/offers"
 import { PageEffects } from "./home/page-effects"
 import { HowItWorks, Report, Tagline } from "./home/report"
 
 const poppins = Poppins({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600"], variable: "--font-poppins" })
+const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-display" })
 
 export function LandingPage() {
   return (
-    <div className={`tv ${poppins.variable}`}>
+    <div className={`tv ${poppins.variable} ${fraunces.variable}`}>
       <a className="skip-link" href="#main">Skip to content</a>
       <Header />
       <main id="main">
         <Hero />
-        {/* <Ticker /> */}
-        <QuickActions />
+        <TrustStrip />
         <HowItWorks />
         <Report />
         <Tagline />
-        {/* <Consultants /> */}
         <PropertyTypes />
         <Pricing />
         <Faq />

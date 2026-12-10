@@ -8,8 +8,8 @@ export function HowItWorks() {
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">How it works</span>
-            <h2 id="how-title">Three simple steps, all from your phone</h2>
-            <p>No app to install. If you can send a photo on WhatsApp, you can get your Vastu report.</p>
+            <h2 id="how-title">From floor plan to final conclusion, in three steps</h2>
+            <p>No app to install. Share your plan from your phone and our experts take it all the way to a clear conclusion.</p>
           </div>
 
           <ol className="steps">
@@ -20,18 +20,18 @@ export function HowItWorks() {
             </li>
             <li className="step">
               <div className="step__top"><div className="step__num" aria-hidden="true">2</div><i className="ph ph-magnifying-glass step__icon" aria-hidden="true"></i></div>
-              <h3>Our experts study it</h3>
+              <h3>Our experts analyse it</h3>
               <p>A Vastu expert marks the centre of your home, draws the Shakti Chakra and checks every zone, room and entrance against Vastu principles.</p>
             </li>
             <li className="step">
               <div className="step__top"><div className="step__num" aria-hidden="true">3</div><i className="ph ph-file-text step__icon" aria-hidden="true"></i></div>
-              <h3>Receive your report</h3>
-              <p>Within 24 to 48 hours you get a clear report with problems marked on your plan and easy remedies, each with a short video showing how to do it.</p>
+              <h3>Get your complete solution</h3>
+              <p>Within 24 to 48 hours you get a final conclusion for your property: every problem marked on your plan, what to change, and easy remedies with short how-to videos.</p>
             </li>
           </ol>
 
           <div className="steps-cta">
-            <Link className="btn btn--primary" href="/order/property-type">Start my Vastu report <i className="ph ph-arrow-right" aria-hidden="true"></i></Link>
+            <Link className="btn btn--primary" href="/order/property-type">Start my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></Link>
           </div>
         </div>
       </section>
@@ -42,13 +42,13 @@ export function HowItWorks() {
 export function Report() {
   return (
     <>
-      {/* ===== What's in the report ===== */}
+      {/* ===== What the solution includes ===== */}
       <section className="section section--alt" id="report" aria-labelledby="report-title">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Your report</span>
-            <h2 id="report-title">Everything a Vastu expert checks on a site visit</h2>
-            <p>Your report is written in simple language, with every finding marked on your own floor plan.</p>
+            <span className="eyebrow">What you get</span>
+            <h2 id="report-title">A complete Vastu solution, not just a report</h2>
+            <p>Everything a Vastu expert checks on a site visit, taken all the way to a clear conclusion and remedies you can act on, with every finding marked on your own floor plan.</p>
           </div>
 
           <div className="report-grid">
@@ -101,7 +101,7 @@ export function Report() {
               </svg>
               <figcaption className="sample__note">
                 <i className="ph ph-warning-circle" aria-hidden="true"></i>
-                <span><strong>Kitchen in the North East zone.</strong> Your report shows where to shift it, or simple remedies if it stays.</span>
+                <span><strong>Kitchen in the North East zone.</strong> Your solution says where to shift it, or gives simple remedies if it stays.</span>
               </figcaption>
             </figure>
             <div className="features features--two">
@@ -123,7 +123,7 @@ export function Report() {
               <article className="feature">
                 <span className="icon-circle"><i className="ph ph-door-open" aria-hidden="true"></i></span>
                 <h3>Room by room check</h3>
-                <p>Main entrance, mandir, kitchen, bedrooms, toilets and stairs, each graded for the zone it sits in.</p>
+                <p>Main entrance, mandir, kitchen, bedrooms, toilets and stairs, each graded for its zone with a clear verdict on what to change.</p>
               </article>
               <article className="feature">
                 <span className="icon-circle"><i className="ph ph-play-circle" aria-hidden="true"></i></span>
@@ -133,7 +133,7 @@ export function Report() {
               <article className="feature">
                 <span className="icon-circle"><i className="ph ph-chats-circle" aria-hidden="true"></i></span>
                 <h3>Free follow up questions</h3>
-                <p>Not sure about something in your report? Ask us. Your report includes 3 free follow up questions.</p>
+                <p>Not sure about something? Ask us. Your solution includes 3 free follow up questions, so nothing is left open.</p>
               </article>
             </div>
           </div>
@@ -151,7 +151,7 @@ export function Tagline() {
         <div className="tagline__bg" aria-hidden="true"></div>
         <div className="container">
           <span className="tagline__om" aria-hidden="true">ॐ</span>
-          <p>Vastu made simple. <span>Clear answers for your home,</span> and remedies you can follow today.</p>
+          <p>Vastu made simple. <span>One clear conclusion for your property,</span> and remedies you can follow today.</p>
         </div>
       </section>
     </>

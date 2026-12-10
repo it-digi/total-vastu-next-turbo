@@ -18,8 +18,24 @@ module.exports = {
       fontFamily: {
         sans: ["var(--font-jakarta)", "system-ui", "sans-serif"],
         inter: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
       },
       colors: {
+        // Brand accent: the app's "orange" utilities render in Total Vastu red, matching the landing page.
+        orange: {
+          50: "#fdf4f1",
+          100: "#fbe4de",
+          200: "#f5c4b9",
+          300: "#ec9a8a",
+          400: "#e0604f",
+          500: "#d4302c",
+          600: "#c8161d",
+          700: "#a51218",
+          800: "#841116",
+          900: "#6b1115",
+          950: "#3d0709",
+        },
+        gold: { DEFAULT: "#c39443", soft: "#ead7a8" },
         cream: {
           DEFAULT: "#fffbf5",
           soft: "#fdfcf9",

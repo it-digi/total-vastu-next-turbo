@@ -8,7 +8,7 @@ export function PropertyTypes() {
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">For every property</span>
-            <h2 id="types-title">Homes online, factories with our team</h2>
+            <h2 id="types-title">End-to-end solutions for homes and industries</h2>
           </div>
 
           <div className="types">
@@ -18,17 +18,17 @@ export function PropertyTypes() {
               <h3>Residential</h3>
               <p>Houses, flats, villas and new homes still on paper.</p>
               <ul>
-                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Complete report from your floor plan</li>
-                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Delivered in 24 to 48 hours</li>
+                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Complete Vastu solution from your floor plan</li>
+                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final conclusion in 24 to 48 hours</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Book a consultant any time after</li>
               </ul>
-              <Link className="btn btn--primary" href="/order/property-type">Get my home report</Link>
+              <Link className="btn btn--primary" href="/order/property-type">Get my home solution</Link>
             </article>
             <article className="type type--industrial">
               <img className="type__img" src="https://images.unsplash.com/photo-1713894055910-1a8bdffc41ea?auto=format&amp;fit=crop&amp;w=1000&amp;h=600&amp;q=80" alt="Exterior of a factory building" loading="lazy" />
               <span className="type__badge"><i className="ph ph-factory" aria-hidden="true"></i>Industrial</span>
               <h3>Industrial and commercial</h3>
-              <p>Factories, warehouses, shops and offices need a closer look. Our team plans each one with you directly.</p>
+              <p>Factories, warehouses, shops and offices need a closer look. Our team takes each one end to end with you, from plan review to final recommendations.</p>
               <ul>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Personal discussion with a senior consultant</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Quote based on your site and needs</li>
@@ -55,22 +55,27 @@ export function Pricing() {
 
           <div className="pricing">
             <div className="price-card">
-              <h3>Complete Home Vastu Report</h3>
-              <div className="price"><strong>₹1,499</strong><span>one time, including GST</span></div>
+              <h3>Complete Home Vastu Solution</h3>
+              <div className="price"><strong>₹2,999</strong><span>one time, including GST</span></div>
               <ul>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Shakti Chakra and 16 zone analysis on your plan</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Room by room check with marked floor plan</li>
-                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Simple remedies with how to videos</li>
+                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final conclusion with simple remedies and how to videos</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>3 free follow up questions</li>
-                <li><i className="ph ph-check-circle" aria-hidden="true"></i>PDF report to keep and share with family</li>
+                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Your complete solution as a PDF to keep and share</li>
               </ul>
-              <Link className="btn btn--primary btn--block" href="/order/property-type">Get my Vastu report</Link>
+              <Link className="btn btn--primary btn--block" href="/order/property-type">Get my Vastu solution</Link>
             </div>
             <div className="price-side">
               <span className="icon-circle"><i className="ph ph-video-camera" aria-hidden="true"></i></span>
               <h3>Consultation</h3>
               <p>Chat, call or video call with a Vastu consultant. Fees depend on the consultant's experience.</p>
-              <p><strong>From ₹499 per session</strong></p>
+              <ul className="price-side__list">
+                <li><i className="ph ph-chat-circle-text" aria-hidden="true"></i>Chat</li>
+                <li><i className="ph ph-phone-call" aria-hidden="true"></i>Voice call</li>
+                <li><i className="ph ph-video-camera" aria-hidden="true"></i>Video call</li>
+              </ul>
+              <p className="price-side__fee"><strong>From ₹499</strong> per session</p>
               <Link className="btn btn--outline btn--block" href="https://wa.me/919309005400?text=Hello%20Total%20Vastu%2C%20I%20need%20help%20with%20Vastu" target="_blank" rel="noopener">Talk to our Expert</Link>
             </div>
           </div>
@@ -80,6 +85,73 @@ export function Pricing() {
   )
 }
 
+/** Questions buyers ask before ordering a Vastu consultation. Answers are plain text: they also feed the FAQPage schema. */
+const FAQS: [question: string, answer: string][] = [
+  [
+    "What is Vastu Shastra, and what does a Total Vastu solution give me?",
+    "Vastu Shastra is the traditional Indian science of how a building's directions, layout and five elements affect the people living or working in it. We apply it to your own floor plan and give you an end-to-end solution: an expert analysis of every zone and room, a clear final conclusion on what is working and what is not, and practical remedies for each problem.",
+  ],
+  [
+    "Will I have to break walls or rebuild anything?",
+    "No. Our remedies are non-demolition: placement of objects, colours, use of rooms, and simple corrections. Where shifting a room is the ideal fix, we say so, and we also give a remedy you can follow if shifting is not possible.",
+  ],
+  [
+    "What do I need to share?",
+    "Your floor plan and the direction of your property. An approved architect's map or PDF works best, but a clear photo of a hand drawn plan with room names is enough. If anything is unclear, our team contacts you before preparing your solution.",
+  ],
+  [
+    "How do I find the direction of my house accurately?",
+    "Use any compass app on your phone. Stand at the main entrance facing outwards, keep the phone flat, and stay a few steps away from metal doors, vehicles, electrical panels and speakers, which can disturb the reading. Then upload a photo or screenshot of the compass, or simply type the direction in degrees. You do not need a separate compass.",
+  ],
+  [
+    "Is a south facing or west facing home bad?",
+    "No direction is good or bad on its own. What matters is which of the 32 entrance zones your main door falls in, and how each of the 16 zones of your home is used. Many south and west facing homes are well balanced, and many east facing homes are not. Your solution checks this for your exact plan.",
+  ],
+  [
+    "Does it work for flats, rented homes and plots not built yet?",
+    "Yes. A flat is analysed from its own floor plan and entrance. For rented homes we focus on remedies that need no permanent changes. For a new home still on paper, it is the best time to check, because changes cost nothing before construction.",
+  ],
+  [
+    "What is included in my Vastu solution?",
+    "The true centre of your home (Brahmasthan), the 16 zone Shakti Chakra and 32 entrance zones drawn on your plan, a zone balance chart, a room by room check of the entrance, mandir, kitchen, bedrooms, toilets and stairs, a final conclusion, remedies with short how to videos, and 3 free follow up questions. You also get it as a PDF to keep and share.",
+  ],
+  [
+    "How long does it take?",
+    "Your complete solution is ready within 24 to 48 hours of payment. We notify you by SMS and email when it is ready.",
+  ],
+  [
+    "Who prepares my solution?",
+    "Every solution is prepared by trained Vastu experts and reviewed before it is sent to you. It is never an automatic computer report.",
+  ],
+  [
+    "What if I have questions after I receive it?",
+    "Your solution includes 3 free follow up questions. For a detailed discussion, you can book a chat, phone call or video call with a Vastu consultant, from ₹499 per session.",
+  ],
+  [
+    "How much does it cost, and how do I pay?",
+    "The complete home Vastu solution is ₹2,999, one time, including GST, with no hidden charges. You pay securely online by UPI, debit or credit card, or net banking.",
+  ],
+  [
+    "Can Vastu guarantee results?",
+    "No honest consultant can promise specific outcomes. Vastu is traditional guidance that helps you arrange your space in balance with its directions and elements. It is not structural, legal, medical or financial advice.",
+  ],
+  [
+    "Is my information kept private?",
+    "Yes. Your floor plan, address and phone number are only used to prepare your solution. They are never shared, and consultants never see your phone number.",
+  ],
+  [
+    "Do you cover factories, offices and shops?",
+    "Yes. Industrial and commercial properties need a closer look, so our team plans each one with you directly. Contact us on WhatsApp or through the form below to get started.",
+  ],
+]
+
+/** Structured data so search engines can show these answers (schema.org FAQPage). */
+const FAQ_SCHEMA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })),
+}).replace(/</g, "\\u003c")
+
 export function Faq() {
   return (
     <>
@@ -87,44 +159,19 @@ export function Faq() {
       <section className="section section--alt" id="faq" aria-labelledby="faq-title">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Questions</span>
             <h2 id="faq-title">Frequently asked questions</h2>
+            <p>Everything you need to know about Vastu and your solution before you share your floor plan.</p>
           </div>
 
           <div className="faq">
-            <details>
-              <summary>Do I need an approved architect's map?</summary>
-              <p>No. An approved map works best, but a clear photo of a hand drawn plan with room names is enough. If anything is unclear, our team will contact you before preparing the report.</p>
-            </details>
-            <details>
-              <summary>How do I find the direction of my house?</summary>
-              <p>Our website uses your phone's built in compass. We show you where to stand and which way to point your phone, step by step. You do not need a separate compass.</p>
-            </details>
-            <details>
-              <summary>How long does the report take?</summary>
-              <p>Your report is ready within 24 to 48 hours of payment. We notify you by SMS and email when it is ready.</p>
-            </details>
-            <details>
-              <summary>Will I have to break walls or rebuild anything?</summary>
-              <p>No. We focus on practical remedies such as colours, placement of items and simple corrections. Where shifting a room is the best option, we say so and also give a remedy if it is not possible.</p>
-            </details>
-            <details>
-              <summary>Who prepares my report?</summary>
-              <p>Every report is prepared and checked by trained Vastu experts. It is not sent to you until it has been reviewed.</p>
-            </details>
-            <details>
-              <summary>What if I do not understand something in my report?</summary>
-              <p>You can ask free follow up questions after you receive your report. For a detailed discussion, you can book a chat, call or video call with a consultant.</p>
-            </details>
-            <details>
-              <summary>Is my information kept private?</summary>
-              <p>Yes. Your floor plan, address and phone number are only used to prepare your report. Consultants never see your phone number.</p>
-            </details>
-            <details>
-              <summary>Do you cover factories and offices?</summary>
-              <p>Yes. For industrial and commercial properties, contact us on WhatsApp and our team will plan the consultation with you directly.</p>
-            </details>
+            {FAQS.map(([question, answer]) => (
+              <details key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
           </div>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: FAQ_SCHEMA }} />
         </div>
       </section>
     </>

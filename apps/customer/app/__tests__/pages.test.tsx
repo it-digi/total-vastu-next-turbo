@@ -32,7 +32,7 @@ jest.mock("../../components/order/review", () => ({ ReviewStep: () => <p>review 
 jest.mock("../../components/auth/phone-sign-in", () => ({ PhoneSignIn: () => <p>sign in form</p> }))
 jest.mock("../../components/auth/phone-verification", () => ({ PhoneVerification: () => <p>verify form</p> }))
 jest.mock("../../components/delete-account-form", () => ({ DeleteAccountForm: () => <p>delete form</p> }))
-jest.mock("next/font/google", () => ({ Inter: () => ({ variable: "inter" }), Plus_Jakarta_Sans: () => ({ variable: "jakarta" }) }))
+jest.mock("next/font/google", () => ({ Inter: () => ({ variable: "inter" }), Plus_Jakarta_Sans: () => ({ variable: "jakarta" }), Fraunces: () => ({ variable: "fraunces" }) }))
 jest.mock("../../components/landing/landing-page", () => ({ LandingPage: () => <p>landing</p> }))
 
 import AccountPage from "../account/page"

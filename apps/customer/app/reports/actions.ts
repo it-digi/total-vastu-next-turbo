@@ -13,7 +13,7 @@ const input = z.object({
   attachmentPath: z.string().max(300).optional(),
 })
 
-/** Ask the (single) free follow-up question on a delivered report. Quota is enforced in Postgres. */
+/** Ask one of the free follow-up questions on a delivered report. Quota is enforced in Postgres. */
 export async function askQuestion(raw: unknown): Promise<{ questionId?: string; error?: string; limitReached?: boolean }> {
   const parsed = input.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid question." }

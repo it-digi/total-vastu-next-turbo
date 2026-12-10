@@ -9,7 +9,7 @@ const MESSAGES: Record<string, string> = {
   slot_not_offered: "That time isn't available. Please pick another slot.",
   slot_out_of_range: "That time is no longer bookable. Please pick another slot.",
   too_many_holds: "You have several unpaid bookings. Please complete or wait for them to expire first.",
-  free_question_limit_reached: "You've used your free follow-up question for this report.",
+  free_question_limit_reached: "You've used all your free follow-up questions for this report.",
   floor_plan_limit: "You can upload up to 5 floor plan files.",
   too_late_to_cancel: "This session starts too soon to cancel online. Please contact support.",
   product_unavailable: "We can't take reports for that property type yet.",

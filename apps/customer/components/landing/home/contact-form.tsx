@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { sendEnquiry } from "../../../app/actions/contact"
-import { CLEAN, FIELDS, RULES, TOPICS, type Field } from "./contact-rules"
+import { CLEAN, FIELDS, LIMITS, RULES, TOPICS, type Field } from "./contact-rules"
 
 const EMPTY: Record<Field, string> = { name: "", phone: "", email: "", topic: "", message: "" }
 
@@ -55,7 +55,7 @@ export function ContactForm() {
           <div className="field__meta">
             {error}
             <span className="field__count" id="cf-count" aria-hidden="true">
-              {values.message.length} / 1000
+              {values.message.length} / {LIMITS.message}
             </span>
           </div>
         ) : (
@@ -84,7 +84,11 @@ export function ContactForm() {
       const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
       const result = await sendEnquiry({ ...values, website })
       if (result.ok) setSent(true)
-      else setStatus(result.error)
+      else if (result.field) {
+        // The server's checks (e.g. the email domain cannot receive mail) are shown on the field itself.
+        setErrors((errs) => ({ ...errs, [result.field!]: result.error }))
+        ;(form.elements.namedItem(result.field) as HTMLElement | null)?.focus()
+      } else setStatus(result.error)
     } catch {
       setStatus("Could not reach the server. Check your internet and try again, or call us.")
     } finally {
@@ -115,18 +119,18 @@ export function ContactForm() {
   return (
     <form className="contact-form" method="post" noValidate onSubmit={submit}>
       <div className="form-grid">
-        {wrap("name", "Full name", <input {...field("name")} type="text" autoComplete="name" maxLength={60} placeholder="Your full name" />, false)}
+        {wrap("name", "Full name", <input {...field("name")} type="text" autoComplete="name" autoCapitalize="words" spellCheck={false} maxLength={LIMITS.name} placeholder="Your full name" />, false)}
         {wrap(
           "phone",
           "Mobile number",
           <div className="field__phone">
             <span className="field__prefix" aria-hidden="true">+91</span>
             {/* No maxLength: it would cut a pasted "+91 ..." number before it is cleaned. */}
-            <input {...field("phone")} type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="10 digit number" />
+            <input {...field("phone")} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" placeholder="10 digit number" />
           </div>,
           false,
         )}
-        {wrap("email", "Email address", <input {...field("email")} type="email" inputMode="email" autoComplete="email" maxLength={100} placeholder="you@example.com" />)}
+        {wrap("email", "Email address", <input {...field("email")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={LIMITS.email} placeholder="you@gmail.com" />)}
         {wrap(
           "topic",
           "I need help with",
@@ -137,7 +141,7 @@ export function ContactForm() {
             ))}
           </select>,
         )}
-        {wrap("message", "Your message", <textarea {...field("message")} rows={4} maxLength={1000} placeholder="Tell us about your home or your question" />)}
+        {wrap("message", "Your message", <textarea {...field("message")} rows={4} maxLength={LIMITS.message} placeholder="Tell us about your home or your question" />)}
       </div>
 
       {/* Spam trap: real people never see or fill this */}
@@ -152,6 +156,7 @@ export function ContactForm() {
         <span className="btn__label">{sending ? "Sending..." : "Send message"}</span>
         <i className={`ph ${sending ? "ph-circle-notch" : "ph-paper-plane-tilt"}`} aria-hidden="true"></i>
       </button>
+      <p className="form-note"><i className="ph ph-shield-check" aria-hidden="true"></i>Your details are only used to contact you about your enquiry.</p>
       <p className={`form-status${status ? " is-error" : ""}`} role="status" aria-live="polite">
         {status}
       </p>

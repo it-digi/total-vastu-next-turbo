@@ -2005,6 +2005,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      enquiry_release: { Args: { p_attempt_id: number }; Returns: undefined }
+      enquiry_slot: {
+        Args: { p_max_total?: number; p_visitor: string }
+        Returns: { attempt_id: number | null; status: string }[]
+      }
       quote_checkout: {
         Args: {
           p_coupon?: string
