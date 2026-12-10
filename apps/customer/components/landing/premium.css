@@ -739,3 +739,14 @@
   100% { text-shadow: 0 0 0 rgba(255, 201, 40, 0); transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) { .tv .live-count--done { animation: none; } }
+
+/* Where the hero column is narrow, the top-right "16 zones" card would cover the expert's face: sit it beside the
+   shoulder instead (small phones, and two-column tablets and small laptops). */
+@media (max-width: 380px) {
+  .tv .plan-card { top: 96px; right: -4px; width: 112px; gap: 4px; }
+  .tv .plan-card__text { font-size: 0; line-height: 0; } /* just "16 zones": the card stays short */
+  .tv .plan-card__text strong { font-size: 13px; line-height: 18px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tv .plan-card { top: 150px; right: -12px; width: 164px; }
+}

@@ -34,11 +34,11 @@ export function Hero() {
             </dl>
           </div>
 
-          {/* Featured consultants. Photo is a Pexels stock image: replace with the real consultant photo (portrait, about 3:5). */}
+          {/* Featured Vastu expert (cut-out portrait on a transparent background, 900 x 1109). */}
           <div className="hero-team">
             <span className="mandala" aria-hidden="true"></span>
             <div className="trio">
-              <figure className="pill pill--main" data-parallax="0.09"><img className="portrait" src="/landing/home/expert-hero.webp" alt="Vikram Malhotra, senior Vastu consultant" width="900" height="1040" fetchPriority="high" decoding="async" /></figure>
+              <figure className="pill pill--main" data-parallax="0.09"><img className="portrait" src="/landing/home/expert-hero.webp" alt="A Total Vastu expert in a cream kurta and red stole" width="900" height="1109" fetchPriority="high" decoding="async" /></figure>
             </div>
 
             <a className="plan-card" href="#report" aria-label="See what your Vastu solution includes">
@@ -54,7 +54,7 @@ export function Hero() {
 
             <div className="featured-card">
               <p className="featured-card__status"><span className="live-dot" aria-hidden="true"></span>Available today</p>
-              <p className="featured-card__name">Vikram Malhotra</p>
+              <p className="featured-card__name">Vastu Expert</p>
               <p className="featured-card__meta">Senior Vastu consultant · 12 years</p>
               <p className="featured-card__meta">Hindi, English</p>
               <div className="featured-card__actions">
