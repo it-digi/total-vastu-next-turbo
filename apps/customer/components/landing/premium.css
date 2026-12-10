@@ -696,3 +696,22 @@
 .tv .menu__panel { max-height: calc(100dvh - var(--header-h, 72px) - 16px); overflow-y: auto; overscroll-behavior: contain; }
 /* While the mobile menu is open, the floating WhatsApp and back-to-top buttons step aside so they never cover it. */
 .tv:has(.menu[open]) .float-wa, .tv:has(.menu[open]) .to-top { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* Placeholders: quiet hints that sit behind the labels, not text that competes with them.
+   The inputs themselves stay 16px so phones do not zoom in. */
+.tv .contact__card .field input::placeholder,
+.tv .contact__card .field textarea::placeholder { color: #b5a993; font-size: 14.5px; font-weight: 400; letter-spacing: 0.01em; opacity: 1; }
+.tv .contact__card .field:focus-within input::placeholder,
+.tv .contact__card .field:focus-within textarea::placeholder { color: #cbc1ae; }
+/* The empty topic reads as a prompt, in the same tone as the other hints, until a topic is chosen. */
+.tv .contact__card #cf-topic:has(option[value=""]:checked) { color: #b5a993; font-size: 14.5px; letter-spacing: 0.01em; }
+.tv .contact__card #cf-topic option { color: var(--ink); }
+@media (min-width: 901px) and (max-width: 1240px) {
+  /* The form card is narrow beside the info panel here: stack name and mobile so neither is cramped. */
+  .tv .contact__card .field { grid-column: 1 / -1; }
+}
+@media (max-width: 340px) {
+  .tv .contact__card #cf-name, .tv .contact__card #cf-email, .tv .contact__card #cf-topic { padding-left: 36px; background-position: 12px center; }
+  .tv .contact__card #cf-topic { background-position: 12px center, right 12px center; }
+  .tv .contact__card .field input { padding-right: 10px; }
+}

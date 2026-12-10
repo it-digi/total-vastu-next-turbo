@@ -119,29 +119,29 @@ export function ContactForm() {
   return (
     <form className="contact-form" method="post" noValidate onSubmit={submit}>
       <div className="form-grid">
-        {wrap("name", "Full name", <input {...field("name")} type="text" autoComplete="name" autoCapitalize="words" spellCheck={false} maxLength={LIMITS.name} placeholder="Your full name" />, false)}
+        {wrap("name", "Full name", <input {...field("name")} type="text" autoComplete="name" autoCapitalize="words" spellCheck={false} maxLength={LIMITS.name} placeholder="Ananya Rao" />, false)}
         {wrap(
           "phone",
           "Mobile number",
           <div className="field__phone">
             <span className="field__prefix" aria-hidden="true">+91</span>
             {/* No maxLength: it would cut a pasted "+91 ..." number before it is cleaned. */}
-            <input {...field("phone")} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" placeholder="10 digit number" />
+            <input {...field("phone")} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" placeholder="98765 43210" />
           </div>,
           false,
         )}
-        {wrap("email", "Email address", <input {...field("email")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={LIMITS.email} placeholder="you@gmail.com" />)}
+        {wrap("email", "Email address", <input {...field("email")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={LIMITS.email} placeholder="you@email.com" />)}
         {wrap(
           "topic",
           "I need help with",
           <select {...field("topic")}>
-            <option value="">Select one</option>
+            <option value="">Choose a topic</option>
             {TOPICS.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>,
         )}
-        {wrap("message", "Your message", <textarea {...field("message")} rows={4} maxLength={LIMITS.message} placeholder="Tell us about your home or your question" />)}
+        {wrap("message", "Your message", <textarea {...field("message")} rows={4} maxLength={LIMITS.message} placeholder="Briefly describe your property and what you would like help with" />)}
       </div>
 
       {/* Spam trap: real people never see or fill this */}
