@@ -110,7 +110,7 @@ export function Schedule({ consultant }: { consultant: Consultant }) {
     <div className="mx-auto w-full max-w-[736px]">
       <Link
         href={`/consultants/${consultant.id}`}
-        className="inline-flex items-center gap-2 text-sm text-slate-600"
+        className="-my-3 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600"
       >
         <ArrowLeft className="size-4" aria-hidden /> Back
       </Link>

@@ -35,7 +35,7 @@ export function AddLocation({ orderId }: { orderId: string }) {
         onChange={(e) => setMapsUrl(e.target.value)}
         placeholder="https://maps.app.goo.gl/…"
         aria-describedby="maps-url-hint"
-        className="h-12 rounded-xl border border-[#ebe5df] bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400"
+        className="h-12 rounded-xl border border-[#ebe5df] bg-white px-4 text-base text-slate-900 placeholder:text-slate-400"
       />
       <p id="maps-url-hint" className="text-xs leading-4 text-slate-500">
         In Google Maps, open your property, tap Share and paste the link here.

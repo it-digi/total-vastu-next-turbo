@@ -44,7 +44,7 @@ export function Hero() {
                 <rect x="42" y="38" width="56" height="64" fill="#fffaf0" fillOpacity=".92" stroke="#5a3a22" strokeWidth="1.6"/>
                 <path d="M42 66H98M70 38V66M62 66V102" fill="none" stroke="#5a3a22" strokeWidth="1"/>
                 <circle cx="70" cy="70" r="3" fill="#d71920"/>
-                <g fontSize="9" fontWeight="600" fill="#1f1a14" textAnchor="middle" dominantBaseline="middle"><text x="70" y="6" fill="#d71920">N</text><text x="135" y="70">E</text><text x="70" y="134">S</text><text x="5" y="70">W</text></g>
+                <g fontSize="11" fontWeight="600" fill="#1f1a14" textAnchor="middle" dominantBaseline="middle"><text x="70" y="6" fill="#d71920">N</text><text x="135" y="70">E</text><text x="70" y="134">S</text><text x="5" y="70">W</text></g>
               </svg>
               <span className="plan-card__text"><strong>16 zones</strong> marked on your plan<small>See what you get <i className="ph ph-arrow-right" aria-hidden="true"></i></small></span>
             </a>

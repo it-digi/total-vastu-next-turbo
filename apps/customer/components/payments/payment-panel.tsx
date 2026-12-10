@@ -112,7 +112,7 @@ export function PaymentPanel({
                 placeholder="Coupon code"
                 aria-label="Coupon code"
                 maxLength={32}
-                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm uppercase outline-none focus:border-orange-600"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-base uppercase outline-none focus:border-orange-600"
               />
               <UIButton type="button" onClick={applyCoupon} className="h-10 rounded-lg bg-orange-600 px-4 text-sm text-white">
                 Apply

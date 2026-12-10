@@ -18,7 +18,7 @@ export function ReportsList({ reports }: { reports: Report[] }) {
 
   return (
     <div className="mx-auto w-full max-w-[1136px]">
-      <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-600">
+      <Link href="/" className="-my-3 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
         <ArrowLeft className="size-4" aria-hidden /> Back
       </Link>
 

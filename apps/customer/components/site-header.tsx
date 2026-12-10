@@ -50,7 +50,7 @@ export async function SiteHeader({
             <Link
               key={link.label}
               href={link.href}
-              className={`text-sm font-medium leading-5 ${
+              className={`inline-flex min-h-11 items-center text-sm font-medium leading-5 ${
                 link.label === active ? "text-orange-600" : "text-slate-600"
               }`}
             >

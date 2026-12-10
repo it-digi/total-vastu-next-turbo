@@ -53,7 +53,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         <div className="mt-8 rounded-2xl border border-[#ebe5df] bg-white p-5">
           <div className="relative h-[224px] overflow-hidden rounded-xl">
             <img alt="" src={report.image} className="size-full object-cover" />
-            <span className="absolute bottom-3 left-3 rounded bg-orange-600 px-2 py-1 text-[11px] font-semibold text-white">
+            <span className="absolute bottom-3 left-3 rounded bg-orange-600 px-2 py-1 text-xs font-semibold text-white">
               Analyzed Property
             </span>
           </div>

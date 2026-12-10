@@ -9,7 +9,7 @@ import { useOrder } from "./order-context"
 
 const FIELD_LABEL = "text-xs font-semibold uppercase leading-4 tracking-[0.6px] text-slate-700"
 const FIELD_BOX =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.05)] outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20 lg:px-[17px]"
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-base text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.05)] outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20 lg:px-[17px]"
 
 // The saved draft loads asynchronously; remount the form once it is ready so its fields start from it.
 export function PropertyDetailsStep({ initialName }: { initialName: string }) {

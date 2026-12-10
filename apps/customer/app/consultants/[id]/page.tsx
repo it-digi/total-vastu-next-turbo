@@ -18,7 +18,7 @@ export default async function ConsultantProfilePage({ params }: { params: Promis
       footer="© 2026 Total Vastu. All rights reserved. Harmonizing spaces through authentic Vedic science."
     >
       <div className="mx-auto w-full max-w-[736px]">
-        <Link href="/consultants" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600">
+        <Link href="/consultants" className="-my-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600">
           <ArrowLeft className="size-4" aria-hidden /> Back
         </Link>
 
@@ -76,7 +76,7 @@ export default async function ConsultantProfilePage({ params }: { params: Promis
 
           <div className="mt-6 flex items-end justify-between border-t border-[#f1ece6] pt-5">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Session fee</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Session fee</p>
               <p className="text-2xl font-semibold text-slate-900">
                 {inr(c.fee)} <span className="text-xs font-normal text-slate-500">({c.durationMins} minutes)</span>
               </p>

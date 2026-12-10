@@ -668,3 +668,31 @@
 /* FAQ: heading centred above the questions */
 .tv #faq .section-head { text-align: center; max-width: 720px; margin: 0 auto var(--s-6); }
 .tv #faq .faq { max-width: 860px; margin: 0 auto; }
+
+/* Touch targets: phone and email links keep their look but get a taller tap area (padding cancelled by margin). */
+.tv .topbar__links a { display: inline-flex; align-items: center; padding-block: 12px; margin-block: -12px; }
+.tv .footer-grid li a,
+.tv .contact__points a { display: inline-flex; align-items: center; padding-block: 6px; margin-block: -6px; }
+
+/* Responsive fixes found on tablets and small phones */
+.tv .topbar__links a { white-space: nowrap; }
+@media (min-width: 601px) and (max-width: 1100px) {
+  /* Tablets: the tagline and both contact links do not fit on one line, so keep the contacts only. */
+  .tv .topbar__note { display: none; }
+  .tv .topbar .container { justify-content: center; }
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  /* Two-column hero on iPad Pro and small laptops: the three facts need to shrink to fit the narrower column. */
+  .tv .hero__facts { gap: var(--s-4); }
+  .tv .hero__facts div { padding-right: var(--s-4); min-width: 0; }
+  .tv .hero__facts dt { font-size: 21px; line-height: 28px; }
+  .tv .hero__facts dd { font-size: 12.5px; }
+}
+.tv .type .btn { max-width: 100%; white-space: normal; text-align: center; }
+@media (max-width: 480px) {
+  .tv .type .btn { width: 100%; justify-content: center; gap: 8px; padding-inline: 12px; font-size: 15px; }
+}
+/* Phones held sideways are shorter than the menu: keep it within the screen and let it scroll. */
+.tv .menu__panel { max-height: calc(100dvh - var(--header-h, 72px) - 16px); overflow-y: auto; overscroll-behavior: contain; }
+/* While the mobile menu is open, the floating WhatsApp and back-to-top buttons step aside so they never cover it. */
+.tv:has(.menu[open]) .float-wa, .tv:has(.menu[open]) .to-top { opacity: 0; visibility: hidden; pointer-events: none; }

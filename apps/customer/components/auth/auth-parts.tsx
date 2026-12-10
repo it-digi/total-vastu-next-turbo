@@ -8,7 +8,7 @@ export function PhoneEmblem() {
 
 export function PrivacyNotice() {
   return (
-    <div className="flex min-h-10 items-center gap-1 rounded-[11px] bg-[#ededf1] px-4 py-2.5 text-[11px] leading-[18px] text-[#717889]">
+    <div className="flex min-h-10 items-center gap-1 rounded-[11px] bg-[#ededf1] px-4 py-2.5 text-xs leading-[18px] text-[#717889]">
       <span className="text-xs text-black" aria-hidden>
         🔒
       </span>

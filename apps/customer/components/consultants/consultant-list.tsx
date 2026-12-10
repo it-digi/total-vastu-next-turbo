@@ -15,7 +15,7 @@ export function ConsultantList({ consultants }: { consultants: Consultant[] }) {
 
   return (
     <div className="mx-auto w-full max-w-[848px]">
-      <Link href="/reports" className="inline-flex items-center gap-2 text-sm text-slate-600">
+      <Link href="/reports" className="-my-3 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
         <ArrowLeft className="size-4" aria-hidden /> Back
       </Link>
       <h1 className="mt-5 text-4xl font-semibold leading-[44px] tracking-[-0.9px] text-slate-900">
@@ -74,7 +74,7 @@ export function ConsultantList({ consultants }: { consultants: Consultant[] }) {
               </div>
             </div>
             <div className="flex flex-col sm:items-end">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Session fee</span>
+              <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Session fee</span>
               <p className="text-xl font-semibold text-slate-900">
                 {inr(c.fee)} <span className="text-sm font-normal text-slate-500">/ {c.durationMins} mins</span>
               </p>

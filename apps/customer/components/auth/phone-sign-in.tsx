@@ -77,7 +77,7 @@ export function PhoneSignIn({ devOtp, env }: { devOtp?: string; env?: string }) 
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Enter phone number"
-              className="min-w-0 flex-1 bg-transparent px-3 text-[13px] leading-5 text-[#09090b] outline-none placeholder:text-[#717889]"
+              className="min-w-0 flex-1 bg-transparent px-3 text-base leading-5 text-[#09090b] outline-none placeholder:text-[#717889]"
             />
           </div>
           <div className="flex flex-col gap-0.5 text-xs leading-4 text-[#717889]">

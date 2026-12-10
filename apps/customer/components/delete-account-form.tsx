@@ -14,7 +14,7 @@ export function DeleteAccountForm() {
         id="confirm"
         name="confirm"
         autoComplete="off"
-        className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-red-400"
+        className="h-11 rounded-xl border border-slate-200 px-3 text-base outline-none focus:border-red-400"
       />
       {state?.error && (
         <p role="alert" className="text-sm text-red-600">

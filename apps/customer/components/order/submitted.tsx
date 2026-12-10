@@ -118,7 +118,7 @@ export function SubmittedCard({ order }: { order: SubmittedOrder }) {
           <img alt="" src="/icons/building.svg" className="size-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Property for audit</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Property for audit</p>
           <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
           <p className="text-xs text-slate-500">{location}</p>
         </div>

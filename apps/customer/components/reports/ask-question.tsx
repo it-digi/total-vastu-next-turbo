@@ -65,7 +65,7 @@ export function AskQuestion({ report, freeLeft }: { report: Report; freeLeft: nu
 
   return (
     <div className="mx-auto w-full max-w-[832px]">
-      <Link href="/reports" className="inline-flex items-center gap-2 text-sm text-slate-600">
+      <Link href="/reports" className="-my-3 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
         <ArrowLeft className="size-4" aria-hidden /> Back
       </Link>
 
@@ -129,7 +129,7 @@ export function AskQuestion({ report, freeLeft }: { report: Report; freeLeft: nu
             maxLength={MAX}
             onChange={(e) => setText(e.target.value)}
             placeholder="Ask a question about your report..."
-            className="h-24 w-full resize-none rounded-t-xl bg-transparent p-4 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            className="h-24 w-full resize-none rounded-t-xl bg-transparent p-4 text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
           <div className="mx-3 flex items-center gap-4 border-t border-[#ebe5df] py-3 text-xs text-slate-500">
             <label className="flex cursor-pointer items-center gap-2">

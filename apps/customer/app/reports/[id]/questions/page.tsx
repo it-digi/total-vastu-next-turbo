@@ -84,7 +84,7 @@ export default async function QuestionDetailsPage({ params }: { params: Promise<
                     <div className="rounded-2xl border border-orange-100 bg-white p-5">
                       <p className="flex items-center gap-2 border-b border-[#f1ece6] pb-3 text-xs font-semibold text-slate-900">
                         Team Response
-                        <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[11px] font-medium text-orange-600">
+                        <span className="rounded bg-orange-50 px-1.5 py-0.5 text-xs font-medium text-orange-600">
                           Vastu Specialist
                         </span>
                       </p>
