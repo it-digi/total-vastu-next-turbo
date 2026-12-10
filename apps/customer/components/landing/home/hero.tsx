@@ -10,10 +10,10 @@ export function Hero() {
         <div className="container">
           <div>
             <p className="hero__eyebrow">End-to-end Vastu solution</p>
-            <h1 id="hero-title">From floor plan to <span>final Vastu conclusion</span></h1>
+            <h1 id="hero-title">From floor plan to <span>final Vastu solution</span></h1>
             <ul className="hero__checks">
               <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Experts analyse every zone, room and entrance on your plan</li>
-              <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>A clear final conclusion with remedies, no demolition</li>
+              <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Clear Vastu corrections with remedies, no demolition</li>
               <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Expert guidance on chat, call or video until you are sure</li>
             </ul>
 
@@ -26,7 +26,7 @@ export function Hero() {
             <p className="hero__trust"><span><i className="ph ph-house-line" aria-hidden="true"></i><span><strong>714</strong> properties solved</span></span><span><span className="live-dot" aria-hidden="true"></span>Experts available today</span></p>
 
             <dl className="hero__facts">
-              <div><dt>24 to 48 hrs</dt><dd>To a final conclusion</dd></div>
+              <div><dt>24 to 48 hrs</dt><dd>To your final solution</dd></div>
               <div><dt>16 zones</dt><dd>Analysed on your plan</dd></div>
               <div><dt>End to end</dt><dd>Plan to remedies</dd></div>
             </dl>

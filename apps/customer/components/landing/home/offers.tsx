@@ -20,7 +20,7 @@ export function PropertyTypes() {
               <p>Houses, flats, villas and new homes still on paper.</p>
               <ul>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Complete Vastu solution from your floor plan</li>
-                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final conclusion in 24 to 48 hours</li>
+                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final solution in 24 to 48 hours</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Book a consultant any time after</li>
               </ul>
               <a className="btn btn--primary" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Get my home solution</a>
@@ -61,7 +61,7 @@ export function Pricing() {
               <ul>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Shakti Chakra and 16 zone analysis on your plan</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Room by room check with marked floor plan</li>
-                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Final conclusion with simple remedies and how to videos</li>
+                <li><i className="ph ph-check-circle" aria-hidden="true"></i>Step by step corrections with simple remedies and how to videos</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>3 free follow up questions</li>
                 <li><i className="ph ph-check-circle" aria-hidden="true"></i>Your complete solution as a PDF to keep and share</li>
               </ul>
@@ -90,7 +90,7 @@ export function Pricing() {
 const FAQS: [question: string, answer: string][] = [
   [
     "What is Vastu Shastra, and what does a Total Vastu solution give me?",
-    "Vastu Shastra is the traditional Indian science of how a building's directions, layout and five elements affect the people living or working in it. We apply it to your own floor plan and give you an end-to-end solution: an expert analysis of every zone and room, a clear final conclusion on what is working and what is not, and practical remedies for each problem.",
+    "Vastu Shastra is the traditional Indian science of how a building's directions, layout and five elements affect the people living or working in it. We apply it to your own floor plan and give you an end-to-end solution: an expert analysis of every zone and room, a clear view of what is working and what is not, and practical corrections for each problem.",
   ],
   [
     "Will I have to break walls or rebuild anything?",
@@ -114,7 +114,7 @@ const FAQS: [question: string, answer: string][] = [
   ],
   [
     "What is included in my Vastu solution?",
-    "The true centre of your home (Brahmasthan), the 16 zone Shakti Chakra and 32 entrance zones drawn on your plan, a zone balance chart, a room by room check of the entrance, mandir, kitchen, bedrooms, toilets and stairs, a final conclusion, remedies with short how to videos, and 3 free follow up questions. You also get it as a PDF to keep and share.",
+    "The true centre of your home (Brahmasthan), the 16 zone Shakti Chakra and 32 entrance zones drawn on your plan, a zone balance chart, a room by room check of the entrance, mandir, kitchen, bedrooms, toilets and stairs, a final correction plan, remedies with short how to videos, and 3 free follow up questions. You also get it as a PDF to keep and share.",
   ],
   [
     "How long does it take?",

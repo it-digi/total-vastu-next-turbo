@@ -18,7 +18,7 @@ export function Footer() {
           <div className="footer-grid">
             <div className="footer-brand">
               <img src="/landing/home/logo-light.svg" alt="Total Vastu" width="147" height="45" />
-              <p>End-to-end Vastu solutions for homes and industries across India, from floor plan to final conclusion, by experienced Vastu experts.</p>
+              <p>End-to-end Vastu solutions for homes and industries across India, from floor plan to final correction, by experienced Vastu experts.</p>
               <ul className="footer-marks">
                 <li><i className="ph ph-seal-check" aria-hidden="true"></i>Expert checked</li>
                 <li><i className="ph ph-house-line" aria-hidden="true"></i>No demolition</li>

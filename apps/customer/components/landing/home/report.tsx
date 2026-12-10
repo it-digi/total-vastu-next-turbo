@@ -8,8 +8,8 @@ export function HowItWorks() {
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">How it works</span>
-            <h2 id="how-title">From floor plan to final conclusion, in three steps</h2>
-            <p>No app to install. Share your plan from your phone and our experts take it all the way to a clear conclusion.</p>
+            <h2 id="how-title">From floor plan to final solution, in three steps</h2>
+            <p>No app to install. Share your plan from your phone and our experts take it all the way to a clear solution.</p>
           </div>
 
           <ol className="steps">
@@ -26,7 +26,7 @@ export function HowItWorks() {
             <li className="step">
               <div className="step__top"><div className="step__num" aria-hidden="true">3</div><i className="ph ph-file-text step__icon" aria-hidden="true"></i></div>
               <h3>Get your complete solution</h3>
-              <p>Within 24 to 48 hours you get a final conclusion for your property: every problem marked on your plan, what to change, and easy remedies with short how-to videos.</p>
+              <p>Within 24 to 48 hours you get a complete solution for your property: every problem marked on your plan, what to change, and easy remedies with short how-to videos.</p>
             </li>
           </ol>
 
@@ -47,8 +47,8 @@ export function Report() {
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">What you get</span>
-            <h2 id="report-title">A complete Vastu solution, not just a report</h2>
-            <p>Everything a Vastu expert checks on a site visit, taken all the way to a clear conclusion and remedies you can act on, with every finding marked on your own floor plan.</p>
+            <h2 id="report-title">Every zone read. Every fix mapped.</h2>
+            <p>Everything a Vastu expert checks on a site visit, taken all the way to clear corrections and remedies you can act on, with every finding marked on your own floor plan.</p>
           </div>
 
           <div className="report-grid">
@@ -151,7 +151,7 @@ export function Tagline() {
         <div className="tagline__bg" aria-hidden="true"></div>
         <div className="container">
           <span className="tagline__om" aria-hidden="true">ॐ</span>
-          <p>Vastu made simple. <span>One clear conclusion for your property,</span> and remedies you can follow today.</p>
+          <p>Vastu made simple. <span>One clear solution for your property,</span> and remedies you can follow today.</p>
         </div>
       </section>
     </>
