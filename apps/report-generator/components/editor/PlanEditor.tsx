@@ -511,7 +511,7 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
         setScaleError('The two points are too close together. Cancel and mark points further apart.');
         return;
       }
-      onChangeGeometry({ ...geometry, ftPerPx: feet / pxDist });
+      onChangeGeometry({ ...geometry, ftPerPx: feet / pxDist, scaleSource: 'manual' });
     }
     setScaleError(null);
     setScaleInputModal(false);
@@ -1034,6 +1034,12 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
                   living: 'Living Room',
                   toilet: 'Toilet / Bath',
                   stairs: 'Staircase',
+                  dining: 'Dining',
+                  family_lounge: 'Family Lounge',
+                  guest_room: 'Guest Bedroom',
+                  store: 'Store Room',
+                  servant_room: 'Servant Room',
+                  bar: 'Bar',
                   other: 'Room',
                 };
                 setNewRoomLabel(defaultLabels[val] || val);
@@ -1043,9 +1049,15 @@ export const PlanEditor: React.FC<PlanEditorProps> = ({
               <option value="kitchen">Kitchen</option>
               <option value="mandir">Puja / Mandir</option>
               <option value="bedroom">Master Bedroom</option>
-              <option value="living">Living Room</option>
+              <option value="living">Living / Drawing Room</option>
               <option value="toilet">Toilet / Bath</option>
               <option value="stairs">Staircase</option>
+              <option value="dining">Dining</option>
+              <option value="family_lounge">Family Lounge</option>
+              <option value="guest_room">Guest Bedroom</option>
+              <option value="store">Store Room</option>
+              <option value="servant_room">Servant Room</option>
+              <option value="bar">Bar</option>
               <option value="other">Other Room</option>
             </select>
             <input

@@ -666,7 +666,12 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
                 <Stat
                   label="Total area"
                   value={analysis.totalAreaSqft ? `${Math.round(analysis.totalAreaSqft)} sq ft` : `${Math.round(analysis.totalAreaPx)} px²`}
-                  hint={geometry.ftPerPx ? `Scale: ${(1 / geometry.ftPerPx).toFixed(1)} px/ft` : 'Percent-only mode'}
+                  hint={
+                    (geometry.ftPerPx
+                      ? `Scale: ${(1 / geometry.ftPerPx).toFixed(1)} px/ft${geometry.scaleSource === 'plan_dimensions' ? ' (read from plan dimensions)' : ''}`
+                      : 'Percent-only mode: calibrate the scale for sq ft') +
+                    (geometry.holes?.length ? ` · ${geometry.holes.length} open-to-sky area${geometry.holes.length > 1 ? 's' : ''} excluded` : '')
+                  }
                 />
                 <Stat
                   label="Resolved bearing"
@@ -694,7 +699,9 @@ function WorkspaceInner({ task, actions }: { task: Task; actions: WorkspaceActio
               <div className="rounded-2xl border border-[#ebe5df] bg-white p-5">
                 <div className="mb-3 flex items-center justify-between border-b border-[#f1ece6] pb-2">
                   <h3 className="text-sm font-bold text-slate-900">16-zone energy table</h3>
-                  <span className="text-xs text-[#717889]">Unit: hundreds of sq ft</span>
+                  <span className="text-xs text-[#717889]">
+                    Unit: {methodology.display.unit === 'hundred_sqft' && analysis.totalAreaSqft != null ? 'hundreds of sq ft' : '% of built-up area'}
+                  </span>
                 </div>
                 {(() => {
                   const hasElements = Object.values(methodology.groups).some((g) => g.confirmed);

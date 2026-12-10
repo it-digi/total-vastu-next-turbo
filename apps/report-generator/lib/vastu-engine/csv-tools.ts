@@ -114,13 +114,29 @@ export function serializeCsv(rows: (string | number | boolean | undefined | null
  */
 export function exportPlacementRulesCsv(rules: PlacementRule[]): string {
   const rows: string[][] = [
-    ['roomType', 'zone', 'verdict', 'reason', 'recommendedZones'],
+    [
+      'roomType',
+      'zone',
+      'verdict',
+      'reason',
+      'recommendedZones',
+      'sourceFile',
+      'sourcePage',
+      'verdictExplicit',
+      'rotation',
+      'idealFor',
+    ],
     ...rules.map(r => [
       r.roomType,
       r.zone,
       r.verdict,
       r.reason,
       r.recommendedZones.join(';'),
+      r.source?.file ?? '',
+      r.source ? String(r.source.page) : '',
+      r.verdictExplicit === undefined ? '' : String(r.verdictExplicit),
+      r.rotation ?? '',
+      r.idealFor ?? '',
     ]),
   ];
   return serializeCsv(rows);
@@ -139,6 +155,12 @@ export function importPlacementRulesCsv(csv: string): PlacementRule[] {
   const verdictIdx = headers.indexOf('verdict');
   const reasonIdx = headers.indexOf('reason');
   const recZonesIdx = headers.indexOf('recommendedzones');
+  const sourceFileIdx = headers.indexOf('sourcefile');
+  const sourcePageIdx = headers.indexOf('sourcepage');
+  const explicitIdx = headers.indexOf('verdictexplicit');
+  const rotationIdx = headers.indexOf('rotation');
+  const idealForIdx = headers.indexOf('idealfor');
+  const cell = (row: string[], idx: number) => (idx >= 0 ? (row[idx] ?? '').trim() : '');
 
   const rules: PlacementRule[] = [];
 
@@ -164,13 +186,20 @@ export function importPlacementRulesCsv(csv: string): PlacementRule[] {
           .filter(z => z.length > 0)
       : [];
 
-    rules.push({
-      roomType,
-      zone,
-      verdict,
-      reason,
-      recommendedZones,
-    });
+    const rule: PlacementRule = { roomType, zone, verdict, reason, recommendedZones };
+    const sourceFile = cell(row, sourceFileIdx);
+    const sourcePage = Number.parseInt(cell(row, sourcePageIdx), 10);
+    if (sourceFile && Number.isInteger(sourcePage) && sourcePage > 0) {
+      rule.source = { file: sourceFile, page: sourcePage };
+    }
+    const explicit = cell(row, explicitIdx).toLowerCase();
+    if (explicit === 'true' || explicit === 'false') rule.verdictExplicit = explicit === 'true';
+    const rotation = cell(row, rotationIdx).toLowerCase();
+    if (rotation === 'clockwise' || rotation === 'anti-clockwise') rule.rotation = rotation;
+    const idealFor = cell(row, idealForIdx);
+    if (idealFor) rule.idealFor = idealFor;
+
+    rules.push(rule);
   }
 
   return rules;

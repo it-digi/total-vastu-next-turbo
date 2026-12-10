@@ -10,7 +10,7 @@ import type {
 import { computeZoneAreas } from './zones';
 import { evaluatePadas, isAngleInSector } from './padas';
 import { computeRoomMappings } from './rooms';
-import { polygonArea } from './geometry';
+import { footprintArea } from './geometry';
 import { bearingOf, norm } from './bearing';
 
 /** Computes basis value (mean or median) and reference line thresholds. */
@@ -154,7 +154,7 @@ export function analyzeGeometry(
     };
   });
 
-  const totalAreaPx = polygonArea(g.plot);
+  const totalAreaPx = footprintArea(g.plot, g.holes);
   const totalAreaSqft = g.ftPerPx != null ? totalAreaPx * (g.ftPerPx ** 2) : null;
   const padas = evaluatePadas(g, m);
   const facingDirection = resolveFacingDirection(g, m);

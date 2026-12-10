@@ -156,8 +156,10 @@ export const ConsultantReviewScreen: React.FC<ConsultantReviewScreenProps> = ({
         .map(r => ({
           key: `room_${r.roomId}`,
           roomLabel: r.roomLabel,
+          roomType: r.ruleRoomType ?? r.roomType,
           dominantZone: r.dominantZone,
           reason: r.reason,
+          source: r.sourceLabel,
           recommendedZones: r.recommendedZones,
         }));
 
@@ -538,13 +540,27 @@ export const ConsultantReviewScreen: React.FC<ConsultantReviewScreenProps> = ({
                               Room Diagnosis: {item.summary}
                             </div>
 
-                            {item.reason && (
+                            {item.reason && item.verdict === 'avoid' && (
                               <div className="text-xs text-[#B91C1C] mt-2 font-medium bg-[#B91C1C]/10 border border-[#B91C1C]/30 rounded-xl px-3 py-2 flex items-start gap-2">
                                 <span className="text-base shrink-0">⚠️</span>
                                 <div>
                                   <strong className="text-[#B91C1C]">Architectural Defect: </strong>
                                   <span>{item.reason}</span>
                                 </div>
+                              </div>
+                            )}
+
+                            {item.reason && item.verdict !== 'avoid' && (
+                              <div className="text-xs text-[#0F172A] mt-2 bg-[#FFFBF5] border border-[#A8A8A8]/30 rounded-xl px-3 py-2">
+                                <strong>Effect in this zone: </strong>
+                                <span>{item.reason}</span>
+                              </div>
+                            )}
+
+                            {item.sourceLabel && (
+                              <div className="mt-1.5 text-[10px] text-[#717889]">
+                                Source: MahaVastu course manual, {item.sourceLabel}
+                                {item.verdictExplicit === false && ' · verdict read from the effect, please confirm'}
                               </div>
                             )}
 

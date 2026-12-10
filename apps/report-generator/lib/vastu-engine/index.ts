@@ -4,6 +4,7 @@ import seedRulesV2 from './seed/rules_v2_seed.json';
 import { parseMethodology } from './methodology.schema';
 import { parseKnowledgeBase, type KnowledgeBase } from './knowledge-base.schema';
 import { parseRulesConfigV2, type RulesConfigV2 } from './rules-v2.schema';
+import { getDefaultRoomZoneCorpus, mergePlacementRules } from './room-zone-corpus';
 import type { MethodologyConfig } from './types';
 
 let cachedMethodology: MethodologyConfig | null = null;
@@ -19,7 +20,12 @@ export function getDefaultMethodology(): MethodologyConfig {
 
 export function getDefaultKnowledgeBase(): KnowledgeBase {
   if (!cachedKnowledgeBase) {
-    cachedKnowledgeBase = parseKnowledgeBase(seedKnowledgeBase);
+    const seed = parseKnowledgeBase(seedKnowledgeBase);
+    // Consultant-authored seed rules win; the manual covers every other room type x zone.
+    cachedKnowledgeBase = {
+      ...seed,
+      placementRules: mergePlacementRules(getDefaultRoomZoneCorpus(), seed.placementRules),
+    };
   }
   return cachedKnowledgeBase;
 }
@@ -55,4 +61,5 @@ export * from './rules-engine';
 export * from './report-v2';
 export * from './rules-v2.schema';
 export * from './csv-rules-v2';
+export * from './room-zone-corpus';
 

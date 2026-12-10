@@ -1,7 +1,13 @@
 import type { Geometry, MethodologyConfig, RoomZoneShare } from './types';
-import type { KnowledgeBase, PlacementVerdict, RemedyItem } from './knowledge-base.schema';
+import type { KnowledgeBase, PlacementRule, PlacementVerdict, RemedyItem, RuleSource } from './knowledge-base.schema';
 import { clippedArea, maxDistance, polygonArea } from './geometry';
 import { sectorPolygon } from './zones';
+import {
+  formatRuleSource,
+  getDefaultRoomZoneCorpus,
+  resolveRoomTypeKey,
+  type RoomZoneCorpus,
+} from './room-zone-corpus';
 
 export interface RoomPlacementResult {
   roomId: string;
@@ -17,10 +23,41 @@ export interface RoomPlacementResult {
   avoidZones: string[];
   zoneShares: RoomZoneShare[];
   remedies: RemedyItem[];
+  /** Canonical room type the rules were matched on (e.g. 'mandir' -> 'puja'); null when unknown. */
+  ruleRoomType: string | null;
+  /** Reference page behind the verdict (absent for consultant-authored rules). */
+  source?: RuleSource;
+  /** "Ch 6.1, p. 92" */
+  sourceLabel?: string;
+  /** false when the verdict was read from the wording of the effect, not stated in the source. */
+  verdictExplicit?: boolean;
+  /** Staircases: rotation the source recommends for the dominant zone. */
+  rotation?: 'clockwise' | 'anti-clockwise';
+  /** Puja: deities the source assigns to the dominant zone. */
+  idealFor?: string;
 }
 
 export interface EvaluatePlacementsOptions {
   avoidOverlapThreshold?: number; // e.g. 0.25 (25% area per PRD §13.3)
+  /** Room-type vocabulary used to match rooms to rules; defaults to the MahaVastu Ch. 6 corpus. */
+  corpus?: RoomZoneCorpus;
+}
+
+const isPlaceholder = (r: RemedyItem) => r.short.includes('PLACEHOLDER') || r.detail.includes('PLACEHOLDER');
+
+/** Relocation advice straight from the reference when no consultant remedy is authored. */
+function referenceRemedy(roomLabel: string, zone: string, rule: PlacementRule | undefined): RemedyItem {
+  const zones = rule?.recommendedZones ?? [];
+  const cite = formatRuleSource(rule?.source);
+  const short = zones.length
+    ? `Shift the ${roomLabel} to ${zones.join(' / ')}.`
+    : `Move the ${roomLabel} out of the ${zone} zone.`;
+  const effect = rule?.reason ? ` ${rule.reason}` : '';
+  const ideal = zones.length ? ` Recommended zones: ${zones.join(', ')}.` : '';
+  return {
+    short,
+    detail: `${cite ? `MahaVastu (${cite}): ` : ''}${roomLabel} in ${zone}.${effect}${ideal}`.trim(),
+  };
 }
 
 /**
@@ -40,6 +77,9 @@ export function evaluateRoomPlacements(
 
   const upBearing = g.upBearing;
   const thresholdPct = (options?.avoidOverlapThreshold ?? 0.25) * 100;
+  const corpus = options?.corpus ?? getDefaultRoomZoneCorpus();
+  const ruleType = (r: { roomType: string }) =>
+    resolveRoomTypeKey(corpus, r.roomType) ?? r.roomType.trim().toLowerCase();
   const R = 2.5 * Math.max(maxDistance(g.plot, g.centre), 10);
 
   return rooms.map(room => {
@@ -74,12 +114,11 @@ export function evaluateRoomPlacements(
 
     const dominantShare = shares.find(s => s.zoneCode === dominantZone);
     const dominantSharePct = dominantShare ? dominantShare.pctOfRoom : 0;
-    const roomTypeNorm = (room.type || room.label).trim().toLowerCase();
+    const ruleRoomType = resolveRoomTypeKey(corpus, room.type, room.label);
+    const roomTypeNorm = ruleRoomType ?? (room.type || room.label).trim().toLowerCase();
 
-    // Find rules for this room type
-    const rulesForRoom = kb.placementRules.filter(
-      r => r.roomType.trim().toLowerCase() === roomTypeNorm
-    );
+    // Find rules for this room type ('mandir' and 'puja' are the same type)
+    const rulesForRoom = kb.placementRules.filter(r => ruleType(r) === roomTypeNorm);
 
     // Rule for dominant zone
     const dominantRule = rulesForRoom.find(
@@ -114,6 +153,7 @@ export function evaluateRoomPlacements(
 
     const isDominantAvoid = dominantRule?.verdict === 'avoid';
     const hasAvoidOverlap = conflictingAvoidZones.length > 0;
+    let citedRule: PlacementRule | undefined = dominantRule;
 
     if (isDominantAvoid || hasAvoidOverlap) {
       verdict = 'avoid';
@@ -122,6 +162,7 @@ export function evaluateRoomPlacements(
         dominantRule?.verdict === 'avoid'
           ? dominantRule
           : rulesForRoom.find(r => conflictingAvoidZones.includes(r.zone.toUpperCase()));
+      citedRule = triggeringRule;
 
       reason =
         triggeringRule?.reason ||
@@ -145,12 +186,16 @@ export function evaluateRoomPlacements(
       const targetZoneForRemedy = conflictingAvoidZones[0] || dominantZone;
       const matchedRemedyConfig = kb.placementRemedies.find(
         pr =>
-          pr.roomType.trim().toLowerCase() === roomTypeNorm &&
+          ruleType(pr) === roomTypeNorm &&
           pr.zone.trim().toUpperCase() === targetZoneForRemedy.toUpperCase()
       );
+      const authored = (matchedRemedyConfig?.remedies ?? []).filter(r => !isPlaceholder(r));
 
-      if (matchedRemedyConfig && matchedRemedyConfig.remedies.length > 0) {
-        remedies.push(...matchedRemedyConfig.remedies);
+      if (authored.length > 0) {
+        remedies.push(...authored);
+      } else if (citedRule) {
+        // No consultant remedy yet: relocation advice from the reference / rule itself.
+        remedies.push(referenceRemedy(room.label, targetZoneForRemedy, citedRule));
       } else {
         remedies.push({
           short: 'PLACEHOLDER — consultant to supply',
@@ -173,6 +218,11 @@ export function evaluateRoomPlacements(
       avoidZones: conflictingAvoidZones,
       zoneShares: shares,
       remedies,
+      ruleRoomType,
+      ...(citedRule?.source && { source: citedRule.source, sourceLabel: formatRuleSource(citedRule.source) }),
+      ...(citedRule?.verdictExplicit !== undefined && { verdictExplicit: citedRule.verdictExplicit }),
+      ...(citedRule?.rotation && { rotation: citedRule.rotation }),
+      ...(citedRule?.idealFor && { idealFor: citedRule.idealFor }),
     };
   });
 }

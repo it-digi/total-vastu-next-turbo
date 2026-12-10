@@ -69,9 +69,13 @@ export interface RoomGeometry {
 
 export interface Geometry {
   plot: Point[];
+  /** Open-to-sky areas (courtyards, light wells) inside the plot; excluded from zone areas. */
+  holes?: Point[][];
   centre: Point;
   centreMode?: 'plot_centroid' | 'builtup_centroid';
   ftPerPx: number | null;
+  /** Where ftPerPx came from: the consultant's two-point calibration, or the plan's dimension text read by the AI service. */
+  scaleSource?: 'manual' | 'plan_dimensions' | null;
   upBearing: number | null;
   northRef: 'magnetic' | 'true';
   declination?: number | null;
