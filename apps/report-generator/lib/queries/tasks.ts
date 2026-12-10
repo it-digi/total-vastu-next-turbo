@@ -21,6 +21,12 @@ export async function listTasks(): Promise<TaskSummary[]> {
     log.error("tasks", "generator_tasks failed", undefined, error)
     throw new Error("Could not load your tasks.")
   }
+  // generator_tasks doesn't return it; one extra lookup keeps the RPC (and its migration) untouched
+  const ids = new Map<string, number | null>()
+  if (data?.length) {
+    const { data: rows } = await createAdminClient().from("orders").select("id, profiles(client_id)").in("id", data.map((t) => t.order_id))
+    for (const r of rows ?? []) ids.set(r.id, r.profiles?.client_id ?? null)
+  }
   return (data ?? []).map((t) => ({
     id: t.order_id,
     orderNumber: t.order_number,
@@ -30,6 +36,7 @@ export async function listTasks(): Promise<TaskSummary[]> {
     propertyType: t.property_type,
     address: join(t.address, t.city, t.state),
     client: t.client_name,
+    clientId: ids.get(t.order_id) ?? null,
     due: t.expected_delivery_at,
     floorCount: t.floor_count,
   }))
@@ -62,7 +69,7 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
   const [files, workspaces, client] = await Promise.all([
     supabase.from("order_files").select("id, kind, file_name, mime_type, storage_path, created_at").eq("order_id", orderId).order("created_at"),
     supabase.from("report_workspaces").select("floor_key, page, geometry, review").eq("order_id", orderId),
-    admin.from("profiles").select("full_name").eq("id", o.user_id).maybeSingle(),
+    admin.from("profiles").select("full_name, client_id").eq("id", o.user_id).maybeSingle(),
   ])
   if (files.error) log.error("tasks", "order_files lookup failed", { orderId }, files.error)
   if (workspaces.error) log.error("tasks", "workspaces lookup failed", { orderId }, workspaces.error)
@@ -99,6 +106,7 @@ export async function getTask(orderId: string, userId: string): Promise<Task | n
     orderNumber: o.order_number,
     status: o.status as OrderStatus,
     client: client.data?.full_name?.trim() || "Client",
+    clientId: client.data?.client_id ?? null,
     property: p?.name ?? "Property",
     propertyType: p?.property_type ?? "residential",
     address: join(p?.address_line, p?.city, p?.state),

@@ -13,6 +13,7 @@ export function CustomerPanel({ task, onClose }: { task: Task; onClose: () => vo
       </div>
       <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-2.5 px-5 py-4 text-xs">
         <Row k="Order" v={task.orderNumber} />
+        <Row k="Client ID" v={task.clientId ? `TV-${task.clientId}` : "—"} />
         <Row k="Client" v={task.client} />
         <Row k="Property" v={task.property} />
         <Row k="Type" v={task.propertyType[0]!.toUpperCase() + task.propertyType.slice(1)} />

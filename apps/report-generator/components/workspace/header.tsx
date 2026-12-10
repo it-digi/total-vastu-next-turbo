@@ -68,7 +68,7 @@ export function WorkspaceHeader({
         <div className="leading-tight">
           <h1 className="text-sm font-bold text-slate-900">{task.property}</h1>
           <p className="text-[11px] text-[#717889]">
-            {task.client} · {task.orderNumber} · {STATUS_LABEL[task.status] ?? task.status}
+            {task.client}{task.clientId ? ` (TV-${task.clientId})` : ""} · {task.orderNumber} · {STATUS_LABEL[task.status] ?? task.status}
           </p>
         </div>
       </div>

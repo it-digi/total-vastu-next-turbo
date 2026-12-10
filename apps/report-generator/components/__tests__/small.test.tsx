@@ -134,7 +134,7 @@ describe('CustomerPanel', () => {
     expect(screen.getByText('Center (Reference)').parentElement).toHaveTextContent('56° NE');
     expect(screen.getByText('Entrance').parentElement).toHaveTextContent('180°');
     expect(screen.getByText('Last Wall').parentElement).toHaveTextContent('270° W');
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
     expect(screen.getByText('Residential')).toBeInTheDocument();
     unmount();
     render(<CustomerPanel onClose={vi.fn()} task={task()} />);

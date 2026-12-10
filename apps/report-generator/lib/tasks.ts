@@ -27,6 +27,7 @@ export type TaskSummary = {
   propertyType: string
   address: string
   client: string
+  clientId?: number | null
   due: string | null
   floorCount: number
 }
@@ -53,6 +54,7 @@ export type Task = {
   orderNumber: string
   status: OrderStatus
   client: string
+  clientId?: number | null
   property: string
   propertyType: string
   address: string
