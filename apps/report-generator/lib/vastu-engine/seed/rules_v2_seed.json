@@ -1,0 +1,481 @@
+{
+  "version": "v2.0-seed",
+  "name": "VastuScan Report v2 Seed Knowledge Base",
+  "description": "Rules, remedy templates, elemental tokens, and surface color rules strictly derived from client sample reports (sample_225.pdf and sample_48.pdf).",
+  "itemRules": [
+    {
+      "id": "rule-ent-s6",
+      "itemType": "entrance",
+      "targetCode": "S6",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["S4", "W2"],
+      "remedyTemplateId": "tmpl-tape-entrance",
+      "source": "sample-unverified",
+      "notes": "Entrance in S6 is treatable with elemental strip on floor."
+    },
+    {
+      "id": "rule-ent-s7",
+      "itemType": "entrance",
+      "targetCode": "S7",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["S4", "W2"],
+      "remedyTemplateId": "tmpl-tape-entrance",
+      "source": "sample-unverified",
+      "notes": "Entrance in S7 is treatable with elemental strip on floor."
+    },
+    {
+      "id": "rule-ent-e7",
+      "itemType": "entrance",
+      "targetCode": "E7",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["E3", "E4"],
+      "remedyTemplateId": "tmpl-tape-entrance",
+      "source": "sample-unverified",
+      "notes": "Entrance in E7 treatable with Green tape / Steel strip."
+    },
+    {
+      "id": "rule-man-nnw",
+      "itemType": "mandir",
+      "targetCode": "NNW",
+      "grade": "bad",
+      "treatable": false,
+      "recommendedShiftZones": ["NE", "W", "NNE", "ENE"],
+      "remedyTemplateId": "tmpl-mandir-shift",
+      "source": "sample-unverified",
+      "notes": "Mandir in NNW requires physical relocation."
+    },
+    {
+      "id": "rule-man-n",
+      "itemType": "mandir",
+      "targetCode": "N",
+      "grade": "bad",
+      "treatable": false,
+      "recommendedShiftZones": ["NE", "W", "NNE", "ENE"],
+      "remedyTemplateId": "tmpl-mandir-shift",
+      "source": "sample-unverified",
+      "notes": "Mandir in North requires shifting to NE or West."
+    },
+    {
+      "id": "rule-man-wsw",
+      "itemType": "mandir",
+      "targetCode": "WSW",
+      "grade": "bad",
+      "treatable": false,
+      "recommendedShiftZones": ["NE", "W", "NNE", "ENE"],
+      "remedyTemplateId": "tmpl-mandir-shift",
+      "source": "sample-unverified",
+      "notes": "Mandir in WSW requires shifting to NE or West."
+    },
+    {
+      "id": "rule-man-w",
+      "itemType": "mandir",
+      "targetCode": "W",
+      "grade": "best",
+      "treatable": true,
+      "recommendedShiftZones": ["NE", "W"],
+      "remedyTemplateId": "tmpl-neutral-best",
+      "source": "sample-unverified",
+      "notes": "West is optimal best placement for Mandir."
+    },
+    {
+      "id": "rule-man-ne",
+      "itemType": "mandir",
+      "targetCode": "NE",
+      "grade": "best",
+      "treatable": true,
+      "recommendedShiftZones": ["NE"],
+      "remedyTemplateId": "tmpl-neutral-best",
+      "source": "sample-unverified",
+      "notes": "North-East is optimal best placement for Mandir."
+    },
+    {
+      "id": "rule-kit-w",
+      "itemType": "kitchen",
+      "targetCode": "W",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["SE"],
+      "remedyTemplateId": "tmpl-burner-stone",
+      "source": "sample-unverified",
+      "notes": "Kitchen burner in West is acceptable."
+    },
+    {
+      "id": "rule-kit-wsw",
+      "itemType": "kitchen",
+      "targetCode": "WSW",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["SE", "W"],
+      "remedyTemplateId": "tmpl-burner-stone",
+      "source": "sample-unverified",
+      "notes": "Kitchen burner in WSW requires Yellow stone under burner."
+    },
+    {
+      "id": "rule-kit-sw",
+      "itemType": "kitchen",
+      "targetCode": "SW",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["SE", "W"],
+      "remedyTemplateId": "tmpl-burner-stone",
+      "source": "sample-unverified",
+      "notes": "Kitchen burner in SW requires Yellow stone under burner."
+    },
+    {
+      "id": "rule-kit-ssw",
+      "itemType": "kitchen",
+      "targetCode": "SSW",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["SE", "W"],
+      "remedyTemplateId": "tmpl-burner-stone",
+      "source": "sample-unverified",
+      "notes": "Kitchen burner in SSW requires Yellow stone under burner."
+    },
+    {
+      "id": "rule-kit-se",
+      "itemType": "kitchen",
+      "targetCode": "SE",
+      "grade": "best",
+      "treatable": true,
+      "recommendedShiftZones": ["SE"],
+      "remedyTemplateId": "tmpl-neutral-best",
+      "source": "sample-unverified",
+      "notes": "South-East is primary ideal placement for kitchen burner."
+    },
+    {
+      "id": "rule-toi-nw",
+      "itemType": "toilet",
+      "targetCode": "NW",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["WNW", "SSW"],
+      "remedyTemplateId": "tmpl-tape-toilet",
+      "source": "sample-unverified",
+      "notes": "Toilet in NW treatable with White tape / Iron strip."
+    },
+    {
+      "id": "rule-toi-wnw",
+      "itemType": "toilet",
+      "targetCode": "WNW",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["WNW"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "Toilet in WNW is balanced and acceptable."
+    },
+    {
+      "id": "rule-toi-w",
+      "itemType": "toilet",
+      "targetCode": "W",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["WNW", "SSW"],
+      "remedyTemplateId": "tmpl-tape-toilet",
+      "source": "sample-unverified",
+      "notes": "Toilet in West treatable with White tape / Iron strip."
+    },
+    {
+      "id": "rule-toi-nne",
+      "itemType": "toilet",
+      "targetCode": "NNE",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["WNW", "SSW"],
+      "remedyTemplateId": "tmpl-tape-toilet",
+      "source": "sample-unverified",
+      "notes": "Toilet in NNE treatable with Blue tape / Aluminium strip."
+    },
+    {
+      "id": "rule-toi-sw",
+      "itemType": "toilet",
+      "targetCode": "SW",
+      "grade": "bad",
+      "treatable": true,
+      "recommendedShiftZones": ["WNW", "SSW"],
+      "remedyTemplateId": "tmpl-tape-toilet",
+      "source": "sample-unverified",
+      "notes": "Toilet in SW treatable with Yellow tape / Brass strip."
+    },
+    {
+      "id": "rule-toi-ssw",
+      "itemType": "toilet",
+      "targetCode": "SSW",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["SSW"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "Toilet in SSW is balanced and acceptable."
+    },
+    {
+      "id": "rule-bed-n",
+      "itemType": "bedroom",
+      "targetCode": "N",
+      "grade": "best",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-best",
+      "source": "sample-unverified",
+      "notes": "North bed head is optimal best placement."
+    },
+    {
+      "id": "rule-bed-nnw",
+      "itemType": "bedroom",
+      "targetCode": "NNW",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "NNW bedroom placement is acceptable."
+    },
+    {
+      "id": "rule-bed-nne",
+      "itemType": "bedroom",
+      "targetCode": "NNE",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "NNE bedroom placement is acceptable."
+    },
+    {
+      "id": "rule-bed-wsw",
+      "itemType": "bedroom",
+      "targetCode": "WSW",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "WSW bedroom placement is acceptable."
+    },
+    {
+      "id": "rule-bed-w",
+      "itemType": "bedroom",
+      "targetCode": "W",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "West bedroom placement is acceptable."
+    },
+    {
+      "id": "rule-bed-wnw",
+      "itemType": "bedroom",
+      "targetCode": "WNW",
+      "grade": "worst",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W", "N", "NNW", "NNE", "NE", "ENE", "E", "SE", "SSE", "WSW"],
+      "remedyTemplateId": "tmpl-bedhead-shift",
+      "source": "sample-unverified",
+      "notes": "WNW bed head position is worst placement; shift recommended."
+    },
+    {
+      "id": "rule-bed-ne",
+      "itemType": "bedroom",
+      "targetCode": "NE",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "NE bedroom head position is acceptable."
+    },
+    {
+      "id": "rule-bed-ene",
+      "itemType": "bedroom",
+      "targetCode": "ENE",
+      "grade": "good",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-good",
+      "source": "sample-unverified",
+      "notes": "ENE bedroom head position is acceptable."
+    },
+    {
+      "id": "rule-bed-nw",
+      "itemType": "bedroom",
+      "targetCode": "NW",
+      "grade": "best",
+      "treatable": true,
+      "recommendedShiftZones": ["S", "SW", "W"],
+      "remedyTemplateId": "tmpl-neutral-best",
+      "source": "sample-unverified",
+      "notes": "NW bedroom head position is optimal best placement."
+    }
+  ],
+  "templates": [
+    {
+      "id": "tmpl-tape-entrance",
+      "itemType": "entrance",
+      "category": "tape_strip",
+      "title": "Entrance Floor Threshold Remedy",
+      "templateText": "Install a {elementColor} elemental tape or embedded {elementMetal} threshold strip along the entry floor boundary."
+    },
+    {
+      "id": "tmpl-tape-toilet",
+      "itemType": "toilet",
+      "category": "tape_strip",
+      "title": "Toilet Commode Isolation Strip",
+      "templateText": "Apply {elementColor} elemental tape or an embedded {elementMetal} boundary strip on the floor enclosing the commode fixture."
+    },
+    {
+      "id": "tmpl-burner-stone",
+      "itemType": "kitchen",
+      "category": "burner_stone",
+      "title": "Cooking Burner Elemental Stone Slab",
+      "templateText": "Install an insulating {stoneColor} stone slab beneath the cooking hob to balance conflicting thermal vectors."
+    },
+    {
+      "id": "tmpl-mandir-shift",
+      "itemType": "mandir",
+      "category": "shift_only",
+      "title": "Mandir Altar Relocation Advice",
+      "templateText": "Relocate the sanctum altar towards {shiftZones} for harmonious spiritual resonance."
+    },
+    {
+      "id": "tmpl-bedhead-shift",
+      "itemType": "bedroom",
+      "category": "shift_only",
+      "title": "Bed Head Orientation Adjustment",
+      "templateText": "Adjust the bed frame orientation such that the head rest aligns with {shiftZones}."
+    },
+    {
+      "id": "tmpl-neutral-best",
+      "itemType": "all",
+      "category": "neutral",
+      "title": "Optimal Alignment",
+      "templateText": "Placement aligns with primary Vastu principles; no remediation required."
+    },
+    {
+      "id": "tmpl-neutral-good",
+      "itemType": "all",
+      "category": "neutral",
+      "title": "Balanced Placement",
+      "templateText": "Spatial balance is maintained; no remedial intervention required."
+    }
+  ],
+  "elementTokens": [
+    {
+      "elementKey": "g_yellow",
+      "elementName": "Earth",
+      "tapeColor": "Yellow",
+      "stripMetal": "Brass",
+      "stoneColor": "Yellow",
+      "isConfirmed": true
+    },
+    {
+      "elementKey": "g_green",
+      "elementName": "Wood / Air",
+      "tapeColor": "Green",
+      "stripMetal": "Steel",
+      "stoneColor": "Green",
+      "isConfirmed": true
+    },
+    {
+      "elementKey": "g_darkblue",
+      "elementName": "Metal / Space",
+      "tapeColor": "White",
+      "stripMetal": "Iron",
+      "stoneColor": "White",
+      "isConfirmed": true
+    },
+    {
+      "elementKey": "g_lightblue",
+      "elementName": "Water",
+      "tapeColor": "Blue",
+      "stripMetal": "Aluminium",
+      "stoneColor": "Blue",
+      "isConfirmed": true
+    },
+    {
+      "elementKey": "g_red",
+      "elementName": "Fire",
+      "tapeColor": "Pending confirmation",
+      "stripMetal": "Pending confirmation",
+      "stoneColor": "Pending confirmation",
+      "isConfirmed": false
+    }
+  ],
+  "surfaceColors": [
+    {
+      "id": "sc-n-wall-offwhite",
+      "zoneCode": "N",
+      "surface": "wall",
+      "colorName": "Off-white",
+      "status": "ok",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-n-ceil-white",
+      "zoneCode": "N",
+      "surface": "ceiling",
+      "colorName": "White",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-w-wall-grey",
+      "zoneCode": "W",
+      "surface": "wall",
+      "colorName": "Grey",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-w-ceil-white",
+      "zoneCode": "W",
+      "surface": "ceiling",
+      "colorName": "White",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-w-ctop-white",
+      "zoneCode": "W",
+      "surface": "counterTop",
+      "colorName": "White",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-se-wall-grey",
+      "zoneCode": "SE",
+      "surface": "wall",
+      "colorName": "Grey",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-se-ceil-white",
+      "zoneCode": "SE",
+      "surface": "ceiling",
+      "colorName": "White",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    },
+    {
+      "id": "sc-se-ctop-white",
+      "zoneCode": "SE",
+      "surface": "counterTop",
+      "colorName": "White",
+      "status": "balance_check",
+      "suggestion": "Off-white",
+      "source": "sample-unverified"
+    }
+  ]
+}

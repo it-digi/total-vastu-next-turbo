@@ -1,0 +1,220 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { UIButton } from "@repo/ui/ui-button"
+import { COMPASS_SLOTS, CompassCards, CompassModeToggle, useFilePicker, type CompassMode } from "./compass-fields"
+import { useOrder, type CompassSlot, type UploadedFile } from "./order-context"
+import { isImage } from "./upload-utils"
+
+const ACCEPT = "application/pdf,image/jpeg,image/png"
+
+function Thumb({ file, className }: { file: UploadedFile; className: string }) {
+  return isImage(file.name) ? (
+    <img alt="" src={file.url} className={`${className} object-cover`} />
+  ) : (
+    <span className={`${className} flex items-center justify-center bg-orange-100`}>
+      <img alt="" src="/order/doc.svg" className="size-5" />
+    </span>
+  )
+}
+
+function FloorPlanUpload() {
+  const { floorPlans, addFloorPlan, removeFloorPlan } = useOrder()
+  const [error, setError] = useState<string | null>(null)
+  const picker = useFilePicker(addFloorPlan, setError, ACCEPT)
+
+  return (
+    <div className="flex flex-col gap-3">
+      {floorPlans.length === 0 ? (
+        <button
+          type="button"
+          onClick={picker.open}
+          disabled={picker.busy}
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#ffeeb8] bg-[#fffef9] p-[38px] text-center disabled:opacity-60"
+        >
+          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-orange-100">
+            <img alt="" src="/order/doc.svg" className="size-7" />
+          </span>
+          <span className="pb-1 text-lg font-semibold leading-7 text-stone-900">{picker.busy ? "Uploading…" : "Upload Floor Plan"}</span>
+          <span className="text-xs font-medium leading-4 tracking-[0.3px] text-stone-400">
+            PDF, JPG or PNG (Max 10 MB)
+          </span>
+        </button>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {floorPlans.map((plan) => (
+            <li
+              key={plan.id}
+              className="relative flex flex-col items-center gap-2 rounded-2xl border border-[rgba(221,221,221,0.4)] bg-[#fdfffd] px-4 py-8"
+            >
+              <Thumb file={plan} className="size-10 shrink-0 rounded-lg" />
+              <div className="flex w-full min-w-0 flex-col items-center">
+                <p className="text-base font-semibold leading-7 text-[#116400]">Upload Successful</p>
+                <p className="w-full truncate text-center text-xs font-medium leading-4 tracking-[0.3px] text-stone-400 underline">
+                  {plan.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={`Remove ${plan.name}`}
+                onClick={() => void removeFloorPlan(plan)}
+                className="absolute right-3 top-3 p-1"
+              >
+                <img alt="" src="/order/cross.svg" className="size-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-red-600">
+          {error}
+        </p>
+      )}
+      {floorPlans.length > 0 && (
+        <div className="flex">
+          <UIButton
+            type="button"
+            variant="outline"
+            onClick={picker.open}
+            disabled={picker.busy}
+            className="h-auto rounded-xl border-[#2b2b2b] bg-transparent px-[17px] py-[11px] text-base font-semibold text-[#2b2b2b] shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:bg-stone-100"
+          >
+            {picker.busy ? "Uploading…" : "Upload Another Plan"}
+          </UIButton>
+        </div>
+      )}
+      {picker.input}
+    </div>
+  )
+}
+
+function MiniStep({
+  state,
+  index,
+  label,
+}: {
+  state: "done" | "active" | "pending"
+  index: number
+  label: string
+}) {
+  return (
+    <div className="flex w-[57px] shrink-0 flex-col items-center gap-1">
+      <div className="relative size-8">
+        {state === "done" ? (
+          <>
+            <img alt="" src="/order/step-done.svg" className="absolute left-0 top-0 size-8" />
+            <span className="absolute left-0 top-0 flex size-8 items-center justify-center pl-px">
+              <img alt="" src="/order/step-check.svg" className="size-6" />
+            </span>
+          </>
+        ) : (
+          <>
+            <img
+              alt=""
+              src={state === "active" ? "/order/step-circle-active.svg" : "/order/step-circle.svg"}
+              className="absolute left-0 top-0 size-8"
+            />
+            <span
+              className={`absolute inset-x-0 top-[7.5px] text-center font-inter text-[13px] font-medium ${
+                state === "active" ? "text-orange-600" : "text-[#242e39]"
+              }`}
+            >
+              {String(index).padStart(2, "0")}
+            </span>
+          </>
+        )}
+      </div>
+      <span
+        className={`whitespace-nowrap text-center font-inter text-xs ${
+          state === "pending" ? "font-medium text-[#465668]" : "font-bold text-orange-600"
+        }`}
+      >
+        {label}
+      </span>
+    </div>
+  )
+}
+
+function MiniConnector({ done }: { done: boolean }) {
+  return done ? (
+    <span className="mt-[15px] h-0.5 flex-1 bg-orange-600" aria-hidden />
+  ) : (
+    <span className="mt-[15.5px] flex h-[3px] flex-1 gap-[3px] overflow-hidden" aria-hidden>
+      {Array.from({ length: 30 }, (_, i) => (
+        <img key={i} alt="" src="/order/dot.svg" className="size-[3px] shrink-0" />
+      ))}
+    </span>
+  )
+}
+
+export function FloorPlanStep() {
+  const router = useRouter()
+  const { floorPlans, compass, orderId, ready, setCompass, clearCompass } = useOrder()
+  const [mode, setMode] = useState<CompassMode>("photo")
+  const complete = floorPlans.length > 0
+  const nextSlot = COMPASS_SLOTS.find(({ slot }) => !compass[slot])
+
+  useEffect(() => {
+    // Deep-linking here without saved property details: send them back a step.
+    if (ready && !orderId) router.replace("/order/property-details")
+  }, [ready, orderId, router])
+
+  return (
+    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-7 lg:pt-1">
+      <div className="flex flex-col gap-2 pt-1">
+        <h1 className="text-2xl font-semibold leading-9 tracking-[-0.75px] text-stone-900">
+          Upload floor plan
+        </h1>
+        <p className="text-base leading-6 text-stone-500">Upload a clear floor plan of your property.</p>
+      </div>
+
+      <FloorPlanUpload />
+
+      <div className="flex flex-col gap-2">
+        <h2 className="text-2xl font-semibold leading-8 tracking-[-0.6px] text-slate-900">Compass details (optional)</h2>
+        <p className="text-sm leading-5 text-slate-500">
+          Upload compass screenshots or enter the directions yourself. You can also add them after payment.
+        </p>
+      </div>
+
+      <CompassModeToggle mode={mode} onChange={setMode} />
+
+      <div className="flex flex-col items-center gap-2">
+        <div className="flex w-full max-w-[440px] items-start justify-between">
+          {COMPASS_SLOTS.map(({ slot, label }, i) => {
+            const state = compass[slot] ? "done" : nextSlot?.slot === slot ? "active" : "pending"
+            return (
+              <div key={slot} className="contents">
+                {i > 0 && <MiniConnector done={Boolean(compass[COMPASS_SLOTS[i - 1]!.slot])} />}
+                <MiniStep state={state} index={i + 1} label={label} />
+              </div>
+            )
+          })}
+        </div>
+
+        <CompassCards
+          readings={compass}
+          mode={mode}
+          onUpload={setCompass}
+          onSubmit={async (typed) => {
+            const errors: Partial<Record<CompassSlot, string>> = {}
+            for (const [slot, deg] of typed) errors[slot] = (await setCompass(slot, deg)).error
+            return errors
+          }}
+          onClear={clearCompass}
+        />
+
+        <UIButton
+          type="button"
+          disabled={!complete}
+          onClick={() => router.push("/order/review")}
+          className="h-12 w-full rounded-xl bg-orange-600 text-base font-bold text-white hover:bg-orange-600/90 disabled:bg-[#828189] disabled:opacity-100"
+        >
+          Continue to Review & Payment
+        </UIButton>
+      </div>
+    </div>
+  )
+}
