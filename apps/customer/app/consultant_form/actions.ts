@@ -2,10 +2,7 @@
 
 import { createHash } from "node:crypto"
 import { headers } from "next/headers"
-import { createElement } from "react"
-import { render, toPlainText } from "react-email"
 import { assertSealKey, seal } from "@repo/db/sealed"
-import { ConsultantApplicationEmail } from "../../emails/consultant-application"
 import { FIELDS, RULES, type Field, type Values } from "../../components/consultant-form/rules"
 import { formKeyOk } from "../../lib/consultant-form"
 import { log } from "../../lib/logger"
@@ -109,52 +106,5 @@ export async function submitApplication(input: Partial<Record<Field | "website" 
     return { ok: false, error: FAILED }
   }
   log.info("submitApplication", "consultant application received", { id: data.id })
-  await notifyTeam(data.id, values)
   return { ok: true }
-}
-
-/**
- * Emails the application to the same inbox as the landing page contact form (CONTACT_TO_EMAIL, through Resend).
- * The application is already saved, so a failed email is logged and never shown to the applicant: the team still
- * finds it in the admin portal. Identity and bank numbers are masked in the email (see the template).
- */
-async function notifyTeam(id: string, v: Values) {
-  const key = process.env.RESEND_API_KEY
-  if (!key) {
-    log.error("submitApplication", "RESEND_API_KEY is not set, application not emailed", { id })
-    return
-  }
-  try {
-    const html = await render(
-      createElement(ConsultantApplicationEmail, {
-        name: v.name,
-        phone: v.phone,
-        age: v.age,
-        qualification: v.qualification,
-        experienceYears: v.experienceYears,
-        experienceDetails: v.experienceDetails,
-        panLast4: v.pan.slice(-4),
-        aadhaarLast4: v.aadhaar.slice(-4),
-        accountHolder: v.accountHolder.replace(/\s+/g, " "),
-        bankName: v.bankName.replace(/\s+/g, " "),
-        accountLast4: v.accountNumber.slice(-4),
-        ifsc: v.ifsc,
-      }),
-    )
-    const res = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.CONTACT_FROM_EMAIL || "Total Vastu <no-reply@totalvastu.com>",
-        to: process.env.CONTACT_TO_EMAIL || "contact@totalvastu.com",
-        subject: `New consultant application from ${v.name} | Total Vastu`,
-        html,
-        text: toPlainText(html),
-      }),
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (!res.ok) log.error("submitApplication", "Resend rejected the application email", { id, status: res.status }, await res.text())
-  } catch (err) {
-    log.error("submitApplication", "application email failed", { id }, err)
-  }
 }

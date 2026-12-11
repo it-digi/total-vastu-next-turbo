@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, 
 import { submitApplication } from "../../app/consultant_form/actions"
 import "../landing/icons/style.css" // the landing page's icon font, for the same send button
 import { CLEAN, FIELDS, LIMITS, RULES, type Field, type Values } from "./rules"
+import { applicationWhatsAppUrl } from "./whatsapp"
 
 const EMPTY = Object.fromEntries(FIELDS.map((k) => [k, ""])) as Values
 
@@ -13,8 +14,6 @@ const INPUT =
 export function ConsultantForm({ formKey }: { formKey: string }) {
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
-  const [status, setStatus] = useState("")
-  const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const successRef = useRef<HTMLDivElement>(null)
 
@@ -69,10 +68,8 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
     </section>
   )
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (sending) return
-    setStatus("")
 
     const next = Object.fromEntries(FIELDS.map((k) => [k, RULES[k](values[k], values)]))
     setErrors(next)
@@ -82,29 +79,44 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
       ;(form.elements.namedItem(firstBad) as HTMLElement | null)?.focus()
       return
     }
+    const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
+    if (website) return
 
-    setSending(true)
-    try {
-      const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
-      const result = await submitApplication({ ...values, website, key: formKey })
-      if (result.ok) setSent(true)
-      else if (result.field) {
-        setErrors((errs) => ({ ...errs, [result.field!]: result.error }))
-        ;(form.elements.namedItem(result.field) as HTMLElement | null)?.focus()
-      } else setStatus(result.error)
-    } catch {
-      setStatus("Could not reach the server. Check your internet and try again.")
-    } finally {
-      setSending(false)
-    }
+    // The details reach Total Vastu over WhatsApp: open the chat now, inside the click, so browsers do not block it.
+    const url = applicationWhatsAppUrl(values)
+    const tab = window.open(url, "_blank")
+    if (tab) tab.opener = null
+    else window.location.href = url
+    setSent(true)
+
+    // Also keep a copy in the admin portal when the database is set up. Best effort: WhatsApp is the delivery, so a
+    // failure here (logged on the server) never stops the applicant.
+    submitApplication({ ...values, website, key: formKey }).catch(() => {})
   }
 
   if (sent)
     return (
       <div ref={successRef} tabIndex={-1} className="mt-8 rounded-[14px] border border-[#e2e2e4] bg-white p-8 text-center outline-none">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-2xl text-green-600" aria-hidden="true">✓</div>
-        <h2 className="mt-4 text-xl font-semibold">Thank you, {values.name.split(" ")[0]}. We have your details.</h2>
-        <p className="mt-2 text-sm text-slate-600">Our team will review them and contact you on +91 {values.phone} within a few working days.</p>
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#e7f8ee] text-[28px] text-[#25d366]" aria-hidden="true">
+          <i className="ph ph-whatsapp-logo"></i>
+        </div>
+        <h2 className="mt-4 text-xl font-semibold">One last step, {values.name.split(" ")[0]}: tap Send in WhatsApp</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+          WhatsApp has opened with your details typed in a chat to Total Vastu. Your details reach us only after you tap <b>Send</b> there.
+          Our team will then contact you on +91 {values.phone}.
+        </p>
+        <a
+          href={applicationWhatsAppUrl(values)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#25d366] px-7 text-[16px] font-semibold text-white hover:bg-[#1ebe5b]"
+        >
+          <i className="ph ph-whatsapp-logo text-[20px]" aria-hidden="true"></i>
+          WhatsApp did not open? Open it again
+        </a>
+        <button type="button" onClick={() => setSent(false)} className="mt-4 block w-full text-sm font-medium text-orange-600 hover:underline">
+          Go back and edit my details
+        </button>
       </div>
     )
 
@@ -215,17 +227,12 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
         {/* Same look as the landing page "Send message" button (.btn--primary .contact-form__submit in premium.css). */}
         <button
           type="submit"
-          disabled={sending}
-          aria-busy={sending}
-          className="inline-flex min-h-[58px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 border-transparent bg-[linear-gradient(180deg,#d9262d_0%,#c8161d_60%,#b31419_100%)] px-7 font-sans text-[17px] font-semibold leading-6 tracking-[0.005em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-10px_rgba(200,22,29,0.6)] transition-[transform,box-shadow] duration-300 hover:-translate-y-px hover:bg-[linear-gradient(180deg,#c8161d,#a51218)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_16px_32px_-12px_rgba(200,22,29,0.7)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#f2b705] active:translate-y-px disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0"
+          className="inline-flex min-h-[58px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 border-transparent bg-[linear-gradient(180deg,#d9262d_0%,#c8161d_60%,#b31419_100%)] px-7 font-sans text-[17px] font-semibold leading-6 tracking-[0.005em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-10px_rgba(200,22,29,0.6)] transition-[transform,box-shadow] duration-300 hover:-translate-y-px hover:bg-[linear-gradient(180deg,#c8161d,#a51218)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_16px_32px_-12px_rgba(200,22,29,0.7)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#f2b705] active:translate-y-px"
         >
-          <span>{sending ? "Sending..." : "Send details"}</span>
-          <i className={`ph ${sending ? "ph-circle-notch animate-spin" : "ph-paper-plane-tilt"}`} aria-hidden="true"></i>
+          <span>Send details</span>
+          <i className="ph ph-whatsapp-logo text-[20px]" aria-hidden="true"></i>
         </button>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><i className="ph ph-shield-check" aria-hidden="true"></i>PAN, Aadhaar and bank account numbers are encrypted and only visible to Total Vastu administrators.</p>
-        <p role="status" aria-live="polite" className="mt-2 text-sm font-medium text-orange-600 empty:hidden">
-          {status}
-        </p>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><i className="ph ph-whatsapp-logo" aria-hidden="true"></i>Send details opens WhatsApp with your details typed in for you to send to Total Vastu. Only the last 4 digits of your Aadhaar are shared.</p>
       </div>
     </form>
   )

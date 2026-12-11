@@ -20,12 +20,6 @@ jest.mock("../../lib/supabase/admin", () => ({
     }),
   }),
 }))
-// The real render() uses a dynamic import that Jest cannot run; React's renderer produces the same markup.
-jest.mock("react-email", () => ({
-  ...jest.requireActual("react-email"),
-  render: async (el: import("react").ReactElement) => jest.requireActual("react-dom/server").renderToStaticMarkup(el),
-}))
-
 import { randomBytes } from "node:crypto"
 import { submitApplication } from "../consultant_form/actions"
 import { verhoeffValid } from "../../components/consultant-form/rules"
@@ -49,56 +43,33 @@ const valid = {
   consent: "yes",
   website: "",
 }
-const fetchMock = jest.fn()
 
 beforeEach(() => {
   inserted.length = 0
   insertError = null
   delete process.env.CONSULTANT_FORM_KEY
   process.env.CONSULTANT_DATA_KEY = randomBytes(32).toString("base64")
-  process.env.RESEND_API_KEY = "re_test"
-  fetchMock.mockReset().mockResolvedValue(new Response("{}"))
-  global.fetch = fetchMock
 })
 
-it("saves the application encrypted and emails the contact inbox with the numbers masked", async () => {
+it("saves the application with PAN, Aadhaar and account number encrypted", async () => {
   expect(await submitApplication(valid)).toEqual({ ok: true })
-
   const row = inserted[0]!
-  expect(JSON.stringify(row)).not.toContain("ABCPE1234F")
-  expect(JSON.stringify(row)).not.toContain(AADHAAR)
-  expect(JSON.stringify(row)).not.toContain("112233445566")
-
-  const [url, init] = fetchMock.mock.calls[0]
-  expect(url).toBe("https://api.resend.com/emails")
-  const body = JSON.parse(init.body)
-  expect(body).toMatchObject({ to: "contact@totalvastu.com", subject: "New consultant application from Ananya Rao | Total Vastu" })
-  for (const part of ["Ananya Rao", "+91 9876543211", "B.Arch", "8 years", "Homes and offices", "State Bank of India", "SBIN0001234", "••••••234F", AADHAAR.slice(-4), "5566"]) {
-    expect(body.html).toContain(part)
-    expect(body.text).toContain(part)
-  }
-  for (const secret of ["ABCPE1234F", AADHAAR, "112233445566"]) {
-    expect(body.html).not.toContain(secret)
-    expect(body.text).not.toContain(secret)
-  }
+  for (const secret of ["ABCPE1234F", AADHAAR, "112233445566"]) expect(JSON.stringify(row)).not.toContain(secret)
+  expect(row).toMatchObject({ full_name: "Ananya Rao", pan_last4: "234F", aadhaar_last4: AADHAAR.slice(-4), account_last4: "5566", ifsc: "SBIN0001234" })
 })
 
-it("sends to CONTACT_TO_EMAIL when it is set, like the landing form", async () => {
-  process.env.CONTACT_TO_EMAIL = "team@example.org"
-  await submitApplication(valid)
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body).to).toBe("team@example.org")
-  delete process.env.CONTACT_TO_EMAIL
-})
-
-it("still succeeds when the email fails, because the application is saved", async () => {
-  fetchMock.mockResolvedValue(new Response("down", { status: 500 }))
-  expect(await submitApplication(valid)).toEqual({ ok: true })
-  expect(inserted).toHaveLength(1)
-})
-
-it("sends no email when the details are invalid or cannot be saved", async () => {
+it("rejects invalid details without saving", async () => {
   expect((await submitApplication({ ...valid, accountNumberConfirm: "1" })).ok).toBe(false)
+  expect(inserted).toHaveLength(0)
+})
+
+it("reports a failed save", async () => {
   insertError = { message: "boom" }
   expect((await submitApplication(valid)).ok).toBe(false)
-  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it("refuses when the encryption key is missing", async () => {
+  delete process.env.CONSULTANT_DATA_KEY
+  expect((await submitApplication(valid)).ok).toBe(false)
+  expect(inserted).toHaveLength(0)
 })
