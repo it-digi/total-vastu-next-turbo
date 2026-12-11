@@ -189,6 +189,7 @@ export type Database = {
       }
       consultant_applications: {
         Row: {
+          aadhaar_card_path: string | null
           aadhaar_last4: string
           aadhaar_sealed: string
           account_holder: string
@@ -203,6 +204,7 @@ export type Database = {
           full_name: string
           id: string
           ifsc: string
+          pan_card_path: string | null
           pan_last4: string
           pan_sealed: string
           phone: string
@@ -213,6 +215,7 @@ export type Database = {
           visitor: string
         }
         Insert: {
+          aadhaar_card_path?: string | null
           aadhaar_last4: string
           aadhaar_sealed: string
           account_holder: string
@@ -227,6 +230,7 @@ export type Database = {
           full_name: string
           id?: string
           ifsc: string
+          pan_card_path?: string | null
           pan_last4: string
           pan_sealed: string
           phone: string
@@ -237,6 +241,7 @@ export type Database = {
           visitor: string
         }
         Update: {
+          aadhaar_card_path?: string | null
           aadhaar_last4?: string
           aadhaar_sealed?: string
           account_holder?: string
@@ -251,6 +256,7 @@ export type Database = {
           full_name?: string
           id?: string
           ifsc?: string
+          pan_card_path?: string | null
           pan_last4?: string
           pan_sealed?: string
           phone?: string

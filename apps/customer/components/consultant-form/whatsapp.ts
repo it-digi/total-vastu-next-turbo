@@ -8,7 +8,8 @@ export type FileLinks = Partial<Record<Attachment, string>>
  * The consultant form is delivered over WhatsApp: the applicant's own WhatsApp opens a chat to Total Vastu's number
  * with this message typed in, and they tap Send. PAN and bank details go in full (needed to pay them); Aadhaar is
  * masked to its last 4 digits because UIDAI rules forbid sharing full Aadhaar numbers over chat or email. WhatsApp chat
- * links cannot carry files, so the photo and any profile / resume go in as private links (valid 30 days).
+ * links cannot carry files, so the photo, PAN and Aadhaar cards and any profile / resume go in as private links
+ * (valid 30 days). The Aadhaar card upload asks for the masked Aadhaar, so the link does not undo the masking.
  */
 export function applicationMessage(v: Values, files: FileLinks = {}) {
   const years = `${v.experienceYears} ${v.experienceYears === "1" ? "year" : "years"}`
@@ -26,6 +27,8 @@ export function applicationMessage(v: Values, files: FileLinks = {}) {
     "*Identity (KYC)*",
     `PAN: ${v.pan}`,
     `Aadhaar: XXXX XXXX ${v.aadhaar.slice(-4)}`,
+    ...(files.panCard ? ["", "PAN card:", files.panCard] : []),
+    ...(files.aadhaarCard ? ["", "Aadhaar card:", files.aadhaarCard] : []),
     "",
     "*Bank account for payouts*",
     `Account holder: ${v.accountHolder.trim().replace(/\s+/g, " ")}`,

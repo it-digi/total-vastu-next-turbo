@@ -55,7 +55,23 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
     if (signError) log.error("applicationPage", "could not sign a file link", { id, what }, signError)
     return signed?.signedUrl ?? null
   }
-  const [photoUrl, resumeUrl] = await Promise.all([sign(a.photo_path, "photo"), sign(a.resume_path, "resume")])
+  const [photoUrl, resumeUrl, panCardUrl, aadhaarCardUrl] = await Promise.all([
+    sign(a.photo_path, "photo"),
+    sign(a.resume_path, "resume"),
+    sign(a.pan_card_path, "panCard"),
+    sign(a.aadhaar_card_path, "aadhaarCard"),
+  ])
+  const fileRow = (label: string, url: string | null, path: string | null) =>
+    row(
+      label,
+      url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 hover:underline">Open file</a>
+      ) : path ? (
+        "Uploaded, but the link could not be created. Try again later."
+      ) : (
+        "—"
+      ),
+    )
 
   return (
     <>
@@ -80,17 +96,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             {row("Qualification", a.qualification)}
             {row("Experience in Vastu", `${a.experience_years} ${a.experience_years === 1 ? "year" : "years"}`)}
             {row("Experience details", a.experience_details ? <span className="whitespace-pre-line">{a.experience_details}</span> : "—")}
-            {row("Photo", photoUrl ? <a href={photoUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 hover:underline">Open photo</a> : a.photo_path ? "Uploaded, but the link could not be created. Try again later." : "—")}
-            {row(
-              "Profile / resume",
-              resumeUrl ? (
-                <a href={resumeUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 hover:underline">Open file</a>
-              ) : a.resume_path ? (
-                "Attached, but the link could not be created. Try again later."
-              ) : (
-                "—"
-              ),
-            )}
+            {fileRow("Photo", photoUrl, a.photo_path)}
+            {fileRow("Profile / resume", resumeUrl, a.resume_path)}
           </>,
         )}
         <div className="flex flex-col gap-6">
@@ -99,6 +106,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             <>
               {row("PAN", open(a.pan_sealed, a.pan_last4, "pan"), true)}
               {row("Aadhaar", /^\d{12}$/.test(aadhaar) ? aadhaar.replace(/(\d{4})(?=\d)/g, "$1 ") : aadhaar, true)}
+              {fileRow("PAN card", panCardUrl, a.pan_card_path)}
+              {fileRow("Aadhaar card", aadhaarCardUrl, a.aadhaar_card_path)}
             </>,
           )}
           {card(

@@ -8,8 +8,8 @@
 -- PAN, Aadhaar and the bank account number are encrypted by the app (AES-256-GCM, key CONSULTANT_DATA_KEY, see
 -- packages/db/src/sealed.ts) before they reach the database: the *_sealed columns hold ciphertext, never the number.
 -- Only the last 4 characters are kept in clear, so lists can show which application is which.
--- The applicant's photo (required by the form) and an optional profile / resume are stored in the private order-files
--- bucket (consultant-applications/<id>/), paths in photo_path and resume_path.
+-- The applicant's photo, PAN card and Aadhaar card (required by the form) and an optional profile / resume are stored in
+-- the private order-files bucket (consultant-applications/<id>/), paths in the *_path columns.
 -- The applicant's IP is stored as a SHA-256 hash, only for rate limiting.
 
 create table public.consultant_applications (
@@ -31,6 +31,8 @@ create table public.consultant_applications (
   account_last4       text not null check (account_last4 ~ '^[0-9]{4}$'),
   photo_path          text check (photo_path ~ '^consultant-applications/[0-9a-f-]{36}/photo\.(jpg|png|webp)$'), -- required by the form; in the order-files bucket
   resume_path         text check (resume_path ~ '^consultant-applications/[0-9a-f-]{36}/resume\.(pdf|jpg|png|webp)$'), -- in the order-files bucket
+  pan_card_path       text check (pan_card_path ~ '^consultant-applications/[0-9a-f-]{36}/panCard\.(pdf|jpg|png|webp)$'), -- required by the form
+  aadhaar_card_path   text check (aadhaar_card_path ~ '^consultant-applications/[0-9a-f-]{36}/aadhaarCard\.(pdf|jpg|png|webp)$'), -- required by the form
   status              text not null default 'new' check (status in ('new', 'approved', 'rejected')),
   consent_at          timestamptz not null,
   visitor             text not null check (char_length(visitor) = 64),

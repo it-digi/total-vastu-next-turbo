@@ -4,10 +4,24 @@ import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, 
 import { submitApplication } from "../../app/consultant_form/actions"
 import "../landing/icons/style.css" // the landing page's icon font, for the same send button
 import { AttachmentField, type Upload } from "./attachment-field"
-import { ATTACHMENTS, CLEAN, FIELDS, LIMITS, RULES, type Attachment, type Field, type Values } from "./rules"
+import { ATTACHMENT_INFO, ATTACHMENTS, CLEAN, FIELDS, LIMITS, RULES, type Attachment, type Field, type Values } from "./rules"
 import { applicationWhatsAppUrl } from "./whatsapp"
 
 const EMPTY = Object.fromEntries(FIELDS.map((k) => [k, ""])) as Values
+const NO_FILES = Object.fromEntries(ATTACHMENTS.map((k) => [k, null])) as Record<Attachment, Upload | null>
+const NO_NOTES = Object.fromEntries(ATTACHMENTS.map((k) => [k, ""])) as Record<Attachment, string>
+
+/** Everything Send checks, in the order it appears on the page, so the first problem gets the focus. */
+const PAGE_ORDER: (Field | Attachment)[] = [
+  ...FIELDS.slice(0, FIELDS.indexOf("pan")),
+  "photo",
+  "resume",
+  "pan",
+  "aadhaar",
+  "panCard",
+  "aadhaarCard",
+  ...FIELDS.slice(FIELDS.indexOf("aadhaar") + 1),
+]
 
 const INPUT =
   "h-11 w-full rounded-[10px] border border-[#e2e2e4] bg-white px-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/15 aria-[invalid=true]:border-orange-600"
@@ -16,9 +30,9 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [sent, setSent] = useState(false)
-  const [files, setFiles] = useState<Record<Attachment, Upload | null>>({ photo: null, resume: null })
-  const [fileNotes, setFileNotes] = useState<Record<Attachment, string>>({ photo: "", resume: "" })
-  const links = { photo: files.photo?.url, resume: files.resume?.url }
+  const [files, setFiles] = useState(NO_FILES)
+  const [fileNotes, setFileNotes] = useState(NO_NOTES)
+  const links = Object.fromEntries(ATTACHMENTS.map((k) => [k, files[k]?.url])) as Partial<Record<Attachment, string>>
   const successRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -72,10 +86,10 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
     </section>
   )
 
-  const attachment = (kind: Attachment, label: string, hint: string, required = false) => (
+  const attachment = (kind: Attachment, label: string, hint: string) => (
     <AttachmentField
       kind={kind}
-      required={required}
+      required={ATTACHMENT_INFO[kind].required}
       label={label}
       hint={hint}
       formKey={formKey}
@@ -86,12 +100,13 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
     />
   )
 
-  /** Why a file stops Send, or "": the photo is required, and any chosen file must have finished uploading. */
+  /** Why a file stops Send, or "": required files must be there, and any chosen file must have finished uploading. */
   const fileProblem = (kind: Attachment) => {
     const f = files[kind]
-    if (!f) return kind === "photo" ? "Please upload your photo." : ""
+    const { required, missing } = ATTACHMENT_INFO[kind]
+    if (!f) return required ? missing : ""
     if (f.state === "uploading") return "Please wait for this file to finish uploading."
-    if (f.state === "error") return kind === "photo" ? "Your photo was not uploaded. Please choose it again." : "Your file was not attached. Try again, or remove it."
+    if (f.state === "error") return required ? "This file was not uploaded. Please choose it again." : "Your file was not attached. Try again, or remove it."
     return ""
   }
 
@@ -103,16 +118,9 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
     const form = e.currentTarget
     const notes = Object.fromEntries(ATTACHMENTS.map((k) => [k, fileProblem(k)])) as Record<Attachment, string>
     setFileNotes(notes)
-    // Focus the first problem in page order: the files sit in "About you", before the identity and bank fields.
-    const firstBadFile = ATTACHMENTS.find((k) => notes[k])
-    const firstBadAbout = FIELDS.slice(0, FIELDS.indexOf("pan")).find((k) => next[k])
-    const firstBad = FIELDS.find((k) => next[k])
-    if (firstBadAbout || (!firstBadFile && firstBad)) {
-      ;(form.elements.namedItem((firstBadAbout ?? firstBad)!) as HTMLElement | null)?.focus()
-      return
-    }
-    if (firstBadFile) {
-      ;(document.getElementById(`cf-${firstBadFile}-box`) ?? document.getElementById(`cf-${firstBadFile}`))?.focus()
+    const firstBad = PAGE_ORDER.find((k) => (k in notes ? notes[k as Attachment] : next[k]))
+    if (firstBad) {
+      ;(document.getElementById(`cf-${firstBad}-box`) ?? document.getElementById(`cf-${firstBad}`))?.focus()
       return
     }
     const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
@@ -127,7 +135,8 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
 
     // Also keep a copy in the admin portal when the database is set up. Best effort: WhatsApp is the delivery, so a
     // failure here (logged on the server) never stops the applicant.
-    submitApplication({ ...values, website, key: formKey, photoPath: files.photo?.path, resumePath: files.resume?.path }).catch(() => {})
+    const paths = Object.fromEntries(ATTACHMENTS.map((k) => [`${k}Path`, files[k]?.path]))
+    submitApplication({ ...values, website, key: formKey, ...paths }).catch(() => {})
   }
 
   if (sent)
@@ -199,17 +208,23 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
             </>,
             { full: true, optional: true },
           )}
-          {attachment("photo", "Upload your photo", "A clear photo of your face (JPG, PNG or WEBP), up to 10 MB", true)}
+          {attachment("photo", "Upload your photo", "A clear photo of your face (JPG, PNG or WEBP), up to 10 MB")}
           {attachment("resume", "Share your profile or resume", "PDF or photo (JPG, PNG, WEBP), up to 10 MB")}
         </>,
       )}
 
       {section(
         "Identity (KYC)",
-        "Needed to verify you and for tax (TDS) on your payouts. Stored encrypted.",
+        "Needed to verify you and for tax (TDS) on your payouts. Upload a copy of both cards.",
         <>
           {field("pan", "PAN", input("pan", { type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, placeholder: "ABCPE1234F", className: `${INPUT} uppercase tracking-wider` }))}
           {field("aadhaar", "Aadhaar number", input("aadhaar", { type: "text", inputMode: "numeric", autoComplete: "off", placeholder: "12-digit number", className: `${INPUT} tracking-wider` }))}
+          {attachment("panCard", "Upload your PAN card", "Photo or PDF of your PAN card, up to 10 MB")}
+          {attachment(
+            "aadhaarCard",
+            "Upload your Aadhaar card",
+            "Please upload your masked Aadhaar (shows only the last 4 digits), downloadable from myaadhaar.uidai.gov.in. Photo or PDF, up to 10 MB",
+          )}
         </>,
       )}
 
@@ -270,7 +285,7 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
           <span>Send details</span>
           <i className="ph ph-whatsapp-logo text-[20px]" aria-hidden="true"></i>
         </button>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><i className="ph ph-whatsapp-logo" aria-hidden="true"></i>Send details opens WhatsApp with your details typed in for you to send to Total Vastu. Only the last 4 digits of your Aadhaar are shared.</p>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><i className="ph ph-whatsapp-logo" aria-hidden="true"></i>Send details opens WhatsApp with your details and links to your files typed in for you to send to Total Vastu. Your Aadhaar number is shown as its last 4 digits only.</p>
       </div>
     </form>
   )

@@ -7,7 +7,7 @@ import { ATTACHMENT_TYPES, attachmentError, type Attachment } from "./rules"
 
 const UPLOAD_FAILED = "Sorry, we could not upload your file. Please try again, or send it to us on WhatsApp."
 
-/** An attached file (photo, profile / resume): uploaded as soon as it is chosen, so Send can open WhatsApp straight away. */
+/** An attached file (photo, resume, PAN or Aadhaar card): uploaded as soon as it is chosen, so Send can open WhatsApp straight away. */
 export type Upload = { name: string; state: "uploading" | "ready" | "error"; error?: string; path?: string; url?: string; preview?: string }
 
 const EXTENSIONS: Record<string, string[]> = { pdf: [".pdf"], jpg: [".jpg", ".jpeg"], png: [".png"], webp: [".webp"] }

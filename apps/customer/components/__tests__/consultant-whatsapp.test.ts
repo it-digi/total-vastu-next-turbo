@@ -47,3 +47,13 @@ it("adds the photo and profile / resume links when attached", () => {
   expect(applicationMessage(v, { photo })).not.toContain("resume")
   expect(applicationMessage(v)).not.toContain("My photo")
 })
+
+it("adds the PAN and Aadhaar card links under Identity (KYC), before the bank details", () => {
+  const panCard = "https://files.example/consultant-applications/x/panCard.pdf?token=a"
+  const aadhaarCard = "https://files.example/consultant-applications/x/aadhaarCard.jpg?token=b"
+  const msg = applicationMessage(v, { panCard, aadhaarCard })
+  expect(msg).toContain(`PAN card:\n${panCard}`)
+  expect(msg).toContain(`Aadhaar card:\n${aadhaarCard}`)
+  expect(msg.indexOf("Aadhaar card:")).toBeLessThan(msg.indexOf("*Bank account"))
+  expect(msg).not.toContain(AADHAAR)
+})

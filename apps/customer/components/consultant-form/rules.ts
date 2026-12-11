@@ -154,29 +154,42 @@ export const CLEAN: Partial<Record<Field, (value: string) => string>> = {
   ifsc: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11),
 }
 
-// ---------- Attachments: photo (required) and profile / resume (optional) ----------
+// ---------- Attachments: photo, PAN card and Aadhaar card (required), profile / resume (optional) ----------
 // Stored in the existing private `order-files` bucket (consultant-applications/<uuid>/<kind>.<ext>), which accepts
-// PDF and images up to 10 MB. Photos must be images; a resume may also be a PDF.
-export const ATTACHMENTS = ["photo", "resume"] as const
+// PDF and images up to 10 MB. Listed in page order (the form focuses the first missing one).
+export const ATTACHMENTS = ["photo", "resume", "panCard", "aadhaarCard"] as const
 export type Attachment = (typeof ATTACHMENTS)[number]
 
 const IMAGES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
-export const ATTACHMENT_TYPES: Record<Attachment, Record<string, string>> = {
-  photo: IMAGES,
-  resume: { "application/pdf": "pdf", ...IMAGES },
+const PDF_OR_IMAGE: Record<string, string> = { "application/pdf": "pdf", ...IMAGES }
+
+export const ATTACHMENT_INFO: Record<Attachment, { required: boolean; types: Record<string, string>; missing: string; wrongType: string }> = {
+  photo: { required: true, types: IMAGES, missing: "Please upload your photo.", wrongType: "Please choose a photo (JPG, PNG or WEBP)." },
+  resume: {
+    required: false,
+    types: PDF_OR_IMAGE,
+    missing: "",
+    wrongType: "Please attach a PDF or a photo (JPG, PNG or WEBP). For a Word file, save it as PDF first.",
+  },
+  panCard: { required: true, types: PDF_OR_IMAGE, missing: "Please upload your PAN card.", wrongType: "Please attach a photo or PDF of your PAN card (JPG, PNG, WEBP or PDF)." },
+  aadhaarCard: {
+    required: true,
+    types: PDF_OR_IMAGE,
+    missing: "Please upload your Aadhaar card.",
+    wrongType: "Please attach a photo or PDF of your Aadhaar card (JPG, PNG, WEBP or PDF).",
+  },
 }
+export const ATTACHMENT_TYPES = Object.fromEntries(ATTACHMENTS.map((k) => [k, ATTACHMENT_INFO[k].types])) as Record<Attachment, Record<string, string>>
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-export const ATTACHMENT_PATH: Record<Attachment, RegExp> = {
-  photo: new RegExp(`^consultant-applications/${UUID}/photo\\.(jpg|png|webp)$`),
-  resume: new RegExp(`^consultant-applications/${UUID}/resume\\.(pdf|jpg|png|webp)$`),
-}
+export const ATTACHMENT_PATH = Object.fromEntries(
+  ATTACHMENTS.map((k) => [k, new RegExp(`^consultant-applications/${UUID}/${k}\\.(${[...new Set(Object.values(ATTACHMENT_TYPES[k]))].join("|")})$`)]),
+) as Record<Attachment, RegExp>
 export const isAttachment = (v: unknown): v is Attachment => (ATTACHMENTS as readonly unknown[]).includes(v)
 
 /** An error message for a chosen file, or "" when it can be uploaded. */
 export function attachmentError(kind: Attachment, file: { type: string; size: number }) {
-  if (!ATTACHMENT_TYPES[kind][file.type])
-    return kind === "photo" ? "Please choose a photo (JPG, PNG or WEBP)." : "Please attach a PDF or a photo (JPG, PNG or WEBP). For a Word file, save it as PDF first."
+  if (!ATTACHMENT_TYPES[kind][file.type]) return ATTACHMENT_INFO[kind].wrongType
   if (file.size === 0) return "This file is empty. Please choose another."
   if (file.size > ATTACHMENT_MAX_BYTES) return "This file is larger than 10 MB. Please choose a smaller file."
   return ""

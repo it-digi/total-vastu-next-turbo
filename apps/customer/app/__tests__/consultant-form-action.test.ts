@@ -50,6 +50,8 @@ const valid = {
   consent: "yes",
   website: "",
   photoPath: "consultant-applications/7c9e6679-7425-40de-944b-e07fc1f90ae7/photo.jpg",
+  panCardPath: "consultant-applications/9b2e1a1c-6d3f-4a8e-9c1d-2f4b6a8c0e1f/panCard.pdf",
+  aadhaarCardPath: "consultant-applications/3d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7a9b2d/aadhaarCard.jpg",
 }
 
 beforeEach(() => {
@@ -82,6 +84,14 @@ it("refuses when the encryption key is missing", async () => {
   expect(inserted).toHaveLength(0)
 })
 
+it.each([
+  ["panCardPath", "Please upload your PAN card.", "panCard"],
+  ["aadhaarCardPath", "Please upload your Aadhaar card.", "aadhaarCard"],
+])("requires %s", async (key, error, field) => {
+  for (const path of ["", "user-1/order-2/plan.pdf", valid.photoPath]) expect(await submitApplication({ ...valid, [key]: path })).toEqual({ ok: false, error, field })
+  expect(inserted).toHaveLength(0)
+})
+
 it("requires a photo", async () => {
   for (const photoPath of ["", "user-1/order-2/plan.jpg", "consultant-applications/7c9e6679-7425-40de-944b-e07fc1f90ae7/resume.pdf"])
     expect(await submitApplication({ ...valid, photoPath })).toEqual({ ok: false, error: "Please upload your photo.", field: "photo" })
@@ -92,6 +102,8 @@ describe("photo and profile / resume upload", () => {
   const ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 
   it.each([
+    ["panCard", "application/pdf", /^consultant-applications\/[0-9a-f-]{36}\/panCard\.pdf$/],
+    ["aadhaarCard", "image/png", /^consultant-applications\/[0-9a-f-]{36}\/aadhaarCard\.png$/],
     ["photo", "image/jpeg", /^consultant-applications\/[0-9a-f-]{36}\/photo\.jpg$/],
     ["resume", "application/pdf", /^consultant-applications\/[0-9a-f-]{36}\/resume\.pdf$/],
   ])("hands out a one-time %s upload slot in the private order-files bucket", async (kind, type, path) => {
@@ -103,6 +115,7 @@ describe("photo and profile / resume upload", () => {
 
   it.each([
     ["a PDF as the photo", { kind: "photo", type: "application/pdf", size: 1000 }, "Please choose a photo"],
+    ["a Word file as the PAN card", { kind: "panCard", type: "application/msword", size: 1000 }, "PAN card"],
     ["a Word resume", { kind: "resume", type: "application/msword", size: 1000 }, "PDF or a photo"],
     ["an empty file", { kind: "resume", type: "application/pdf", size: 0 }, "empty"],
     ["a file over 10 MB", { kind: "photo", type: "image/png", size: 11 * 1024 * 1024 }, "10 MB"],
@@ -137,9 +150,9 @@ describe("photo and profile / resume upload", () => {
     const resumePath = `consultant-applications/${ID}/resume.pdf`
     await submitApplication({ ...valid, resumePath })
     await submitApplication({ ...valid, resumePath: "user-1/order-2/plan.pdf" })
-    expect(inserted.map((r) => [r.photo_path, r.resume_path])).toEqual([
-      [valid.photoPath, resumePath],
-      [valid.photoPath, null],
+    expect(inserted.map((r) => [r.photo_path, r.resume_path, r.pan_card_path, r.aadhaar_card_path])).toEqual([
+      [valid.photoPath, resumePath, valid.panCardPath, valid.aadhaarCardPath],
+      [valid.photoPath, null, valid.panCardPath, valid.aadhaarCardPath],
     ])
   })
 })

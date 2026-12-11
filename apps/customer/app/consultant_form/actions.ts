@@ -3,12 +3,14 @@
 import { createHash, randomUUID } from "node:crypto"
 import { headers } from "next/headers"
 import { assertSealKey, seal } from "@repo/db/sealed"
-import { ATTACHMENT_PATH, ATTACHMENT_TYPES, FIELDS, RULES, attachmentError, isAttachment, type Attachment, type Field, type Values } from "../../components/consultant-form/rules"
+import { ATTACHMENT_INFO, ATTACHMENT_PATH, ATTACHMENT_TYPES, ATTACHMENTS, FIELDS, RULES, attachmentError, isAttachment, type Attachment, type Field, type Values } from "../../components/consultant-form/rules"
 import { formKeyOk } from "../../lib/consultant-form"
 import { log } from "../../lib/logger"
 import { createAdminClient } from "../../lib/supabase/admin"
 
-export type ApplicationResult = { ok: true } | { ok: false; error: string; field?: Field | "photo" }
+export type ApplicationResult = { ok: true } | { ok: false; error: string; field?: Field | Attachment }
+/** The uploaded files' storage paths, sent as photoPath, resumePath, panCardPath, aadhaarCardPath. */
+type FilePaths = Partial<Record<`${Attachment}Path`, string>>
 
 const FAILED = "Sorry, we could not save your details. Please try again in a few minutes."
 const PER_VISITOR_PER_DAY = 3
@@ -16,8 +18,8 @@ const ALL_PER_HOUR = 40
 const ATTEMPT_WINDOW_MS = 10 * 60_000
 const MAX_ATTEMPTS = 10
 
-const MAX_UPLOADS = 10 // photo + resume, with room to change each a few times
-const FILE_LINK_SECONDS = 30 * 24 * 3600 // the WhatsApp links to the photo and resume work for 30 days
+const MAX_UPLOADS = 16 // photo, resume, PAN and Aadhaar cards, with room to change each a few times
+const FILE_LINK_SECONDS = 30 * 24 * 3600 // the WhatsApp links to the uploaded files work for 30 days
 
 // Cheap first line against floods, per server instance; the database counts below hold across instances.
 const attempts = new Map<string, number[]>()
@@ -44,7 +46,7 @@ async function clientIp() {
  * every field is checked again here. PAN, Aadhaar and the account number are encrypted before they leave this server.
  * Never log any submitted value: ids and counts only.
  */
-export async function submitApplication(input: Partial<Record<Field | "website" | "key" | "photoPath" | "resumePath", string>>): Promise<ApplicationResult> {
+export async function submitApplication(input: Partial<Record<Field | "website" | "key", string>> & FilePaths): Promise<ApplicationResult> {
   if (!formKeyOk(input?.key)) return { ok: false, error: "This form link is not valid. Please use the link Total Vastu sent you." }
   if (input?.website) return { ok: true } // a bot filled the hidden field: pretend it worked
 
@@ -54,9 +56,13 @@ export async function submitApplication(input: Partial<Record<Field | "website" 
     const error = RULES[k](values[k], values)
     if (error) return { ok: false, error, field: k }
   }
-  const photoPath = String(input?.photoPath ?? "")
-  if (!ATTACHMENT_PATH.photo.test(photoPath)) return { ok: false, error: "Please upload your photo.", field: "photo" }
-  const resumePath = input?.resumePath && ATTACHMENT_PATH.resume.test(input.resumePath) ? input.resumePath : null
+  // Each file must be one this form uploaded (its own path pattern); required ones must be there.
+  const paths = {} as Record<Attachment, string | null>
+  for (const kind of ATTACHMENTS) {
+    const path = String(input?.[`${kind}Path`] ?? "")
+    paths[kind] = ATTACHMENT_PATH[kind].test(path) ? path : null
+    if (!paths[kind] && ATTACHMENT_INFO[kind].required) return { ok: false, error: ATTACHMENT_INFO[kind].missing, field: kind }
+  }
 
   const ip = await clientIp()
   if (!allow(attempts, ip, MAX_ATTEMPTS)) return { ok: false, error: "Too many attempts. Please wait a few minutes and try again." }
@@ -103,8 +109,10 @@ export async function submitApplication(input: Partial<Record<Field | "website" 
       ifsc: values.ifsc,
       account_sealed: seal(values.accountNumber),
       account_last4: values.accountNumber.slice(-4),
-      photo_path: photoPath,
-      resume_path: resumePath,
+      photo_path: paths.photo,
+      resume_path: paths.resume,
+      pan_card_path: paths.panCard,
+      aadhaar_card_path: paths.aadhaarCard,
       consent_at: new Date().toISOString(),
       visitor,
     })
@@ -125,7 +133,7 @@ export type FileUpload = { ok: true; path: string; token: string } | { ok: false
 export type FileLink = { ok: true; url: string } | { ok: false; error: string }
 
 /**
- * Step 1 of attaching the photo or the profile / resume: a one-time signed upload slot in the private `order-files`
+ * Step 1 of attaching a file (photo, resume, PAN or Aadhaar card): a one-time signed upload slot in the private `order-files`
  * bucket, at consultant-applications/<random id>/<kind>.<ext>. The browser then uploads the file straight to storage
  * (no size limit on this server), and the bucket itself enforces the 10 MB limit and the PDF / image types.
  */
@@ -149,7 +157,7 @@ export async function startFileUpload(input: { kind?: string; type?: string; siz
 
 /**
  * Step 2: a private link to the uploaded file, for the WhatsApp message. Fails if nothing was uploaded there.
- * A photo opens in the browser; a resume downloads.
+ * A photo opens in the browser; documents (resume, PAN and Aadhaar cards) download.
  */
 export async function fileLink(input: { kind?: string; path?: string; key?: string }): Promise<FileLink> {
   if (!formKeyOk(input?.key)) return { ok: false, error: LINK_INVALID }
@@ -158,7 +166,7 @@ export async function fileLink(input: { kind?: string; path?: string; key?: stri
   if (!isAttachment(kind) || !ATTACHMENT_PATH[kind as Attachment].test(path)) return { ok: false, error: UPLOAD_FAILED }
   const { data, error } = await createAdminClient()
     .storage.from("order-files")
-    .createSignedUrl(path, FILE_LINK_SECONDS, kind === "resume" ? { download: true } : undefined)
+    .createSignedUrl(path, FILE_LINK_SECONDS, kind === "photo" ? undefined : { download: true })
   if (error || !data) {
     log.error("fileLink", "could not sign the file link", { kind }, error)
     return { ok: false, error: UPLOAD_FAILED }
