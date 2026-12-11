@@ -12,6 +12,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
         <nav className="flex gap-4 text-sm font-medium text-slate-700">
           <Link href="/" className="hover:text-orange-600">Orders</Link>
           <Link href="/staff" className="hover:text-orange-600">Staff</Link>
+          <Link href="/applications" className="hover:text-orange-600">Applications</Link>
         </nav>
         <span className="ml-auto text-sm text-slate-500">{me.phoneLabel}</span>
         <form action={signOut}>

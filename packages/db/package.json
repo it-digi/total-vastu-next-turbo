@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./types": "./src/database.types.ts"
+    "./types": "./src/database.types.ts",
+    "./sealed": "./src/sealed.ts"
   },
   "scripts": {
     "gen:types": "supabase gen types typescript --linked --schema public > src/database.types.ts",

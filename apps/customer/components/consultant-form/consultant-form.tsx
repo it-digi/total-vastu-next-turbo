@@ -1,0 +1,232 @@
+"use client"
+
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react"
+import { submitApplication } from "../../app/consultant_form/actions"
+import "../landing/icons/style.css" // the landing page's icon font, for the same send button
+import { CLEAN, FIELDS, LIMITS, RULES, type Field, type Values } from "./rules"
+
+const EMPTY = Object.fromEntries(FIELDS.map((k) => [k, ""])) as Values
+
+const INPUT =
+  "h-11 w-full rounded-[10px] border border-[#e2e2e4] bg-white px-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/15 aria-[invalid=true]:border-orange-600"
+
+export function ConsultantForm({ formKey }: { formKey: string }) {
+  const [values, setValues] = useState(EMPTY)
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
+  const [status, setStatus] = useState("")
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+  const successRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (sent) successRef.current?.focus()
+  }, [sent])
+
+  const check = (key: Field, next: Values) => setErrors((e) => ({ ...e, [key]: RULES[key](next[key], next) }))
+
+  const update = (key: Field, raw: string) => {
+    const value = CLEAN[key]?.(raw) ?? raw
+    const next = { ...values, [key]: value }
+    setValues(next)
+    if (errors[key] || key === "consent") check(key, next)
+    // A field that depends on this one is checked again once it has been checked before.
+    if (key === "accountNumber" && errors.accountNumberConfirm !== undefined && next.accountNumberConfirm) check("accountNumberConfirm", next)
+    if (key === "age" && errors.experienceYears !== undefined && next.experienceYears) check("experienceYears", next)
+  }
+
+  const input = (key: Field, extra: InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <input
+      id={`cf-${key}`}
+      name={key}
+      value={values[key]}
+      aria-invalid={errors[key] ? true : undefined}
+      aria-describedby={`cf-${key}-err`}
+      onChange={(e) => update(key, e.target.value)}
+      onBlur={() => values[key].trim() && check(key, values)}
+      className={INPUT}
+      {...extra}
+    />
+  )
+
+  const field = (key: Field, label: string, control: ReactNode, opts: { hint?: string; optional?: boolean; full?: boolean } = {}) => (
+    <div className={opts.full ? "sm:col-span-2" : ""}>
+      <label htmlFor={`cf-${key}`} className="mb-1.5 block text-sm font-medium text-slate-800">
+        {label} {opts.optional ? <span className="font-normal text-slate-500">(optional)</span> : <span className="text-orange-600" aria-hidden="true">*</span>}
+      </label>
+      {control}
+      {opts.hint && !errors[key] ? <p className="mt-1 text-xs text-slate-500">{opts.hint}</p> : null}
+      <p id={`cf-${key}-err`} role="alert" className="mt-1 text-xs font-medium text-orange-600 empty:hidden">
+        {errors[key]}
+      </p>
+    </div>
+  )
+
+  const section = (title: string, note: string, children: ReactNode) => (
+    <section className="rounded-[14px] border border-[#e2e2e4] bg-white p-5 sm:p-6">
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      <p className="mt-1 text-sm text-slate-500">{note}</p>
+      <div className="mt-5 grid gap-x-4 gap-y-5 sm:grid-cols-2">{children}</div>
+    </section>
+  )
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (sending) return
+    setStatus("")
+
+    const next = Object.fromEntries(FIELDS.map((k) => [k, RULES[k](values[k], values)]))
+    setErrors(next)
+    const form = e.currentTarget
+    const firstBad = FIELDS.find((k) => next[k])
+    if (firstBad) {
+      ;(form.elements.namedItem(firstBad) as HTMLElement | null)?.focus()
+      return
+    }
+
+    setSending(true)
+    try {
+      const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
+      const result = await submitApplication({ ...values, website, key: formKey })
+      if (result.ok) setSent(true)
+      else if (result.field) {
+        setErrors((errs) => ({ ...errs, [result.field!]: result.error }))
+        ;(form.elements.namedItem(result.field) as HTMLElement | null)?.focus()
+      } else setStatus(result.error)
+    } catch {
+      setStatus("Could not reach the server. Check your internet and try again.")
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (sent)
+    return (
+      <div ref={successRef} tabIndex={-1} className="mt-8 rounded-[14px] border border-[#e2e2e4] bg-white p-8 text-center outline-none">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-2xl text-green-600" aria-hidden="true">✓</div>
+        <h2 className="mt-4 text-xl font-semibold">Thank you, {values.name.split(" ")[0]}. We have your details.</h2>
+        <p className="mt-2 text-sm text-slate-600">Our team will review them and contact you on +91 {values.phone} within a few working days.</p>
+      </div>
+    )
+
+  return (
+    <form className="mt-8 flex flex-col gap-6" method="post" noValidate onSubmit={submit}>
+      {section(
+        "About you",
+        "Your name as on your PAN card.",
+        <>
+          {field("name", "Full name", input("name", { type: "text", autoComplete: "name", autoCapitalize: "words", spellCheck: false, maxLength: LIMITS.name, placeholder: "Ananya Rao" }))}
+          {field(
+            "phone",
+            "Mobile number",
+            <div className="flex">
+              <span className="flex h-11 items-center rounded-l-[10px] border border-r-0 border-[#e2e2e4] bg-cream px-3 text-[15px] text-slate-600" aria-hidden="true">+91</span>
+              {input("phone", { type: "tel", inputMode: "numeric", autoComplete: "tel-national", placeholder: "98765 43210", className: `${INPUT} rounded-l-none` })}
+            </div>,
+          )}
+          {field("age", "Age (years)", input("age", { type: "text", inputMode: "numeric", autoComplete: "off", placeholder: "35" }))}
+          {field("experienceYears", "Experience in Vastu (years)", input("experienceYears", { type: "text", inputMode: "numeric", autoComplete: "off", placeholder: "8" }))}
+          {field("qualification", "Qualification", input("qualification", { type: "text", maxLength: LIMITS.qualification, placeholder: "B.Arch; Diploma in Vastu Shastra" }), {
+            full: true,
+            hint: "Degrees, diplomas and Vastu certifications.",
+          })}
+          {field(
+            "experienceDetails",
+            "About your Vastu experience",
+            <>
+              <textarea
+                id="cf-experienceDetails"
+                name="experienceDetails"
+                rows={4}
+                value={values.experienceDetails}
+                maxLength={LIMITS.experienceDetails}
+                aria-invalid={errors.experienceDetails ? true : undefined}
+                aria-describedby="cf-experienceDetails-err"
+                onChange={(e) => update("experienceDetails", e.target.value)}
+                placeholder="Kinds of properties you have worked on, methods you follow, notable projects"
+                className={`${INPUT} h-auto py-2.5`}
+              />
+              <p className="mt-1 text-right text-xs text-slate-400" aria-hidden="true">
+                {values.experienceDetails.length} / {LIMITS.experienceDetails}
+              </p>
+            </>,
+            { full: true, optional: true },
+          )}
+        </>,
+      )}
+
+      {section(
+        "Identity (KYC)",
+        "Needed to verify you and for tax (TDS) on your payouts. Stored encrypted.",
+        <>
+          {field("pan", "PAN", input("pan", { type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, placeholder: "ABCPE1234F", className: `${INPUT} uppercase tracking-wider` }))}
+          {field("aadhaar", "Aadhaar number", input("aadhaar", { type: "text", inputMode: "numeric", autoComplete: "off", placeholder: "12-digit number", className: `${INPUT} tracking-wider` }))}
+        </>,
+      )}
+
+      {section(
+        "Bank account for payouts",
+        "Your consultation fees are paid into this account. Stored encrypted.",
+        <>
+          {field("accountHolder", "Account holder name", input("accountHolder", { type: "text", autoComplete: "off", maxLength: LIMITS.accountHolder, placeholder: "As printed on your passbook" }))}
+          {field("bankName", "Bank name", input("bankName", { type: "text", autoComplete: "off", maxLength: LIMITS.bankName, placeholder: "State Bank of India" }))}
+          {field("accountNumber", "Account number", input("accountNumber", { type: "password", inputMode: "numeric", autoComplete: "off", placeholder: "9 to 18 digits", className: `${INPUT} tracking-wider` }))}
+          {field(
+            "accountNumberConfirm",
+            "Confirm account number",
+            input("accountNumberConfirm", { type: "text", inputMode: "numeric", autoComplete: "off", placeholder: "Type it again", className: `${INPUT} tracking-wider`, onPaste: (e) => e.preventDefault() }),
+          )}
+          {field("ifsc", "IFSC code", input("ifsc", { type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, placeholder: "SBIN0001234", className: `${INPUT} uppercase tracking-wider` }), {
+            hint: "Printed on your cheque book or passbook.",
+          })}
+        </>,
+      )}
+
+      <div>
+        <label className="flex items-start gap-3 text-sm leading-5 text-slate-700">
+          <input
+            id="cf-consent"
+            name="consent"
+            type="checkbox"
+            checked={values.consent === "yes"}
+            onChange={(e) => update("consent", e.target.checked ? "yes" : "")}
+            aria-invalid={errors.consent ? true : undefined}
+            aria-describedby="cf-consent-err"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-orange-600"
+          />
+          <span>
+            I confirm these details are correct and I agree that Total Vastu may store and use them to verify my identity, onboard me as a consultant and pay
+            me. <span className="text-orange-600" aria-hidden="true">*</span>
+          </span>
+        </label>
+        <p id="cf-consent-err" role="alert" className="mt-1 pl-7 text-xs font-medium text-orange-600 empty:hidden">
+          {errors.consent}
+        </p>
+      </div>
+
+      {/* Spam trap: real people never see or fill this */}
+      <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+        <label>
+          Leave this empty
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
+      <div>
+        {/* Same look as the landing page "Send message" button (.btn--primary .contact-form__submit in premium.css). */}
+        <button
+          type="submit"
+          disabled={sending}
+          aria-busy={sending}
+          className="inline-flex min-h-[58px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 border-transparent bg-[linear-gradient(180deg,#d9262d_0%,#c8161d_60%,#b31419_100%)] px-7 font-sans text-[17px] font-semibold leading-6 tracking-[0.005em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-10px_rgba(200,22,29,0.6)] transition-[transform,box-shadow] duration-300 hover:-translate-y-px hover:bg-[linear-gradient(180deg,#c8161d,#a51218)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_16px_32px_-12px_rgba(200,22,29,0.7)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#f2b705] active:translate-y-px disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0"
+        >
+          <span>{sending ? "Sending..." : "Send details"}</span>
+          <i className={`ph ${sending ? "ph-circle-notch animate-spin" : "ph-paper-plane-tilt"}`} aria-hidden="true"></i>
+        </button>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><i className="ph ph-shield-check" aria-hidden="true"></i>PAN, Aadhaar and bank account numbers are encrypted and only visible to Total Vastu administrators.</p>
+        <p role="status" aria-live="polite" className="mt-2 text-sm font-medium text-orange-600 empty:hidden">
+          {status}
+        </p>
+      </div>
+    </form>
+  )
+}

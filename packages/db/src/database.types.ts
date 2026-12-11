@@ -187,6 +187,75 @@ export type Database = {
           },
         ]
       }
+      consultant_applications: {
+        Row: {
+          aadhaar_last4: string
+          aadhaar_sealed: string
+          account_holder: string
+          account_last4: string
+          account_sealed: string
+          age: number
+          bank_name: string
+          consent_at: string
+          created_at: string
+          experience_details: string | null
+          experience_years: number
+          full_name: string
+          id: string
+          ifsc: string
+          pan_last4: string
+          pan_sealed: string
+          phone: string
+          qualification: string
+          status: string
+          visitor: string
+        }
+        Insert: {
+          aadhaar_last4: string
+          aadhaar_sealed: string
+          account_holder: string
+          account_last4: string
+          account_sealed: string
+          age: number
+          bank_name: string
+          consent_at: string
+          created_at?: string
+          experience_details?: string | null
+          experience_years: number
+          full_name: string
+          id?: string
+          ifsc: string
+          pan_last4: string
+          pan_sealed: string
+          phone: string
+          qualification: string
+          status?: string
+          visitor: string
+        }
+        Update: {
+          aadhaar_last4?: string
+          aadhaar_sealed?: string
+          account_holder?: string
+          account_last4?: string
+          account_sealed?: string
+          age?: number
+          bank_name?: string
+          consent_at?: string
+          created_at?: string
+          experience_details?: string | null
+          experience_years?: number
+          full_name?: string
+          id?: string
+          ifsc?: string
+          pan_last4?: string
+          pan_sealed?: string
+          phone?: string
+          qualification?: string
+          status?: string
+          visitor?: string
+        }
+        Relationships: []
+      }
       consultant_availability: {
         Row: {
           consultant_id: string
