@@ -36,3 +36,9 @@ it("opens a chat to the Total Vastu WhatsApp number with the message typed in", 
   expect(url.origin + url.pathname).toBe("https://wa.me/919309005400")
   expect(url.searchParams.get("text")).toBe(applicationMessage(v))
 })
+
+it("adds the profile / resume link when a file is attached", () => {
+  const link = "https://files.example/consultant-applications/x/resume.pdf?token=abc"
+  expect(applicationMessage(v, link)).toContain(`*My profile / resume*\n${link}`)
+  expect(applicationMessage(v)).not.toContain("resume")
+})

@@ -153,3 +153,18 @@ export const CLEAN: Partial<Record<Field, (value: string) => string>> = {
   accountNumberConfirm: (v) => v.replace(/\D/g, "").slice(0, 18),
   ifsc: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11),
 }
+
+// ---------- Profile / resume (optional file) ----------
+// Stored in the existing private `order-files` bucket, which only accepts these types, up to 10 MB.
+export const RESUME_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
+export const RESUME_MAX_BYTES = 10 * 1024 * 1024
+/** Where resumes live in the bucket: consultant-applications/<uuid>/resume.<ext>. */
+export const RESUME_PATH = /^consultant-applications\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/resume\.(pdf|jpg|png|webp)$/
+
+/** An error message for a chosen file, or "" when it can be uploaded. */
+export function resumeError(file: { type: string; size: number }) {
+  if (!RESUME_TYPES[file.type]) return "Please attach a PDF or a photo (JPG, PNG or WEBP). For a Word file, save it as PDF first."
+  if (file.size === 0) return "This file is empty. Please choose another."
+  if (file.size > RESUME_MAX_BYTES) return "This file is larger than 10 MB. Please attach a smaller file."
+  return ""
+}

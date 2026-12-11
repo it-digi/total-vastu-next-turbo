@@ -7,6 +7,7 @@ import { APPLICATION_STATUSES, ApplicationStatus, applicationStatusLabel } from 
 import { BTN, FIELD } from "../../../../components/portal/styles"
 import { fmtDateTime } from "../../../../lib/format"
 import { log } from "../../../../lib/logger"
+import { createAdminClient } from "../../../../lib/supabase/admin"
 import { createClient } from "../../../../lib/supabase/server"
 import { deleteApplication, setApplicationStatus } from "../actions"
 
@@ -46,6 +47,15 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
 
   const aadhaar = open(a.aadhaar_sealed, a.aadhaar_last4, "aadhaar")
 
+  // The resume sits in the private order-files bucket, outside any order, so staff policies do not cover it: sign a
+  // short-lived link with the service role (this page is admin-only, checked by the portal layout and RLS above).
+  let resumeUrl: string | null = null
+  if (a.resume_path) {
+    const { data: signed, error: signError } = await createAdminClient().storage.from("order-files").createSignedUrl(a.resume_path, 3600)
+    if (signError) log.error("applicationPage", "could not sign the resume link", { id }, signError)
+    resumeUrl = signed?.signedUrl ?? null
+  }
+
   return (
     <>
       <Link href="/applications" className="text-sm text-orange-600 hover:underline">← All applications</Link>
@@ -64,6 +74,16 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             {row("Qualification", a.qualification)}
             {row("Experience in Vastu", `${a.experience_years} ${a.experience_years === 1 ? "year" : "years"}`)}
             {row("Experience details", a.experience_details ? <span className="whitespace-pre-line">{a.experience_details}</span> : "—")}
+            {row(
+              "Profile / resume",
+              resumeUrl ? (
+                <a href={resumeUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 hover:underline">Open file</a>
+              ) : a.resume_path ? (
+                "Attached, but the link could not be created. Try again later."
+              ) : (
+                "—"
+              ),
+            )}
           </>,
         )}
         <div className="flex flex-col gap-6">

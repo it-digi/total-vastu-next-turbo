@@ -8,6 +8,7 @@
 -- PAN, Aadhaar and the bank account number are encrypted by the app (AES-256-GCM, key CONSULTANT_DATA_KEY, see
 -- packages/db/src/sealed.ts) before they reach the database: the *_sealed columns hold ciphertext, never the number.
 -- Only the last 4 characters are kept in clear, so lists can show which application is which.
+-- An optional profile / resume is stored in the private order-files bucket (consultant-applications/<id>/), path in resume_path.
 -- The applicant's IP is stored as a SHA-256 hash, only for rate limiting.
 
 create table public.consultant_applications (
@@ -27,6 +28,7 @@ create table public.consultant_applications (
   ifsc                text not null check (ifsc ~ '^[A-Z]{4}0[A-Z0-9]{6}$'),
   account_sealed      text not null,
   account_last4       text not null check (account_last4 ~ '^[0-9]{4}$'),
+  resume_path         text check (resume_path ~ '^consultant-applications/[0-9a-f-]{36}/resume\.(pdf|jpg|png|webp)$'), -- in the order-files bucket
   status              text not null default 'new' check (status in ('new', 'approved', 'rejected')),
   consent_at          timestamptz not null,
   visitor             text not null check (char_length(visitor) = 64),

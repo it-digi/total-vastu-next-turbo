@@ -207,6 +207,7 @@ export type Database = {
           pan_sealed: string
           phone: string
           qualification: string
+          resume_path: string | null
           status: string
           visitor: string
         }
@@ -229,6 +230,7 @@ export type Database = {
           pan_sealed: string
           phone: string
           qualification: string
+          resume_path?: string | null
           status?: string
           visitor: string
         }
@@ -251,6 +253,7 @@ export type Database = {
           pan_sealed?: string
           phone?: string
           qualification?: string
+          resume_path?: string | null
           status?: string
           visitor?: string
         }

@@ -1,12 +1,19 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react"
-import { submitApplication } from "../../app/consultant_form/actions"
+import { resumeLink, startResumeUpload, submitApplication } from "../../app/consultant_form/actions"
+import { createClient } from "../../lib/supabase/client"
 import "../landing/icons/style.css" // the landing page's icon font, for the same send button
-import { CLEAN, FIELDS, LIMITS, RULES, type Field, type Values } from "./rules"
+import { CLEAN, FIELDS, LIMITS, RESUME_TYPES, RULES, resumeError, type Field, type Values } from "./rules"
 import { applicationWhatsAppUrl } from "./whatsapp"
 
 const EMPTY = Object.fromEntries(FIELDS.map((k) => [k, ""])) as Values
+
+const UPLOAD_FAILED = "Sorry, we could not upload your file. Please try again, or send it to us on WhatsApp."
+const ACCEPT = [".pdf", ".jpg", ".jpeg", ".png", ".webp", ...Object.keys(RESUME_TYPES)].join(",")
+
+/** The optional profile / resume: uploaded as soon as it is chosen, so Send can open WhatsApp straight away. */
+type Resume = { name: string; state: "uploading" | "ready" | "error"; error?: string; path?: string; url?: string }
 
 const INPUT =
   "h-11 w-full rounded-[10px] border border-[#e2e2e4] bg-white px-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/15 aria-[invalid=true]:border-orange-600"
@@ -15,6 +22,10 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [sent, setSent] = useState(false)
+  const [resume, setResume] = useState<Resume | null>(null)
+  const [resumeNote, setResumeNote] = useState("")
+  const fileRef = useRef<HTMLInputElement>(null)
+  const uploadId = useRef(0)
   const successRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -68,6 +79,32 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
     </section>
   )
 
+  async function attach(file: File | undefined) {
+    if (fileRef.current) fileRef.current.value = "" // so choosing the same file again still triggers a change
+    setResumeNote("")
+    if (!file) return
+    const id = ++uploadId.current
+    const done = (r: Resume) => {
+      if (id !== uploadId.current) return // a newer file was chosen, or this one was removed
+      setResume(r)
+      if (r.state === "ready") setResumeNote("")
+    }
+    const error = resumeError(file)
+    if (error) return done({ name: file.name, state: "error", error })
+    done({ name: file.name, state: "uploading" })
+    try {
+      const slot = await startResumeUpload({ type: file.type, size: file.size, key: formKey })
+      if (!slot.ok) return done({ name: file.name, state: "error", error: slot.error })
+      const up = await createClient().storage.from("order-files").uploadToSignedUrl(slot.path, slot.token, file, { contentType: file.type })
+      if (up.error) return done({ name: file.name, state: "error", error: UPLOAD_FAILED })
+      const link = await resumeLink({ path: slot.path, key: formKey })
+      if (!link.ok) return done({ name: file.name, state: "error", error: link.error })
+      done({ name: file.name, state: "ready", path: slot.path, url: link.url })
+    } catch {
+      done({ name: file.name, state: "error", error: "Could not reach the server. Check your internet and try again." })
+    }
+  }
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -79,11 +116,16 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
       ;(form.elements.namedItem(firstBad) as HTMLElement | null)?.focus()
       return
     }
+    if (resume && resume.state !== "ready") {
+      setResumeNote(resume.state === "uploading" ? "Please wait for your file to finish uploading." : "Your file was not attached. Try again, or remove it.")
+      document.getElementById("cf-resume-box")?.focus()
+      return
+    }
     const website = (form.elements.namedItem("website") as HTMLInputElement).value // spam trap, must stay empty
     if (website) return
 
     // The details reach Total Vastu over WhatsApp: open the chat now, inside the click, so browsers do not block it.
-    const url = applicationWhatsAppUrl(values)
+    const url = applicationWhatsAppUrl(values, resume?.url)
     const tab = window.open(url, "_blank")
     if (tab) tab.opener = null
     else window.location.href = url
@@ -91,7 +133,7 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
 
     // Also keep a copy in the admin portal when the database is set up. Best effort: WhatsApp is the delivery, so a
     // failure here (logged on the server) never stops the applicant.
-    submitApplication({ ...values, website, key: formKey }).catch(() => {})
+    submitApplication({ ...values, website, key: formKey, resumePath: resume?.path }).catch(() => {})
   }
 
   if (sent)
@@ -106,7 +148,7 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
           Our team will then contact you on +91 {values.phone}.
         </p>
         <a
-          href={applicationWhatsAppUrl(values)}
+          href={applicationWhatsAppUrl(values, resume?.url)}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-6 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#25d366] px-7 text-[16px] font-semibold text-white hover:bg-[#1ebe5b]"
@@ -163,6 +205,73 @@ export function ConsultantForm({ formKey }: { formKey: string }) {
             </>,
             { full: true, optional: true },
           )}
+          <div className="sm:col-span-2">
+            <label htmlFor="cf-resume" className="mb-1.5 block text-sm font-medium text-slate-800">
+              Share your profile or resume <span className="font-normal text-slate-500">(optional)</span>
+            </label>
+            <input
+              ref={fileRef}
+              id="cf-resume"
+              name="resume"
+              type="file"
+              accept={ACCEPT}
+              className="sr-only"
+              aria-describedby="cf-resume-hint cf-resume-err"
+              onChange={(e) => attach(e.target.files?.[0])}
+            />
+            {!resume ? (
+              <label
+                htmlFor="cf-resume"
+                className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-dashed border-[#cfcfd4] bg-white px-4 py-4 text-sm text-slate-600 hover:border-orange-600 hover:bg-orange-50/40"
+              >
+                <i className="ph ph-upload-simple text-[22px] text-orange-600" aria-hidden="true"></i>
+                <span>
+                  <span className="font-semibold text-slate-900">Choose a file</span>
+                  <span className="block text-xs text-slate-500" id="cf-resume-hint">PDF or photo (JPG, PNG, WEBP), up to 10 MB</span>
+                </span>
+              </label>
+            ) : (
+              <div
+                id="cf-resume-box"
+                tabIndex={-1}
+                className={`flex items-center gap-3 rounded-[10px] border bg-white px-4 py-3 text-sm outline-none ${resume.state === "error" ? "border-orange-600" : "border-[#e2e2e4]"}`}
+              >
+                <i
+                  aria-hidden="true"
+                  className={`ph text-[22px] ${
+                    resume.state === "uploading" ? "ph-circle-notch animate-spin text-slate-400" : resume.state === "ready" ? "ph-check-circle text-green-600" : "ph-warning-circle text-orange-600"
+                  }`}
+                ></i>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-slate-900">{resume.name}</span>
+                  <span className="block text-xs text-slate-500" role="status" aria-live="polite">
+                    {resume.state === "uploading" ? "Uploading..." : resume.state === "ready" ? "Attached. A link to it is added to your WhatsApp message." : ""}
+                  </span>
+                </span>
+                {resume.state !== "uploading" && (
+                  <>
+                    <label htmlFor="cf-resume" className="cursor-pointer text-sm font-medium text-orange-600 hover:underline">
+                      {resume.state === "error" ? "Try another" : "Change"}
+                    </label>
+                    <button
+                      type="button"
+                      className="text-sm font-medium text-slate-500 hover:text-slate-900 hover:underline"
+                      onClick={() => {
+                        uploadId.current++
+                        setResume(null)
+                        setResumeNote("")
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            <p id="cf-resume-err" role="alert" className="mt-1 text-xs font-medium text-orange-600 empty:hidden">
+              {resume?.state === "error" ? resume.error : resumeNote}
+            </p>
+          </div>
         </>,
       )}
 
