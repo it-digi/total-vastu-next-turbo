@@ -1,13 +1,16 @@
 import { SITE } from "../../lib/site"
-import type { Values } from "./rules"
+import type { Attachment, Values } from "./rules"
+
+/** Private links to the uploaded files (valid 30 days). */
+export type FileLinks = Partial<Record<Attachment, string>>
 
 /**
  * The consultant form is delivered over WhatsApp: the applicant's own WhatsApp opens a chat to Total Vastu's number
  * with this message typed in, and they tap Send. PAN and bank details go in full (needed to pay them); Aadhaar is
  * masked to its last 4 digits because UIDAI rules forbid sharing full Aadhaar numbers over chat or email. WhatsApp chat
- * links cannot carry files, so an attached profile / resume goes in as a private download link (valid 30 days).
+ * links cannot carry files, so the photo and any profile / resume go in as private links (valid 30 days).
  */
-export function applicationMessage(v: Values, resumeUrl?: string) {
+export function applicationMessage(v: Values, files: FileLinks = {}) {
   const years = `${v.experienceYears} ${v.experienceYears === "1" ? "year" : "years"}`
   const lines = [
     "Hello Total Vastu, I would like to join as a Vastu consultant. My details:",
@@ -29,10 +32,11 @@ export function applicationMessage(v: Values, resumeUrl?: string) {
     `Bank: ${v.bankName.trim().replace(/\s+/g, " ")}`,
     `Account number: ${v.accountNumber}`,
     `IFSC: ${v.ifsc}`,
-    ...(resumeUrl ? ["", "*My profile / resume*", resumeUrl] : []),
+    ...(files.photo ? ["", "*My photo*", files.photo] : []),
+    ...(files.resume ? ["", "*My profile / resume*", files.resume] : []),
   ]
   return lines.join("\n")
 }
 
 /** wa.me link that opens a chat to Total Vastu with the application typed in (app on phones, WhatsApp Web on computers). */
-export const applicationWhatsAppUrl = (v: Values, resumeUrl?: string) => `${SITE.whatsapp}?text=${encodeURIComponent(applicationMessage(v, resumeUrl))}`
+export const applicationWhatsAppUrl = (v: Values, files: FileLinks = {}) => `${SITE.whatsapp}?text=${encodeURIComponent(applicationMessage(v, files))}`

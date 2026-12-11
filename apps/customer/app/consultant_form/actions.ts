@@ -3,12 +3,12 @@
 import { createHash, randomUUID } from "node:crypto"
 import { headers } from "next/headers"
 import { assertSealKey, seal } from "@repo/db/sealed"
-import { FIELDS, RESUME_PATH, RESUME_TYPES, RULES, resumeError, type Field, type Values } from "../../components/consultant-form/rules"
+import { ATTACHMENT_PATH, ATTACHMENT_TYPES, FIELDS, RULES, attachmentError, isAttachment, type Attachment, type Field, type Values } from "../../components/consultant-form/rules"
 import { formKeyOk } from "../../lib/consultant-form"
 import { log } from "../../lib/logger"
 import { createAdminClient } from "../../lib/supabase/admin"
 
-export type ApplicationResult = { ok: true } | { ok: false; error: string; field?: Field }
+export type ApplicationResult = { ok: true } | { ok: false; error: string; field?: Field | "photo" }
 
 const FAILED = "Sorry, we could not save your details. Please try again in a few minutes."
 const PER_VISITOR_PER_DAY = 3
@@ -16,8 +16,8 @@ const ALL_PER_HOUR = 40
 const ATTEMPT_WINDOW_MS = 10 * 60_000
 const MAX_ATTEMPTS = 10
 
-const MAX_UPLOADS = 5
-const RESUME_LINK_SECONDS = 30 * 24 * 3600 // the WhatsApp link to a resume works for 30 days
+const MAX_UPLOADS = 10 // photo + resume, with room to change each a few times
+const FILE_LINK_SECONDS = 30 * 24 * 3600 // the WhatsApp links to the photo and resume work for 30 days
 
 // Cheap first line against floods, per server instance; the database counts below hold across instances.
 const attempts = new Map<string, number[]>()
@@ -44,7 +44,7 @@ async function clientIp() {
  * every field is checked again here. PAN, Aadhaar and the account number are encrypted before they leave this server.
  * Never log any submitted value: ids and counts only.
  */
-export async function submitApplication(input: Partial<Record<Field | "website" | "key" | "resumePath", string>>): Promise<ApplicationResult> {
+export async function submitApplication(input: Partial<Record<Field | "website" | "key" | "photoPath" | "resumePath", string>>): Promise<ApplicationResult> {
   if (!formKeyOk(input?.key)) return { ok: false, error: "This form link is not valid. Please use the link Total Vastu sent you." }
   if (input?.website) return { ok: true } // a bot filled the hidden field: pretend it worked
 
@@ -54,6 +54,9 @@ export async function submitApplication(input: Partial<Record<Field | "website" 
     const error = RULES[k](values[k], values)
     if (error) return { ok: false, error, field: k }
   }
+  const photoPath = String(input?.photoPath ?? "")
+  if (!ATTACHMENT_PATH.photo.test(photoPath)) return { ok: false, error: "Please upload your photo.", field: "photo" }
+  const resumePath = input?.resumePath && ATTACHMENT_PATH.resume.test(input.resumePath) ? input.resumePath : null
 
   const ip = await clientIp()
   if (!allow(attempts, ip, MAX_ATTEMPTS)) return { ok: false, error: "Too many attempts. Please wait a few minutes and try again." }
@@ -100,7 +103,8 @@ export async function submitApplication(input: Partial<Record<Field | "website" 
       ifsc: values.ifsc,
       account_sealed: seal(values.accountNumber),
       account_last4: values.accountNumber.slice(-4),
-      resume_path: input.resumePath && RESUME_PATH.test(input.resumePath) ? input.resumePath : null,
+      photo_path: photoPath,
+      resume_path: resumePath,
       consent_at: new Date().toISOString(),
       visitor,
     })
@@ -117,38 +121,46 @@ export async function submitApplication(input: Partial<Record<Field | "website" 
 const LINK_INVALID = "This form link is not valid. Please use the link Total Vastu sent you."
 const UPLOAD_FAILED = "Sorry, we could not upload your file. Please try again, or send it to us on WhatsApp."
 
-export type ResumeUpload = { ok: true; path: string; token: string } | { ok: false; error: string }
-export type ResumeLink = { ok: true; url: string } | { ok: false; error: string }
+export type FileUpload = { ok: true; path: string; token: string } | { ok: false; error: string }
+export type FileLink = { ok: true; url: string } | { ok: false; error: string }
 
 /**
- * Step 1 of attaching a profile / resume: a one-time signed upload slot in the private `order-files` bucket, under
- * consultant-applications/<random id>/. The browser then uploads the file straight to storage (no size limit on this
- * server), and the bucket itself enforces the 10 MB limit and the PDF / image types.
+ * Step 1 of attaching the photo or the profile / resume: a one-time signed upload slot in the private `order-files`
+ * bucket, at consultant-applications/<random id>/<kind>.<ext>. The browser then uploads the file straight to storage
+ * (no size limit on this server), and the bucket itself enforces the 10 MB limit and the PDF / image types.
  */
-export async function startResumeUpload(input: { type?: string; size?: number; key?: string }): Promise<ResumeUpload> {
+export async function startFileUpload(input: { kind?: string; type?: string; size?: number; key?: string }): Promise<FileUpload> {
   if (!formKeyOk(input?.key)) return { ok: false, error: LINK_INVALID }
+  const kind = input?.kind
+  if (!isAttachment(kind)) return { ok: false, error: UPLOAD_FAILED }
   const type = String(input?.type ?? "")
-  const error = resumeError({ type, size: Number(input?.size) || 0 })
+  const error = attachmentError(kind, { type, size: Number(input?.size) || 0 })
   if (error) return { ok: false, error }
   if (!allow(uploads, await clientIp(), MAX_UPLOADS)) return { ok: false, error: "Too many uploads. Please wait a few minutes and try again." }
 
-  const path = `consultant-applications/${randomUUID()}/resume.${RESUME_TYPES[type]}`
+  const path = `consultant-applications/${randomUUID()}/${kind}.${ATTACHMENT_TYPES[kind][type]}`
   const { data, error: storageError } = await createAdminClient().storage.from("order-files").createSignedUploadUrl(path)
   if (storageError || !data) {
-    log.error("startResumeUpload", "could not create an upload slot", undefined, storageError)
+    log.error("startFileUpload", "could not create an upload slot", { kind }, storageError)
     return { ok: false, error: UPLOAD_FAILED }
   }
   return { ok: true, path: data.path, token: data.token }
 }
 
-/** Step 2: a private download link to the uploaded file, for the WhatsApp message. Fails if nothing was uploaded there. */
-export async function resumeLink(input: { path?: string; key?: string }): Promise<ResumeLink> {
+/**
+ * Step 2: a private link to the uploaded file, for the WhatsApp message. Fails if nothing was uploaded there.
+ * A photo opens in the browser; a resume downloads.
+ */
+export async function fileLink(input: { kind?: string; path?: string; key?: string }): Promise<FileLink> {
   if (!formKeyOk(input?.key)) return { ok: false, error: LINK_INVALID }
+  const kind = input?.kind
   const path = String(input?.path ?? "")
-  if (!RESUME_PATH.test(path)) return { ok: false, error: UPLOAD_FAILED }
-  const { data, error } = await createAdminClient().storage.from("order-files").createSignedUrl(path, RESUME_LINK_SECONDS, { download: true })
+  if (!isAttachment(kind) || !ATTACHMENT_PATH[kind as Attachment].test(path)) return { ok: false, error: UPLOAD_FAILED }
+  const { data, error } = await createAdminClient()
+    .storage.from("order-files")
+    .createSignedUrl(path, FILE_LINK_SECONDS, kind === "resume" ? { download: true } : undefined)
   if (error || !data) {
-    log.error("resumeLink", "could not sign the resume link", undefined, error)
+    log.error("fileLink", "could not sign the file link", { kind }, error)
     return { ok: false, error: UPLOAD_FAILED }
   }
   return { ok: true, url: data.signedUrl }

@@ -154,17 +154,30 @@ export const CLEAN: Partial<Record<Field, (value: string) => string>> = {
   ifsc: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11),
 }
 
-// ---------- Profile / resume (optional file) ----------
-// Stored in the existing private `order-files` bucket, which only accepts these types, up to 10 MB.
-export const RESUME_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
-export const RESUME_MAX_BYTES = 10 * 1024 * 1024
-/** Where resumes live in the bucket: consultant-applications/<uuid>/resume.<ext>. */
-export const RESUME_PATH = /^consultant-applications\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/resume\.(pdf|jpg|png|webp)$/
+// ---------- Attachments: photo (required) and profile / resume (optional) ----------
+// Stored in the existing private `order-files` bucket (consultant-applications/<uuid>/<kind>.<ext>), which accepts
+// PDF and images up to 10 MB. Photos must be images; a resume may also be a PDF.
+export const ATTACHMENTS = ["photo", "resume"] as const
+export type Attachment = (typeof ATTACHMENTS)[number]
+
+const IMAGES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
+export const ATTACHMENT_TYPES: Record<Attachment, Record<string, string>> = {
+  photo: IMAGES,
+  resume: { "application/pdf": "pdf", ...IMAGES },
+}
+export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+export const ATTACHMENT_PATH: Record<Attachment, RegExp> = {
+  photo: new RegExp(`^consultant-applications/${UUID}/photo\\.(jpg|png|webp)$`),
+  resume: new RegExp(`^consultant-applications/${UUID}/resume\\.(pdf|jpg|png|webp)$`),
+}
+export const isAttachment = (v: unknown): v is Attachment => (ATTACHMENTS as readonly unknown[]).includes(v)
 
 /** An error message for a chosen file, or "" when it can be uploaded. */
-export function resumeError(file: { type: string; size: number }) {
-  if (!RESUME_TYPES[file.type]) return "Please attach a PDF or a photo (JPG, PNG or WEBP). For a Word file, save it as PDF first."
+export function attachmentError(kind: Attachment, file: { type: string; size: number }) {
+  if (!ATTACHMENT_TYPES[kind][file.type])
+    return kind === "photo" ? "Please choose a photo (JPG, PNG or WEBP)." : "Please attach a PDF or a photo (JPG, PNG or WEBP). For a Word file, save it as PDF first."
   if (file.size === 0) return "This file is empty. Please choose another."
-  if (file.size > RESUME_MAX_BYTES) return "This file is larger than 10 MB. Please attach a smaller file."
+  if (file.size > ATTACHMENT_MAX_BYTES) return "This file is larger than 10 MB. Please choose a smaller file."
   return ""
 }

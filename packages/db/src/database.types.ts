@@ -206,6 +206,7 @@ export type Database = {
           pan_last4: string
           pan_sealed: string
           phone: string
+          photo_path: string | null
           qualification: string
           resume_path: string | null
           status: string
@@ -229,6 +230,7 @@ export type Database = {
           pan_last4: string
           pan_sealed: string
           phone: string
+          photo_path?: string | null
           qualification: string
           resume_path?: string | null
           status?: string
@@ -252,6 +254,7 @@ export type Database = {
           pan_last4?: string
           pan_sealed?: string
           phone?: string
+          photo_path?: string | null
           qualification?: string
           resume_path?: string | null
           status?: string

@@ -37,8 +37,13 @@ it("opens a chat to the Total Vastu WhatsApp number with the message typed in", 
   expect(url.searchParams.get("text")).toBe(applicationMessage(v))
 })
 
-it("adds the profile / resume link when a file is attached", () => {
-  const link = "https://files.example/consultant-applications/x/resume.pdf?token=abc"
-  expect(applicationMessage(v, link)).toContain(`*My profile / resume*\n${link}`)
-  expect(applicationMessage(v)).not.toContain("resume")
+it("adds the photo and profile / resume links when attached", () => {
+  const photo = "https://files.example/consultant-applications/x/photo.jpg?token=abc"
+  const resume = "https://files.example/consultant-applications/x/resume.pdf?token=abc"
+  const msg = applicationMessage(v, { photo, resume })
+  expect(msg).toContain(`*My photo*\n${photo}`)
+  expect(msg).toContain(`*My profile / resume*\n${resume}`)
+  expect(msg.indexOf("My photo")).toBeLessThan(msg.indexOf("My profile"))
+  expect(applicationMessage(v, { photo })).not.toContain("resume")
+  expect(applicationMessage(v)).not.toContain("My photo")
 })

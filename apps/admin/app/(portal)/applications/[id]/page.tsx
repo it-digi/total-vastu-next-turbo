@@ -47,19 +47,25 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
 
   const aadhaar = open(a.aadhaar_sealed, a.aadhaar_last4, "aadhaar")
 
-  // The resume sits in the private order-files bucket, outside any order, so staff policies do not cover it: sign a
-  // short-lived link with the service role (this page is admin-only, checked by the portal layout and RLS above).
-  let resumeUrl: string | null = null
-  if (a.resume_path) {
-    const { data: signed, error: signError } = await createAdminClient().storage.from("order-files").createSignedUrl(a.resume_path, 3600)
-    if (signError) log.error("applicationPage", "could not sign the resume link", { id }, signError)
-    resumeUrl = signed?.signedUrl ?? null
+  // The photo and resume sit in the private order-files bucket, outside any order, so staff policies do not cover them:
+  // sign short-lived links with the service role (this page is admin-only, checked by the portal layout and RLS above).
+  const sign = async (path: string | null, what: string) => {
+    if (!path) return null
+    const { data: signed, error: signError } = await createAdminClient().storage.from("order-files").createSignedUrl(path, 3600)
+    if (signError) log.error("applicationPage", "could not sign a file link", { id, what }, signError)
+    return signed?.signedUrl ?? null
   }
+  const [photoUrl, resumeUrl] = await Promise.all([sign(a.photo_path, "photo"), sign(a.resume_path, "resume")])
 
   return (
     <>
       <Link href="/applications" className="text-sm text-orange-600 hover:underline">← All applications</Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
+        {photoUrl ? (
+          <a href={photoUrl} target="_blank" rel="noopener noreferrer" title="Open the full photo">
+            <img src={photoUrl} alt={`Photo of ${a.full_name}`} className="h-16 w-16 rounded-full object-cover ring-1 ring-[#e2e2e4]" />
+          </a>
+        ) : null}
         <h1 className="text-2xl font-semibold">{a.full_name}</h1>
         <ApplicationStatus status={a.status} />
       </div>
@@ -74,6 +80,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             {row("Qualification", a.qualification)}
             {row("Experience in Vastu", `${a.experience_years} ${a.experience_years === 1 ? "year" : "years"}`)}
             {row("Experience details", a.experience_details ? <span className="whitespace-pre-line">{a.experience_details}</span> : "—")}
+            {row("Photo", photoUrl ? <a href={photoUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 hover:underline">Open photo</a> : a.photo_path ? "Uploaded, but the link could not be created. Try again later." : "—")}
             {row(
               "Profile / resume",
               resumeUrl ? (

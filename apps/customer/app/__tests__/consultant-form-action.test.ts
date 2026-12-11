@@ -28,7 +28,7 @@ jest.mock("../../lib/supabase/admin", () => ({
   }),
 }))
 import { randomBytes } from "node:crypto"
-import { resumeLink, startResumeUpload, submitApplication } from "../consultant_form/actions"
+import { fileLink, startFileUpload, submitApplication } from "../consultant_form/actions"
 import { verhoeffValid } from "../../components/consultant-form/rules"
 
 const first11 = "23456789012"
@@ -49,6 +49,7 @@ const valid = {
   ifsc: "SBIN0001234",
   consent: "yes",
   website: "",
+  photoPath: "consultant-applications/7c9e6679-7425-40de-944b-e07fc1f90ae7/photo.jpg",
 }
 
 beforeEach(() => {
@@ -81,43 +82,64 @@ it("refuses when the encryption key is missing", async () => {
   expect(inserted).toHaveLength(0)
 })
 
-describe("profile / resume upload", () => {
-  const PATH = /^consultant-applications\/[0-9a-f-]{36}\/resume\.pdf$/
+it("requires a photo", async () => {
+  for (const photoPath of ["", "user-1/order-2/plan.jpg", "consultant-applications/7c9e6679-7425-40de-944b-e07fc1f90ae7/resume.pdf"])
+    expect(await submitApplication({ ...valid, photoPath })).toEqual({ ok: false, error: "Please upload your photo.", field: "photo" })
+  expect(inserted).toHaveLength(0)
+})
 
-  it("hands out a one-time upload slot in the private order-files bucket", async () => {
-    const slot = await startResumeUpload({ type: "application/pdf", size: 200_000 })
+describe("photo and profile / resume upload", () => {
+  const ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+  it.each([
+    ["photo", "image/jpeg", /^consultant-applications\/[0-9a-f-]{36}\/photo\.jpg$/],
+    ["resume", "application/pdf", /^consultant-applications\/[0-9a-f-]{36}\/resume\.pdf$/],
+  ])("hands out a one-time %s upload slot in the private order-files bucket", async (kind, type, path) => {
+    const slot = await startFileUpload({ kind, type, size: 200_000 })
     expect(slot).toMatchObject({ ok: true, token: "tok" })
     expect(bucket).toHaveBeenCalledWith("order-files")
-    expect(slot.ok && slot.path).toMatch(PATH)
+    expect(slot.ok && slot.path).toMatch(path)
   })
 
   it.each([
-    ["a Word file", { type: "application/msword", size: 1000 }, "PDF or a photo"],
-    ["an empty file", { type: "application/pdf", size: 0 }, "empty"],
-    ["a file over 10 MB", { type: "image/png", size: 11 * 1024 * 1024 }, "10 MB"],
+    ["a PDF as the photo", { kind: "photo", type: "application/pdf", size: 1000 }, "Please choose a photo"],
+    ["a Word resume", { kind: "resume", type: "application/msword", size: 1000 }, "PDF or a photo"],
+    ["an empty file", { kind: "resume", type: "application/pdf", size: 0 }, "empty"],
+    ["a file over 10 MB", { kind: "photo", type: "image/png", size: 11 * 1024 * 1024 }, "10 MB"],
+    ["an unknown kind", { kind: "passport", type: "image/png", size: 1000 }, "could not upload"],
   ])("refuses %s", async (_, file, message) => {
-    const slot = await startResumeUpload(file)
+    const slot = await startFileUpload(file)
     expect(slot.ok).toBe(false)
     expect(!slot.ok && slot.error).toContain(message)
   })
 
-  it("links only to files under consultant-applications/", async () => {
-    const ok = await resumeLink({ path: "consultant-applications/0f8fad5b-d9cb-469f-a165-70867728950e/resume.pdf" })
-    expect(ok).toEqual({ ok: true, url: expect.stringContaining("resume.pdf") })
+  it("links only to that kind of file under consultant-applications/; the resume downloads, the photo opens", async () => {
+    expect(await fileLink({ kind: "resume", path: `consultant-applications/${ID}/resume.pdf` })).toEqual({ ok: true, url: expect.stringContaining("resume.pdf") })
     expect(storage.createSignedUrl).toHaveBeenLastCalledWith(expect.any(String), 30 * 24 * 3600, { download: true })
-    for (const path of ["user-1/order-2/plan.pdf", "consultant-applications/../user-1/plan.pdf", ""]) expect((await resumeLink({ path })).ok).toBe(false)
+    expect((await fileLink({ kind: "photo", path: `consultant-applications/${ID}/photo.png` })).ok).toBe(true)
+    expect(storage.createSignedUrl).toHaveBeenLastCalledWith(expect.any(String), 30 * 24 * 3600, undefined)
+    for (const [kind, path] of [
+      ["resume", "user-1/order-2/plan.pdf"],
+      ["resume", "consultant-applications/../user-1/plan.pdf"],
+      ["photo", `consultant-applications/${ID}/resume.pdf`],
+      ["resume", ""],
+    ])
+      expect((await fileLink({ kind, path })).ok).toBe(false)
   })
 
   it("needs the form key when one is set", async () => {
     process.env.CONSULTANT_FORM_KEY = "secret"
-    expect((await startResumeUpload({ type: "application/pdf", size: 10, key: "wrong" })).ok).toBe(false)
-    expect((await startResumeUpload({ type: "application/pdf", size: 10, key: "secret" })).ok).toBe(true)
+    expect((await startFileUpload({ kind: "photo", type: "image/png", size: 10, key: "wrong" })).ok).toBe(false)
+    expect((await startFileUpload({ kind: "photo", type: "image/png", size: 10, key: "secret" })).ok).toBe(true)
   })
 
-  it("stores the resume path with the application, and ignores any other path", async () => {
-    const resumePath = "consultant-applications/0f8fad5b-d9cb-469f-a165-70867728950e/resume.pdf"
+  it("stores the photo and resume paths with the application, and ignores a resume path that is not one", async () => {
+    const resumePath = `consultant-applications/${ID}/resume.pdf`
     await submitApplication({ ...valid, resumePath })
     await submitApplication({ ...valid, resumePath: "user-1/order-2/plan.pdf" })
-    expect(inserted.map((r) => r.resume_path)).toEqual([resumePath, null])
+    expect(inserted.map((r) => [r.photo_path, r.resume_path])).toEqual([
+      [valid.photoPath, resumePath],
+      [valid.photoPath, null],
+    ])
   })
 })
