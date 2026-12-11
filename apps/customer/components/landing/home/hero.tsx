@@ -12,7 +12,7 @@ export function Hero() {
         <div className="container">
           <div>
             {/* The pill is part of the h1 so the page's main heading names the service people search for. */}
-            <h1 id="hero-title"><span className="hero__eyebrow">Online Vastu consultant</span>{" "}From floor plan to <span>final Vastu solution</span></h1>
+            <h1 id="hero-title"><span className="hero__eyebrow">India’s Leading Total Vastu Solutions</span>{" "}From floor plan to <span>final Vastu solution</span></h1>
             <ul className="hero__checks">
               <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Vastu experts analyse every zone, room and entrance on your plan</li>
               <li><span className="check" aria-hidden="true"><i className="ph ph-check"></i></span>Clear Vastu corrections with remedies, no demolition</li>
