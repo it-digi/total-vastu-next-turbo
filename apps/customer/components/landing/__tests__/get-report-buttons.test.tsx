@@ -23,7 +23,7 @@ describe("landing page 'Get my solution' buttons", () => {
     [/^Get my solution$/i, 1], // header (desktop)
     [/^Get my Vastu solution$/i, 4], // mobile menu, hero, pricing, contact
     [/^Get my home solution$/i, 1], // pricing
-    [/^Start my Vastu solution$/i, 1], // how it works
+    [/^Discuss Your Vastu Needs & Get Solutions on WhatsApp$/i, 1], // how it works
   ]
 
   // Online ordering is paused on the landing page: these buttons open a WhatsApp chat instead of the sign-in page.
@@ -42,7 +42,7 @@ describe("landing page 'Get my solution' buttons", () => {
     render(<LandingPage />)
     const ctaLinks = screen
       .getAllByRole("link")
-      .filter((a) => /\b(get|start) (my )?(vastu |home )?solution\b/i.test(a.textContent ?? ""))
+      .filter((a) => /\b(get|start) (my )?(vastu |home )?solutions?\b/i.test(a.textContent ?? ""))
     expect(ctaLinks.length).toBe(BUTTONS.reduce((n, [, c]) => n + c, 0))
     ctaLinks.forEach((link) => expect(link).toHaveAttribute("href", SOLUTION_HREF))
   })

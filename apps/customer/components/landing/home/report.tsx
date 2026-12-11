@@ -31,7 +31,7 @@ export function HowItWorks() {
           </ol>
 
           <div className="steps-cta">
-            <a className="btn btn--primary" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Start my Vastu solution <i className="ph ph-arrow-right" aria-hidden="true"></i></a>
+            <a className="btn btn--primary" href={SOLUTION_HREF} target="_blank" rel="noopener noreferrer">Discuss Your Vastu Needs &amp; Get Solutions on WhatsApp <i className="ph ph-arrow-right" aria-hidden="true"></i></a>
           </div>
         </div>
       </section>
